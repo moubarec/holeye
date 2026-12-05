@@ -7,17 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Pageable } from '../../models/pageable';
 import { PagedModelQuoteDto } from '../../models/paged-model-quote-dto';
 
 export interface ListAllQuotes$Params {
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
 }
 
-export function listAllQuotes(http: HttpClient, rootUrl: string, params: ListAllQuotes$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelQuoteDto>> {
+export function listAllQuotes(http: HttpClient, rootUrl: string, params?: ListAllQuotes$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelQuoteDto>> {
   const rb = new RequestBuilder(rootUrl, listAllQuotes.PATH, 'get');
   if (params) {
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

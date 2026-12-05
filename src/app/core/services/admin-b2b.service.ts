@@ -80,20 +80,22 @@ export class AdminB2bService {
       error: () => undefined
     });
     this.api
-      .invoke(listUsers, { pageable: { page: 0, size: 100, sort: ['name,asc'] } })
+      .invoke(listUsers, { page: 0, size: 100, sort: ['name,asc'] })
       .subscribe({
         next: (result: PagedModelUserDto) => this.users.set(result.content ?? []),
         error: () => undefined
       });
     this.api
-      .invoke(listAllQuotes, { pageable: { page: 0, size: 100, sort: ['createdAt,desc'] } })
+      .invoke(listAllQuotes, { page: 0, size: 100, sort: ['createdAt,desc'] })
       .subscribe({
         next: (result: PagedModelQuoteDto) => this.quotes.set(result.content ?? []),
         error: () => undefined
       });
     this.api
       .invoke(search, {
-        pageable: { page: 0, size: 100, sort: ['createdAt,desc'] },
+        page: 0,
+        size: 100,
+        sort: ['createdAt,desc'],
         body: {}
       })
       .subscribe({

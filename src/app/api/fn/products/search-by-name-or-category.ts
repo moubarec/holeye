@@ -7,23 +7,38 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Pageable } from '../../models/pageable';
 import { PagedModelProductDto } from '../../models/paged-model-product-dto';
 
 export interface SearchByNameOrCategory$Params {
   name?: string;
   category?: string;
   currency?: string;
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
 }
 
-export function searchByNameOrCategory(http: HttpClient, rootUrl: string, params: SearchByNameOrCategory$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelProductDto>> {
+export function searchByNameOrCategory(http: HttpClient, rootUrl: string, params?: SearchByNameOrCategory$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelProductDto>> {
   const rb = new RequestBuilder(rootUrl, searchByNameOrCategory.PATH, 'get');
   if (params) {
     rb.query('name', params.name, {});
     rb.query('category', params.category, {});
     rb.query('currency', params.currency, {});
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

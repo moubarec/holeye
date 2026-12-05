@@ -7,7 +7,6 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Pageable } from '../../models/pageable';
 import { PagedModelUserDto } from '../../models/paged-model-user-dto';
 
 export interface ListUsers$Params {
@@ -16,10 +15,24 @@ export interface ListUsers$Params {
   customerGroup?: 'WHOLESALE' | 'B2B';
   kybStatus?: 'NOT_STARTED' | 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED';
   query?: string;
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
 }
 
-export function listUsers(http: HttpClient, rootUrl: string, params: ListUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelUserDto>> {
+export function listUsers(http: HttpClient, rootUrl: string, params?: ListUsers$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelUserDto>> {
   const rb = new RequestBuilder(rootUrl, listUsers.PATH, 'get');
   if (params) {
     rb.query('role', params.role, {});
@@ -27,7 +40,9 @@ export function listUsers(http: HttpClient, rootUrl: string, params: ListUsers$P
     rb.query('customerGroup', params.customerGroup, {});
     rb.query('kybStatus', params.kybStatus, {});
     rb.query('query', params.query, {});
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

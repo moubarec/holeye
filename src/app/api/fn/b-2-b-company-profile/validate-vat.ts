@@ -10,11 +10,13 @@ import { RequestBuilder } from '../../request-builder';
 import { B2BCompanyProfileDto } from '../../models/b-2-b-company-profile-dto';
 
 export interface ValidateVat$Params {
+      body?: B2BCompanyProfileDto
 }
 
 export function validateVat(http: HttpClient, rootUrl: string, params?: ValidateVat$Params, context?: HttpContext): Observable<StrictHttpResponse<B2BCompanyProfileDto>> {
   const rb = new RequestBuilder(rootUrl, validateVat.PATH, 'post');
   if (params) {
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

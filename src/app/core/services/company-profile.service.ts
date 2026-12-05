@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, switchMap, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import { B2BCompanyProfileDto, UserAddressDto } from '../../api/models';
 import { get } from '../../api/fn/b-2-b-company-profile/get';
@@ -61,9 +61,16 @@ export class CompanyProfileService {
     );
   }
 
-  validateVatNumber(): Observable<B2BCompanyProfileDto> {
+  validateVatNumber(draft?: B2BCompanyProfileDto): Observable<B2BCompanyProfileDto> {
     this.validatingVat.set(true);
-    return this.api.invoke(validateVat, {}).pipe(
+    const profile = draft ?? this.profile();
+    if (!profile) {
+      this.validatingVat.set(false);
+      throw new Error('Le profil société doit être renseigné avant la validation TVA.');
+    }
+    return this.api.invoke(update4, { body: profile }).pipe(
+      tap((saved) => this.profile.set(saved)),
+      switchMap((saved) => this.api.invoke(validateVat, { body: saved })),
       tap((profile) => this.profile.set(profile)),
       finalize(() => this.validatingVat.set(false))
     );

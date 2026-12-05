@@ -7,17 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Pageable } from '../../models/pageable';
 import { PagedModelSlaBreachDto } from '../../models/paged-model-sla-breach-dto';
 
 export interface ListBreaches$Params {
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
 }
 
-export function listBreaches(http: HttpClient, rootUrl: string, params: ListBreaches$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelSlaBreachDto>> {
+export function listBreaches(http: HttpClient, rootUrl: string, params?: ListBreaches$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelSlaBreachDto>> {
   const rb = new RequestBuilder(rootUrl, listBreaches.PATH, 'get');
   if (params) {
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

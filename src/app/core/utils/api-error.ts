@@ -3,8 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 interface SpringErrorPayload {
   message?: string;
   error?: string;
+  code?: string;
   details?: string[] | string;
   errors?: Array<{ field?: string; defaultMessage?: string; message?: string }>;
+  validationErrors?: Array<{ field?: string; message?: string }>;
   title?: string;
   status?: number;
 }
@@ -43,10 +45,15 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
         ?.map((item) => item.defaultMessage ?? item.message ?? item.field)
         .filter((value): value is string => Boolean(value))
         .join(' · ');
+      const validationErrors = payload.validationErrors
+        ?.map((item) => item.field && item.message ? `${item.field}: ${item.message}` : item.message)
+        .filter((value): value is string => Boolean(value))
+        .join(' · ');
 
       const message = firstNonEmpty(
         payload.message,
         fieldErrors,
+        validationErrors,
         details,
         payload.title,
         payload.error,

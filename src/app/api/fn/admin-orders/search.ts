@@ -8,18 +8,33 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { OrderFilterRequest } from '../../models/order-filter-request';
-import { Pageable } from '../../models/pageable';
 import { PagedModelOrderDto } from '../../models/paged-model-order-dto';
 
 export interface Search$Params {
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
       body?: OrderFilterRequest
 }
 
-export function search(http: HttpClient, rootUrl: string, params: Search$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelOrderDto>> {
+export function search(http: HttpClient, rootUrl: string, params?: Search$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelOrderDto>> {
   const rb = new RequestBuilder(rootUrl, search.PATH, 'post');
   if (params) {
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
     rb.body(params.body, 'application/json');
   }
 

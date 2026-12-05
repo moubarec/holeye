@@ -87,7 +87,6 @@ export type { OrderMessageCreateRequest } from './models/order-message-create-re
 export type { OrderMessageDto } from './models/order-message-dto';
 export type { OrderReviewRequest } from './models/order-review-request';
 export type { OrderStatusHistoryDto } from './models/order-status-history-dto';
-export type { Pageable } from './models/pageable';
 export type { PageableObject } from './models/pageable-object';
 export type { PagedModelOrderDto } from './models/paged-model-order-dto';
 export type { PagedModelOrderStatusHistoryDto } from './models/paged-model-order-status-history-dto';

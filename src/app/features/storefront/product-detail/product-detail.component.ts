@@ -12,9 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CatalogService } from '../../../core/services/catalog.service';
-import { Api } from '../../../api/api';
-import { downloadFile } from '../../../api/fn/media-assets/download-file';
-import { getById4 } from '../../../api/fn/media-assets/get-by-id-4';
+import { MediaApiService } from '../../../core/services/media-api.service';
 import { CartService } from '../../../core/services/cart.service';
 import { QuoteService } from '../../../core/services/quote.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -293,7 +291,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 })
 export class ProductDetailComponent {
   readonly catalog = inject(CatalogService);
-  private readonly api = inject(Api);
+  private readonly mediaApi = inject(MediaApiService);
   private readonly cart = inject(CartService);
   private readonly quotes = inject(QuoteService);
   private readonly auth = inject(AuthService);
@@ -470,12 +468,12 @@ export class ProductDetailComponent {
 
   downloadDocument(document: ProductDocumentDto): void {
     if (document.mediaId) {
-      this.api
-        .invoke(getById4, { id: document.mediaId })
+      this.mediaApi
+        .getMetadata(document.mediaId)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (media) => {
-            this.api.invoke(downloadFile, { id: document.mediaId as string }).subscribe({
+            this.mediaApi.download(document.mediaId as string).subscribe({
               next: (blob) => {
                 const extension = this.fileExtension(media.mimeType, media.fileName);
                 const baseName = document.code ?? document.title ?? 'document';

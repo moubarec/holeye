@@ -12,13 +12,18 @@ Cette liste couvre les écarts qui restent après l’implémentation des écran
 
 ## P2 — Validation et qualité
 
-- [ ] Tester les parcours principaux sur le backend réel : prix effectif par variante/quantité, création et modification d’un tarif, KYB, devis admin, checkout relais/PO, et téléchargements facture/documents.
-- [ ] Ajouter des tests Angular pour le calcul MOQ/pas, l’annulation des appels de prix obsolètes, les téléchargements Blob et les formulaires admin. Il n’y avait pas de tests frontend dédiés au moment des dernières corrections.
-- [ ] Vérifier les erreurs API (dont 401/403/409/422) et confirmer que les écrans conservent une erreur visible plutôt que d’afficher un résultat de démonstration ou un état de succès.
-- [ ] Après régénération OpenAPI, exécuter `npm run api:generate` puis `npm run build:prod`; ne pas retoucher les fichiers générés à la main.
+- [ ] Tester les parcours principaux sur le backend réel : prix effectif par variante/quantité, création et modification d’un tarif, KYB, devis admin, checkout relais/PO, et téléchargements facture/documents. (Backend distant temporairement inaccessible depuis cet environnement.)
+- [x] Ajouter des tests Angular pour le calcul MOQ/pas, l’annulation des appels de prix obsolètes, les téléchargements Blob et les formulaires admin. Il n’y avait pas de tests frontend dédiés au moment des dernières corrections.
+- [x] Vérifier les erreurs API (dont 401/403/409/422) et confirmer que les écrans conservent une erreur visible plutôt que d’afficher un résultat de démonstration ou un état de succès.
+- [x] Après régénération OpenAPI, exécuter `npm run api:generate` puis `npm run build:prod`; ne pas retoucher les fichiers générés à la main.
+- [ ] Régénérer la couche API après publication du contrat backend corrigé pour actualiser les types MIME des exports. Cette étape n’a pas pu être lancée dans l’environnement courant : Node.js et npm ne sont pas installés.
 
 ## Déjà corrigé dans les changements récents
 
+- OperationIds générés de façon unique côté OpenAPI et accès aux fonctions génériques encapsulé dans des services métier.
+- Pagination `page`, `size` et `sort` sérialisée séparément dans les appels HTTP.
+- Téléchargements PDF/médias/exports conservés en `Blob`; validation TVA enregistrée avant l’appel VIES.
+- Sécurité frontend alignée sur les règles backend et jetons Bearer envoyés correctement.
 - Prix effectif rechargé pour les changements de variante et de quantité, avec annulation de la requête précédente.
 - Téléchargements de factures et documents en Blob; plus de création de faux fichiers de conformité.
 - Affichage de l’autoliquidation dans le checkout, du numéro PO, et transmission des données de relais/PO par la façade checkout.

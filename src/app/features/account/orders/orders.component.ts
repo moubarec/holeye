@@ -4,9 +4,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { CartService } from '../../../core/services/cart.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
-import { Api } from '../../../api/api';
-import { downloadFile } from '../../../api/fn/media-assets/download-file';
-import { getById4 } from '../../../api/fn/media-assets/get-by-id-4';
+import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, money, numberFr, orderStatusLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -246,7 +244,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 export class OrdersComponent {
   readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);
-  private readonly api = inject(Api);
+  private readonly mediaApi = inject(MediaApiService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -345,9 +343,9 @@ export class OrdersComponent {
 
   downloadDocument(document: ProductDocumentDto): void {
     if (document.mediaId) {
-      this.api.invoke(getById4, { id: document.mediaId }).subscribe({
+      this.mediaApi.getMetadata(document.mediaId).subscribe({
         next: (media) => {
-          this.api.invoke(downloadFile, { id: document.mediaId as string }).subscribe({
+          this.mediaApi.download(document.mediaId as string).subscribe({
             next: (blob) => {
               const extension = this.fileExtension(media.mimeType, media.fileName);
               downloadBlob(blob, `${document.code ?? document.title ?? 'document'}${extension}`);

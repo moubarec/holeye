@@ -7,17 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Pageable } from '../../models/pageable';
 import { PagedModelUserDto } from '../../models/paged-model-user-dto';
 
 export interface ListUsers1$Params {
-  pageable: Pageable;
+
+/**
+ * Zero-based page index
+ */
+  page?: number;
+
+/**
+ * Number of elements per page
+ */
+  size?: number;
+
+/**
+ * Sorting criteria in the format: property,(asc|desc)
+ */
+  sort?: Array<string>;
 }
 
-export function listUsers1(http: HttpClient, rootUrl: string, params: ListUsers1$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelUserDto>> {
+export function listUsers1(http: HttpClient, rootUrl: string, params?: ListUsers1$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelUserDto>> {
   const rb = new RequestBuilder(rootUrl, listUsers1.PATH, 'get');
   if (params) {
-    rb.query('pageable', params.pageable, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

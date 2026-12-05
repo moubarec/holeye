@@ -374,7 +374,22 @@ export class CompanyProfileComponent {
   }
 
   validateVat(): void {
-    this.company.validateVatNumber().subscribe({
+    const profile = this.company.profile();
+    if (!profile) {
+      this.toast.error('Validation impossible', 'Enregistrez d’abord les informations société.');
+      return;
+    }
+    const payload: B2BCompanyProfileDto = {
+      ...profile,
+      companyName: this.draft().companyName.trim(),
+      siret: this.draft().siret.replace(/\s/g, '') || undefined,
+      vatNumber: this.draft().vatNumber.replace(/\s/g, '').toUpperCase() || undefined
+    };
+    if (!payload.companyName || !payload.vatNumber) {
+      this.toast.error('Validation impossible', 'Renseignez la raison sociale et le numéro TVA avant la validation.');
+      return;
+    }
+    this.company.validateVatNumber(payload).subscribe({
       next: (profile) =>
         this.toast.success(
           'TVA validée',
