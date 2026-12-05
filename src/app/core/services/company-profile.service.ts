@@ -1,0 +1,107 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Observable, finalize, tap } from 'rxjs';
+import { Api } from '../../api/api';
+import { B2BCompanyProfileDto, UserAddressDto } from '../../api/models';
+import { get } from '../../api/fn/b-2-b-company-profile/get';
+import { update4 } from '../../api/fn/b-2-b-company-profile/update-4';
+import { validateVat } from '../../api/fn/b-2-b-company-profile/validate-vat';
+import { addAddress } from '../../api/fn/user-profile/add-address';
+import { deleteAddress } from '../../api/fn/user-profile/delete-address';
+import { getAddresses } from '../../api/fn/user-profile/get-addresses';
+import { updateAddress } from '../../api/fn/user-profile/update-address';
+import { apiErrorMessage } from '../utils/api-error';
+
+@Injectable({ providedIn: 'root' })
+export class CompanyProfileService {
+  private readonly api = inject(Api);
+
+  readonly profile = signal<B2BCompanyProfileDto | null>(null);
+  readonly addresses = signal<UserAddressDto[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly validatingVat = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly kybVerified = computed(() => {
+    const status = this.profile()?.kybStatus ?? '';
+    return status === 'VERIFIED' || status === 'APPROVED';
+  });
+  readonly vatValidated = computed(() => Boolean(this.profile()?.vatValidated));
+  readonly isEu = computed(() => {
+    const country = this.addresses()[0]?.countryCode ?? 'FR';
+    return country !== 'FR';
+  });
+
+  load(force = false): void {
+    if (this.profile() && !force) return;
+    this.loading.set(true);
+    this.error.set(null);
+    this.api
+      .invoke(get, {})
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (profile) => this.profile.set(profile),
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Profil société indisponible.'))
+      });
+  }
+
+  loadAddresses(force = false): void {
+    if (this.addresses().length > 0 && !force) return;
+    this.api.invoke(getAddresses, {}).subscribe({
+      next: (addresses) => this.addresses.set(addresses),
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Adresses indisponibles.'))
+    });
+  }
+
+  save(draft: B2BCompanyProfileDto): Observable<B2BCompanyProfileDto> {
+    this.saving.set(true);
+    return this.api.invoke(update4, { body: draft }).pipe(
+      tap((profile) => this.profile.set(profile)),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  validateVatNumber(): Observable<B2BCompanyProfileDto> {
+    this.validatingVat.set(true);
+    return this.api.invoke(validateVat, {}).pipe(
+      tap((profile) => this.profile.set(profile)),
+      finalize(() => this.validatingVat.set(false))
+    );
+  }
+
+  createAddress(address: UserAddressDto): Observable<UserAddressDto> {
+    return this.api.invoke(addAddress, { body: address }).pipe(
+      tap((created) => this.addresses.update((items) => [...items, created]))
+    );
+  }
+
+  updateAddress(id: string, address: UserAddressDto): Observable<UserAddressDto> {
+    return this.api.invoke(updateAddress, { id, body: address }).pipe(
+      tap((updated) =>
+        this.addresses.update((items) => items.map((item) => (item.id === id ? updated : item)))
+      )
+    );
+  }
+
+  removeAddress(id: string): Observable<void> {
+    return this.api.invoke(deleteAddress, { id }).pipe(
+      tap(() => this.addresses.update((items) => items.filter((item) => item.id !== id)))
+    );
+  }
+
+  defaultShippingAddress(): UserAddressDto | null {
+    return (
+      this.addresses().find((address) => address.isDefaultShipping) ??
+      this.addresses()[0] ??
+      null
+    );
+  }
+
+  defaultBillingAddress(): UserAddressDto | null {
+    return (
+      this.addresses().find((address) => address.isDefaultBilling) ??
+      this.addresses()[0] ??
+      null
+    );
+  }
+}

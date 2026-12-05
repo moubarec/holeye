@@ -1,0 +1,520 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CatalogService } from '../../../core/services/catalog.service';
+import { Api } from '../../../api/api';
+import { downloadFile } from '../../../api/fn/media-assets/download-file';
+import { CartService } from '../../../core/services/cart.service';
+import { QuoteService } from '../../../core/services/quote.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import {
+  clampQuantity,
+  downloadBlob,
+  money,
+  numberFr,
+  priceSourceLabel
+} from '../../../core/utils/format';
+import { ProductDocumentDto, ProductVariantDto } from '../../../api/models';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { QuantityStepperComponent } from '../../../shared/components/quantity-stepper.component';
+import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+
+@Component({
+  selector: 'app-product-detail',
+  standalone: true,
+  imports: [
+    FormsModule,
+    RouterLink,
+    IconComponent,
+    QuantityStepperComponent,
+    ProductVisualComponent,
+    EmptyStateComponent
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="container-page py-5">
+      <nav class="mb-4 flex items-center gap-1.5 text-xs text-ink-500">
+        <a routerLink="/" class="hover:text-ink-900">Accueil</a>
+        <app-icon name="chevron-right" [size]="11" />
+        <a routerLink="/catalog" class="hover:text-ink-900">Catalogue</a>
+        @if (catalog.product(); as product) {
+          <app-icon name="chevron-right" [size]="11" />
+          <span class="truncate text-ink-800">{{ product.name }}</span>
+        }
+      </nav>
+
+      @if (catalog.productLoading()) {
+        <div class="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
+          <div class="skeleton aspect-[4/3] w-full rounded-2xl"></div>
+          <div class="space-y-3">
+            <div class="skeleton h-4 w-1/4"></div>
+            <div class="skeleton h-8 w-4/5"></div>
+            <div class="skeleton h-4 w-1/2"></div>
+            <div class="skeleton h-24 w-full"></div>
+            <div class="skeleton h-10 w-2/3"></div>
+          </div>
+        </div>
+      } @else if (!catalog.product()) {
+        <app-empty-state
+          icon="box"
+          title="Produit introuvable"
+          message="Cette référence n’existe plus ou n’est pas publiée. Retrouvez les autres produits du catalogue."
+          actionLabel="Retour au catalogue"
+          (action)="goCatalog()"
+        />
+      } @else {
+        @if (catalog.product(); as product) {
+          <div class="grid gap-6 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
+            <!-- Visuel + conformité -->
+            <div>
+              <app-product-visual [product]="product" ratio="4 / 3" rounded="2xl" [showLabel]="true" />
+
+              <div class="mt-3 grid grid-cols-3 gap-2">
+                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Acier</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">316L</p>
+                </div>
+                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Stock</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(product.stock) }} u.</p>
+                </div>
+                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">TVA</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? 20 }} %</p>
+                </div>
+              </div>
+
+              <div class="card mt-4 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="section-title text-sm">Dossier de conformité</p>
+                  <span class="badge bg-sage-100 text-sage-800">
+                    <app-icon name="shield" [size]="11" /> REACH / CE
+                  </span>
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-ink-500">
+                  Certificats et fiches techniques téléchargeables au format fichier pour vos dossiers qualité.
+                </p>
+                <div class="mt-3 space-y-1.5">
+                  @for (document of catalog.documents(); track document.id) {
+                    <button
+                      type="button"
+                      class="flex w-full items-center gap-2.5 rounded-lg border border-ink-200 px-3 py-2 text-left text-xs transition hover:border-ink-400 hover:bg-ink-50"
+                      (click)="downloadDocument(document)"
+                    >
+                      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
+                        <app-icon name="file" [size]="14" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate font-semibold text-ink-800">{{ document.title }}</span>
+                        <span class="block text-[10px] uppercase tracking-[0.06em] text-ink-400">{{ document.type }}</span>
+                      </span>
+                      <app-icon name="download" [size]="15" class="shrink-0 text-ink-400" />
+                    </button>
+                  } @empty {
+                    <p class="text-xs text-ink-400">Aucun document joint pour cette référence.</p>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Informations & achat -->
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">{{ product.brandName }}</span>
+                @if (product.bestSeller) {
+                  <span class="badge bg-brass-100 text-brass-800">Best-seller</span>
+                }
+                @if (product.newArrival) {
+                  <span class="badge bg-sage-100 text-sage-800">Nouveau</span>
+                }
+                <span class="badge bg-ink-100 text-ink-600">{{ product.sku }}</span>
+              </div>
+              <h1 class="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-ink-900 sm:text-3xl">
+                {{ product.name }}
+              </h1>
+              <p class="mt-2 text-sm leading-relaxed text-ink-600">{{ product.description }}</p>
+
+              <div class="mt-4 flex flex-wrap gap-1.5">
+                @for (tag of product.tags ?? []; track tag) {
+                  <span class="chip cursor-default">{{ tag }}</span>
+                }
+              </div>
+
+              <!-- Prix -->
+              <div class="card mt-5 overflow-hidden">
+                <div class="bg-ink-950 px-4 py-3.5 text-white">
+                  <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">Votre prix effectif</p>
+                      <div class="mt-1 flex items-baseline gap-2">
+                        <span class="font-display text-3xl font-black tabular-nums text-white">{{ formattedUnitPrice() }}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-[0.1em] text-brass-300">HT / unité</span>
+                      </div>
+                      <p class="mt-0.5 text-xs text-ink-300">{{ formattedUnitTtc() }} TTC · TVA {{ product.taxRate ?? 20 }} %</p>
+                    </div>
+                    @if (effective()?.priceSource) {
+                      <span class="badge" [class]="sourceInfo().tone">{{ sourceInfo().label }}</span>
+                    }
+                  </div>
+                  @if (catalog.priceLoading()) {
+                    <div class="mt-2 flex items-center gap-2 text-[11px] text-ink-400">
+                      <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/20 border-t-brass-300"></span>
+                      Recalcul du tarif…
+                    </div>
+                  } @else {
+                    <p class="mt-2 text-[11px] text-ink-400">
+                      Recalculé pour {{ numberFr(quantity()) }} unité(s) — ajustez la quantité pour voir le palier applicable.
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-4 p-4">
+                  @if (variants().length > 0) {
+                    <div>
+                      <p class="label">Variante / finition</p>
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (variant of variants(); track variant.id) {
+                          <button
+                            type="button"
+                            class="chip"
+                            [class.chip-active]="selectedVariantId() === variant.id"
+                            (click)="selectVariant(variant)"
+                          >
+                            {{ variantLabel(variant) }}
+                            @if (variant.stock === 0) {
+                              <span class="text-[9px] opacity-70">(rupture)</span>
+                            }
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <div class="flex flex-wrap items-end gap-4">
+                    <app-quantity-stepper
+                      [value]="quantity()"
+                      [minimum]="minimumQuantity()"
+                      [step]="stepQuantity()"
+                      [maximum]="maxQuantity()"
+                      label="Quantité"
+                      (valueChange)="onQuantityChange($event)"
+                    />
+                    <div class="flex-1">
+                      <p class="label">Total ligne</p>
+                      <p class="font-display text-xl font-black tabular-nums text-ink-900">{{ formattedLineTotal() }} <span class="text-[10px] font-bold uppercase text-ink-400">HT</span></p>
+                      <p class="text-[11px] text-ink-500">{{ formattedLineTotalTtc() }} TTC</p>
+                    </div>
+                  </div>
+
+                  @if (moqNotice()) {
+                    <div class="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800">
+                      <app-icon name="alert" [size]="14" class="mt-0.5 shrink-0" />
+                      <span>{{ moqNotice() }}</span>
+                    </div>
+                  }
+
+                  <div class="flex flex-col gap-2 sm:flex-row">
+                    <button type="button" class="btn-primary flex-1 py-3" [disabled]="adding()" (click)="addToCart()">
+                      @if (adding()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                        Ajout…
+                      } @else {
+                        <app-icon name="cart" [size]="17" /> Ajouter au panier
+                      }
+                    </button>
+                    <button type="button" class="btn-outline py-3" [disabled]="requestingQuote()" (click)="requestQuote()">
+                      @if (requestingQuote()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
+                      } @else {
+                        <app-icon name="file" [size]="16" /> Demander un devis
+                      }
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 border-t border-ink-100 pt-3 text-[11px] text-ink-500">
+                    <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" /> Expédition 24/48 h</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" /> Paiement sécurisé</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="box" [size]="13" /> Colisage {{ product.packagingLabel }}</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="file" [size]="13" /> Facture PDF</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Spécifications -->
+              <div class="card mt-4 p-4">
+                <p class="section-title text-sm">Caractéristiques</p>
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">Référence</dt>
+                    <dd class="font-semibold text-ink-900">{{ product.sku }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">Marque</dt>
+                    <dd class="font-semibold text-ink-900">{{ product.brandName }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">MOQ</dt>
+                    <dd class="font-semibold text-ink-900">{{ numberFr(minimumQuantity()) }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">Pas de commande</dt>
+                    <dd class="font-semibold text-ink-900">{{ numberFr(stepQuantity()) }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">Conditionnement</dt>
+                    <dd class="font-semibold text-ink-900">{{ product.packagingLabel }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                    <dt class="text-ink-500">Poids</dt>
+                    <dd class="font-semibold text-ink-900">{{ product.weightKg ? product.weightKg + ' kg' : '—' }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  `
+})
+export class ProductDetailComponent {
+  readonly catalog = inject(CatalogService);
+  private readonly api = inject(Api);
+  private readonly cart = inject(CartService);
+  private readonly quotes = inject(QuoteService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly money = money;
+  readonly numberFr = numberFr;
+
+  readonly quantity = signal(1);
+  readonly selectedVariantId = signal('');
+  readonly effective = signal<{ price?: number; priceSource?: string; currency?: string } | null>(null);
+  readonly adding = signal(false);
+  readonly requestingQuote = signal(false);
+
+  private activeProductId = '';
+  private variantInitialized = false;
+
+  readonly variants = computed(() => {
+    const loaded = this.catalog.variants();
+    return loaded.length > 0 ? loaded : this.catalog.product()?.variants ?? [];
+  });
+
+  readonly selectedVariant = computed<ProductVariantDto | undefined>(() =>
+    this.variants().find((variant) => variant.id === this.selectedVariantId())
+  );
+
+  readonly unitPrice = computed(
+    () =>
+      this.effective()?.price ??
+      this.selectedVariant()?.price ??
+      this.catalog.product()?.price ??
+      0
+  );
+
+  readonly unitTtc = computed(() => {
+    const rate = this.catalog.product()?.taxRate ?? 20;
+    return Math.round(this.unitPrice() * (1 + rate / 100) * 100) / 100;
+  });
+
+  readonly formattedUnitPrice = computed(() => money(this.unitPrice(), 'EUR'));
+  readonly formattedUnitTtc = computed(() => money(this.unitTtc(), 'EUR'));
+  readonly formattedLineTotal = computed(() => money(this.unitPrice() * this.quantity(), 'EUR'));
+  readonly formattedLineTotalTtc = computed(() => money(this.unitTtc() * this.quantity(), 'EUR'));
+
+  readonly minimumQuantity = computed(
+    () =>
+      this.selectedVariant()?.minOrderQuantity ??
+      this.catalog.product()?.minOrderQuantity ??
+      1
+  );
+  readonly stepQuantity = computed(
+    () => this.selectedVariant()?.quantityStep ?? this.catalog.product()?.quantityStep ?? 1
+  );
+  readonly maxQuantity = computed(() => this.selectedVariant()?.stock ?? this.catalog.product()?.stock ?? null);
+  readonly sourceInfo = computed(() => priceSourceLabel(this.effective()?.priceSource));
+  readonly moqNotice = computed(() => {
+    const min = this.minimumQuantity();
+    const step = this.stepQuantity();
+    if (min <= 1 && step <= 1) return '';
+    return `Conditionnement professionnel : minimum ${numberFr(min)} unité(s) et pas de ${numberFr(step)}. La quantité est ajustée automatiquement.`;
+  });
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('id');
+      if (!id) return;
+      this.activeProductId = '';
+      this.variantInitialized = false;
+      this.selectedVariantId.set('');
+      this.effective.set(null);
+      this.quantity.set(1);
+      this.catalog.loadProduct(id);
+    });
+
+    effect(() => {
+      const product = this.catalog.product();
+      if (!product?.id) return;
+      if (this.activeProductId !== product.id) {
+        this.activeProductId = product.id;
+        this.variantInitialized = false;
+        this.quantity.set(product.minOrderQuantity ?? 1);
+      }
+    });
+
+    effect(() => {
+      const product = this.catalog.product();
+      if (!product?.id || this.variantInitialized) return;
+      if (!this.catalog.variantsLoaded()) return;
+      const list = this.variants();
+      const first = list[0];
+      if (first) {
+        this.selectedVariantId.set(first.id ?? '');
+        this.quantity.set(first.minOrderQuantity ?? product.minOrderQuantity ?? 1);
+      } else {
+        this.selectedVariantId.set('');
+        this.quantity.set(product.minOrderQuantity ?? 1);
+      }
+      this.variantInitialized = true;
+      this.refreshPrice();
+    });
+  }
+
+  variantLabel(variant: ProductVariantDto): string {
+    const values = (variant.attributeValues ?? [])
+      .map((attribute) => attribute.attributeValue)
+      .filter(Boolean);
+    return values.length > 0 ? values.join(' · ') : variant.sku;
+  }
+
+  selectVariant(variant: ProductVariantDto): void {
+    this.selectedVariantId.set(variant.id ?? '');
+    const minimum = variant.minOrderQuantity ?? 1;
+    const step = variant.quantityStep ?? 1;
+    this.quantity.set(clampQuantity(Math.max(this.quantity(), minimum), minimum, step));
+    this.catalog.loadVariantDocuments(variant.id ?? '');
+    this.refreshPrice();
+  }
+
+  onQuantityChange(value: number): void {
+    this.quantity.set(clampQuantity(value, this.minimumQuantity(), this.stepQuantity()));
+    this.refreshPrice();
+  }
+
+  addToCart(): void {
+    const product = this.catalog.product();
+    if (!product?.id) return;
+    if (!this.ensureAuthenticated()) return;
+    this.adding.set(true);
+    this.cart
+      .add(product.id, this.quantity(), this.selectedVariantId() || undefined)
+      .subscribe({
+        next: () => {
+          this.adding.set(false);
+          this.toast.success('Ajouté au panier', `${numberFr(this.quantity())} × ${product.name}`);
+        },
+        error: (error: unknown) => {
+          this.adding.set(false);
+          this.toast.error('Ajout impossible', apiErrorMessage(error));
+        }
+      });
+  }
+
+  requestQuote(): void {
+    const product = this.catalog.product();
+    if (!product?.id) return;
+    if (!this.ensureAuthenticated()) return;
+    this.requestingQuote.set(true);
+    this.quotes
+      .requestQuote([
+        {
+          productId: product.id,
+          variantId: this.selectedVariantId() || undefined,
+          quantity: this.quantity(),
+          proposedPrice: this.unitPrice()
+        }
+      ])
+      .subscribe({
+        next: (quote) => {
+          this.requestingQuote.set(false);
+          this.toast.success('Demande de devis envoyée', `Devis ${quote.id} créé — notre équipe revient vers vous.`);
+          void this.router.navigate(['/account/quotes']);
+        },
+        error: (error: unknown) => {
+          this.requestingQuote.set(false);
+          this.toast.error('Demande impossible', apiErrorMessage(error));
+        }
+      });
+  }
+
+  downloadDocument(document: ProductDocumentDto): void {
+    const product = this.catalog.product();
+    if (document.mediaId) {
+      this.api
+        .invoke(downloadFile, { id: document.mediaId })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (blob) =>
+            downloadBlob(blob, `${document.code ?? document.title ?? 'document'}.pdf`),
+          error: (error: unknown) =>
+            this.toast.error('Document indisponible', apiErrorMessage(error))
+        });
+      return;
+    }
+    const content = [
+      'HOLYEYE SAS — DOCUMENT DE CONFORMITÉ',
+      '',
+      `Document : ${document.title ?? document.code ?? 'Document'}`,
+      `Type : ${document.type ?? '—'}`,
+      `Référence produit : ${product?.sku ?? '—'}`,
+      `Produit : ${product?.name ?? '—'}`,
+      `Marque : ${product?.brandName ?? '—'}`,
+      '',
+      'Ce document est généré depuis le portail B2B Holyeye.',
+      'Acier inoxydable 316L — conformité REACH et déclaration CE selon la gamme.',
+      '',
+      `Émis le ${new Date().toLocaleDateString('fr-FR')}`
+    ].join('\n');
+    downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${document.code ?? 'document'}.txt`);
+    this.toast.info('Document téléchargé', document.title);
+  }
+
+  goCatalog(): void {
+    void this.router.navigate(['/catalog']);
+  }
+
+  private refreshPrice(): void {
+    const product = this.catalog.product();
+    if (!product?.id) return;
+    this.catalog
+      .fetchEffectivePrice(product.id, this.selectedVariantId() || undefined, this.quantity())
+      .subscribe({
+        next: (price) => this.effective.set(price),
+        error: () => this.effective.set(null)
+      });
+  }
+
+  private ensureAuthenticated(): boolean {
+    if (this.auth.isAuthenticated()) return true;
+    this.toast.info('Connexion requise', 'Connectez-vous pour accéder aux prix et au panier professionnel.');
+    void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+    return false;
+  }
+}

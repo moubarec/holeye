@@ -1,0 +1,69 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+interface SpringErrorPayload {
+  message?: string;
+  error?: string;
+  details?: string[] | string;
+  errors?: Array<{ field?: string; defaultMessage?: string; message?: string }>;
+  title?: string;
+  status?: number;
+}
+
+const STATUS_FALLBACK: Record<number, string> = {
+  0: 'Le serveur est injoignable. Vérifiez votre connexion ou réessayez dans un instant.',
+  400: 'La requête est invalide. Vérifiez les informations saisies.',
+  401: 'Votre session a expiré. Veuillez vous reconnecter.',
+  403: 'Vous n’avez pas les droits nécessaires pour cette action.',
+  404: 'La ressource demandée est introuvable.',
+  409: 'Un conflit empêche la modification (doublon ou état incompatible).',
+  422: 'Certaines informations sont invalides ou incomplètes.',
+  429: 'Trop de requêtes. Patientez quelques instants.',
+  500: 'Une erreur interne est survenue. Réessayez ou contactez le support.',
+  502: 'Le service est momentanément indisponible.',
+  503: 'Le service est en maintenance. Réessayez plus tard.'
+};
+
+function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
+  return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
+}
+
+export function apiErrorMessage(error: unknown, fallback = 'Une erreur est survenue.'): string {
+  if (!error) return fallback;
+
+  if (error instanceof HttpErrorResponse) {
+    const payload = error.error as SpringErrorPayload | string | null;
+
+    if (typeof payload === 'string' && payload.trim().length > 0 && payload.length < 500) {
+      return payload;
+    }
+
+    if (payload && typeof payload === 'object') {
+      const details = Array.isArray(payload.details) ? payload.details.join(' · ') : payload.details;
+      const fieldErrors = payload.errors
+        ?.map((item) => item.defaultMessage ?? item.message ?? item.field)
+        .filter((value): value is string => Boolean(value))
+        .join(' · ');
+
+      const message = firstNonEmpty(
+        payload.message,
+        fieldErrors,
+        details,
+        payload.title,
+        payload.error,
+        STATUS_FALLBACK[error.status]
+      );
+      if (message) return message;
+    }
+
+    if (error.status === 0) return STATUS_FALLBACK[0];
+    if (error.status === 401) return STATUS_FALLBACK[401];
+    if (error.status === 403) return STATUS_FALLBACK[403];
+    if (STATUS_FALLBACK[error.status]) return STATUS_FALLBACK[error.status];
+
+    return error.message || fallback;
+  }
+
+  if (error instanceof Error) return error.message || fallback;
+
+  return fallback;
+}

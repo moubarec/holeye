@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  @apply bg-ink-50 text-ink-900 font-sans;
+  margin: 0;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::selection {
+  background: #e9d6ae;
+  color: #121826;
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .card {
+    @apply rounded-2xl border border-ink-200/70 bg-white shadow-card;
+  }
+
+  .card-flat {
+    @apply rounded-2xl border border-ink-200/70 bg-white;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900/20 focus-visible:ring-offset-2
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-950;
+  }
+
+  .btn-accent {
+    @apply btn bg-brass-500 text-ink-950 hover:bg-brass-400 active:bg-brass-600;
+  }
+
+  .btn-outline {
+    @apply btn border border-ink-300 bg-white text-ink-800 hover:border-ink-400 hover:bg-ink-50;
+  }
+
+  .btn-ghost {
+    @apply btn text-ink-700 hover:bg-ink-100;
+  }
+
+  .btn-danger {
+    @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-400
+      focus:border-ink-900 focus:outline-none focus:ring-2 focus:ring-ink-900/10 disabled:bg-ink-100 disabled:text-ink-500;
+  }
+
+  .input-sm {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-500;
+  }
+
+  .hint {
+    @apply mt-1 text-xs leading-relaxed text-ink-500;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-brass-600;
+  }
+
+  .section-title {
+    @apply font-display text-lg font-bold tracking-tight text-ink-900;
+  }
+
+  .table-dense {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .table-dense thead th {
+    @apply border-b border-ink-200 bg-ink-50/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-500;
+  }
+
+  .table-dense tbody td {
+    @apply border-b border-ink-100 px-3 py-3 align-middle;
+  }
+
+  .table-dense tbody tr:hover {
+    @apply bg-ink-50/60;
+  }
+
+  .num {
+    @apply tabular-nums;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em];
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-ink-400;
+  }
+
+  .chip-active {
+    @apply border-ink-900 bg-ink-900 text-white hover:border-ink-900;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-md bg-ink-200/70;
+  }
+
+  .link {
+    @apply font-semibold text-ink-900 underline decoration-brass-400 decoration-2 underline-offset-2 hover:text-brass-700;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900/20 focus-visible:ring-offset-2;
+  }
+
+  .scroll-shadow {
+    background:
+      linear-gradient(white 30%, rgba(255, 255, 255, 0)) center top,
+      linear-gradient(rgba(255, 255, 255, 0), white 70%) center bottom;
+    background-repeat: no-repeat;
+    background-size: 100% 28px;
+    background-attachment: local, local;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.28s ease-out both;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

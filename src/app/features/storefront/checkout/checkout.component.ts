@@ -1,0 +1,919 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { CheckoutService } from '../../../core/services/checkout.service';
+import { CartService } from '../../../core/services/cart.service';
+import { CompanyProfileService } from '../../../core/services/company-profile.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { OrderService } from '../../../core/services/order.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { money, numberFr } from '../../../core/utils/format';
+import {
+  CheckoutDraft,
+  ManualPaymentOption,
+  PaymentOption,
+  ShippingOption
+} from '../../../core/models/ui.models';
+import { UserAddressDto, PickupRelayDto } from '../../../api/models';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+
+const SHIPPING_OPTIONS: ShippingOption[] = [
+  {
+    carrier: 'COLISSIMO',
+    method: 'Domicile 48 h',
+    serviceCode: 'DOM-48',
+    label: 'Colissimo Domicile',
+    description: 'Remise sans signature, suivi inclus. Idéal pour les ateliers.',
+    estimated: '48 h ouvrées',
+    price: 12.5,
+    relay: false
+  },
+  {
+    carrier: 'COLISSIMO',
+    method: 'Domicile 24 h',
+    serviceCode: 'DOM-24',
+    label: 'Colissimo Express',
+    description: 'Livraison prioritaire avant 13 h le lendemain (jours ouvrés).',
+    estimated: '24 h ouvrées',
+    price: 19.9,
+    relay: false
+  },
+  {
+    carrier: 'CHRONOPOST',
+    method: 'Point relais',
+    serviceCode: 'RELAY-48',
+    label: 'Point relais',
+    description: 'Retrait en commerce de proximité sous 48 h, colis jusqu’à 20 kg.',
+    estimated: '48 h ouvrées',
+    price: 6.9,
+    relay: true
+  }
+];
+
+const PAYMENT_OPTIONS: PaymentOption[] = [
+  {
+    id: 'CREDIT_CARD',
+    label: 'Carte bancaire',
+    description: 'Paiement immédiat sécurisé 3-D Secure.',
+    icon: 'card'
+  },
+  {
+    id: 'MANUAL',
+    label: 'Paiement différé',
+    description: 'Virement, facture ou conditions NET 30/60 selon votre compte.',
+    icon: 'building'
+  },
+  {
+    id: 'SEPA_DEBIT',
+    label: 'Prélèvement SEPA',
+    description: 'Mandat SEPA sur compte professionnel, validé par notre équipe.',
+    icon: 'lock'
+  }
+];
+
+const MANUAL_OPTIONS: ManualPaymentOption[] = [
+  { id: 'WIRE_TRANSFER', label: 'Virement bancaire', description: 'IBAN communiqué sur facture, expédition à réception.' },
+  { id: 'INVOICE', label: 'Facture à réception', description: 'Réservé aux comptes validés par le service financier.' },
+  { id: 'NET_30', label: 'NET 30', description: 'Paiement à 30 jours date de facture.' },
+  { id: 'NET_60', label: 'NET 60', description: 'Paiement à 60 jours, selon encours autorisé.' }
+];
+
+@Component({
+  selector: 'app-checkout',
+  standalone: true,
+  imports: [
+    FormsModule,
+    RouterLink,
+    IconComponent,
+    VatNoticeComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="container-page py-6">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="eyebrow">Commande</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Finaliser votre commande</h1>
+          <p class="mt-1 text-sm text-ink-500">Livraison, paiement et revue HT / TVA en quatre étapes.</p>
+        </div>
+        <a routerLink="/cart" class="btn-ghost">
+          <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Retour au panier
+        </a>
+      </div>
+
+      <!-- Progression -->
+      <ol class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        @for (item of checkout.steps; track item.index) {
+          <li
+            class="flex items-center gap-2.5 rounded-xl border px-3 py-2.5"
+            [class]="stepClasses(item.index)"
+          >
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black" [class]="stepCircleClasses(item.index)">
+              @if (checkout.step() > item.index) {
+                <app-icon name="check" [size]="12" />
+              } @else {
+                {{ item.index }}
+              }
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate text-xs font-bold">{{ item.label }}</span>
+              <span class="block truncate text-[10px] opacity-70">{{ item.hint }}</span>
+            </span>
+          </li>
+        }
+      </ol>
+
+      @if (checkout.confirmedOrder(); as order) {
+        <!-- Confirmation -->
+        <div class="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div class="card overflow-hidden">
+            <div class="bg-ink-950 px-6 py-8 text-white">
+              <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                <app-icon name="check" [size]="26" />
+              </span>
+              <h2 class="mt-4 font-display text-2xl font-black tracking-tight">Commande confirmée</h2>
+              <p class="mt-1.5 text-sm text-ink-300">
+                Merci ! Votre commande <span class="font-mono font-semibold text-white">{{ order.id }}</span> a été enregistrée.
+              </p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                <app-status-badge kind="order" [status]="order.status" />
+              </div>
+            </div>
+            <div class="space-y-3 p-5">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="rounded-xl border border-ink-200 p-3">
+                  <p class="label mb-1">Total HT</p>
+                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ money(order.subtotal) }}</p>
+                </div>
+                <div class="rounded-xl border border-ink-200 p-3">
+                  <p class="label mb-1">Total TTC</p>
+                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ money(order.total) }}</p>
+                </div>
+              </div>
+              <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
+                <p class="font-semibold text-ink-800">Prochaines étapes</p>
+                <p class="mt-1">Vous recevrez la confirmation par e-mail. La facture PDF et les documents de conformité sont disponibles dans votre espace commandes.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <a routerLink="/account/orders" class="btn-primary">Voir mes commandes</a>
+                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
+                  <app-icon name="download" [size]="15" /> Facture PDF
+                </button>
+                <a routerLink="/catalog" class="btn-ghost">Continuer mes achats</a>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card p-5">
+            <p class="section-title text-sm">Détail de la commande</p>
+            <div class="mt-3 divide-y divide-ink-100">
+              @for (item of order.items ?? []; track item.id) {
+                <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
+                  <div class="min-w-0">
+                    <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
+                    <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ money(item.price) }} HT</p>
+                  </div>
+                  <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(item.total) }}</span>
+                </div>
+              }
+            </div>
+            <div class="mt-3 space-y-1.5 border-t border-ink-200 pt-3 text-xs">
+              <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold text-ink-900">{{ money(order.shippingCost) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold text-ink-900">{{ money(order.taxAmount) }}</span></div>
+              <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black text-ink-900">{{ money(order.total) }}</span></div>
+            </div>
+          </aside>
+        </div>
+      } @else if (cart.isEmpty() && !checkout.busy()) {
+        <div class="mt-6">
+          <app-empty-state
+            icon="cart"
+            title="Votre panier est vide"
+            message="Ajoutez des références avant de passer commande."
+            actionLabel="Parcourir le catalogue"
+            (action)="goCatalog()"
+          />
+        </div>
+      } @else {
+        <div class="mt-5 grid items-start gap-5 lg:grid-cols-[1.55fr_1fr]">
+          <div class="space-y-4">
+            @if (checkout.error()) {
+              <div class="flex gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                <app-icon name="alert" [size]="15" class="mt-0.5 shrink-0" /> {{ checkout.error() }}
+              </div>
+            }
+
+            @if (checkout.step() === 1) {
+              <!-- Étape 1 : livraison -->
+              <section class="card overflow-hidden">
+                <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+                  <p class="section-title text-sm">Adresse de livraison</p>
+                  <p class="mt-0.5 text-xs text-ink-500">Choisissez une adresse enregistrée ou saisissez une nouvelle destination.</p>
+                </div>
+                <div class="space-y-4 p-4">
+                  @if (company.addresses().length > 0) {
+                    <div class="grid gap-2 sm:grid-cols-2">
+                      @for (address of company.addresses(); track address.id) {
+                        <button
+                          type="button"
+                          class="rounded-xl border p-3 text-left text-xs transition"
+                          [class]="addressSelected(address) ? 'border-ink-900 bg-ink-50 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                          (click)="useAddress(address)"
+                        >
+                          <span class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-ink-900">{{ address.addressName || 'Adresse' }}</span>
+                            @if (address.isDefaultShipping) {
+                              <span class="badge bg-brass-100 text-brass-800">Défaut</span>
+                            }
+                          </span>
+                          <span class="mt-1 block leading-relaxed text-ink-600">
+                            {{ address.firstName }} {{ address.lastName }}<br />
+                            {{ address.line1 }}<br />
+                            {{ address.postalCode }} {{ address.city }} · {{ address.country }}
+                          </span>
+                        </button>
+                      }
+                    </div>
+                  }
+
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label class="label" for="shipFirstName">Prénom</label>
+                      <input id="shipFirstName" class="input" [ngModel]="draft().shippingAddress.firstName" (ngModelChange)="patchAddress('shipping', { firstName: $event })" name="shipFirstName" />
+                    </div>
+                    <div>
+                      <label class="label" for="shipLastName">Nom</label>
+                      <input id="shipLastName" class="input" [ngModel]="draft().shippingAddress.lastName" (ngModelChange)="patchAddress('shipping', { lastName: $event })" name="shipLastName" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="label" for="shipCompany">Société</label>
+                      <input id="shipCompany" class="input" [ngModel]="draft().shippingAddress.addressName" (ngModelChange)="patchAddress('shipping', { addressName: $event })" name="shipCompany" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="label" for="shipLine1">Adresse</label>
+                      <input id="shipLine1" class="input" [ngModel]="draft().shippingAddress.line1" (ngModelChange)="patchAddress('shipping', { line1: $event })" name="shipLine1" />
+                    </div>
+                    <div>
+                      <label class="label" for="shipPostal">Code postal</label>
+                      <input id="shipPostal" class="input tabular-nums" [ngModel]="draft().shippingAddress.postalCode" (ngModelChange)="patchAddress('shipping', { postalCode: $event })" name="shipPostal" />
+                    </div>
+                    <div>
+                      <label class="label" for="shipCity">Ville</label>
+                      <input id="shipCity" class="input" [ngModel]="draft().shippingAddress.city" (ngModelChange)="patchAddress('shipping', { city: $event })" name="shipCity" />
+                    </div>
+                    <div>
+                      <label class="label" for="shipCountry">Pays</label>
+                      <input id="shipCountry" class="input" [ngModel]="draft().shippingAddress.country" (ngModelChange)="patchAddress('shipping', { country: $event })" name="shipCountry" />
+                    </div>
+                    <div>
+                      <label class="label" for="shipCountryCode">Code pays</label>
+                      <input id="shipCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().shippingAddress.countryCode" (ngModelChange)="patchAddress('shipping', { countryCode: ($event || '').toUpperCase() })" name="shipCountryCode" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
+                        <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="draft().sameBillingAddress" (change)="toggleSameBilling()" />
+                        Utiliser la même adresse pour la facturation
+                      </label>
+                    </div>
+                  </div>
+
+                  @if (!draft().sameBillingAddress) {
+                    <div class="border-t border-ink-100 pt-3">
+                      <p class="label">Adresse de facturation</p>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label class="label" for="billFirstName">Prénom</label>
+                          <input id="billFirstName" class="input" [ngModel]="draft().billingAddress.firstName" (ngModelChange)="patchAddress('billing', { firstName: $event })" name="billFirstName" />
+                        </div>
+                        <div>
+                          <label class="label" for="billLastName">Nom</label>
+                          <input id="billLastName" class="input" [ngModel]="draft().billingAddress.lastName" (ngModelChange)="patchAddress('billing', { lastName: $event })" name="billLastName" />
+                        </div>
+                        <div class="sm:col-span-2">
+                          <label class="label" for="billLine1">Adresse</label>
+                          <input id="billLine1" class="input" [ngModel]="draft().billingAddress.line1" (ngModelChange)="patchAddress('billing', { line1: $event })" name="billLine1" />
+                        </div>
+                        <div>
+                          <label class="label" for="billPostal">Code postal</label>
+                          <input id="billPostal" class="input tabular-nums" [ngModel]="draft().billingAddress.postalCode" (ngModelChange)="patchAddress('billing', { postalCode: $event })" name="billPostal" />
+                        </div>
+                        <div>
+                          <label class="label" for="billCity">Ville</label>
+                          <input id="billCity" class="input" [ngModel]="draft().billingAddress.city" (ngModelChange)="patchAddress('billing', { city: $event })" name="billCity" />
+                        </div>
+                        <div>
+                          <label class="label" for="billCountry">Pays</label>
+                          <input id="billCountry" class="input" [ngModel]="draft().billingAddress.country" (ngModelChange)="patchAddress('billing', { country: $event })" name="billCountry" />
+                        </div>
+                        <div>
+                          <label class="label" for="billCountryCode">Code pays</label>
+                          <input id="billCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().billingAddress.countryCode" (ngModelChange)="patchAddress('billing', { countryCode: ($event || '').toUpperCase() })" name="billCountryCode" />
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  <div class="border-t border-ink-100 pt-3">
+                    <p class="label">Mode de livraison</p>
+                    <div class="grid gap-2">
+                      @for (option of shippingOptions; track option.serviceCode) {
+                        <button
+                          type="button"
+                          class="flex items-start gap-3 rounded-xl border p-3 text-left transition"
+                          [class]="isShippingSelected(option) ? 'border-ink-900 bg-ink-50 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                          (click)="selectShipping(option)"
+                        >
+                          <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
+                            <app-icon [name]="option.relay ? 'pin' : 'truck'" [size]="16" />
+                          </span>
+                          <span class="min-w-0 flex-1">
+                            <span class="flex flex-wrap items-center gap-2">
+                              <span class="text-xs font-bold text-ink-900">{{ option.label }}</span>
+                              <span class="badge bg-ink-100 text-ink-600">{{ option.estimated }}</span>
+                            </span>
+                            <span class="mt-0.5 block text-[11px] leading-relaxed text-ink-500">{{ option.description }}</span>
+                          </span>
+                          <span class="shrink-0 text-xs font-bold tabular-nums text-ink-900">{{ money(option.price) }}</span>
+                        </button>
+                      }
+                    </div>
+
+                    @if (selectedShipping().relay) {
+                      <div class="mt-2 rounded-xl border border-ink-200 bg-ink-50/60 p-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="label mb-0">Point relais</p>
+                          <button type="button" class="text-[11px] font-bold text-ink-600 hover:text-ink-900" [disabled]="relaysLoading()" (click)="loadRelays()">
+                            {{ relaysLoading() ? 'Recherche…' : 'Rechercher' }}
+                          </button>
+                        </div>
+                        <p class="mt-1 text-[10px] text-ink-500">Recherche autour du code postal {{ draft().shippingAddress.postalCode || '—' }}.</p>
+                        <select
+                          class="input input-sm mt-2"
+                          [ngModel]="draft().pickupRelayId ?? ''"
+                          (ngModelChange)="selectRelay($event)"
+                          [disabled]="relaysLoading() || relays().length === 0"
+                          name="pickupRelay"
+                        >
+                          <option value="">Sélectionner un point relais…</option>
+                          @for (relay of relays(); track relay.id) {
+                            <option [value]="relay.id">{{ relay.name }} — {{ relay.addressLine1 }}, {{ relay.postalCode }} {{ relay.city }}</option>
+                          }
+                        </select>
+                        @if (!relaysLoading() && relays().length === 0) {
+                          <p class="mt-1 text-[10px] text-ink-400">Aucun point relais trouvé pour ce code postal. Lancez une recherche ou choisissez la livraison à domicile.</p>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
+                    <p class="text-[11px] text-ink-500">Les frais de port sont recalculés dans le récapitulatif.</p>
+                    <button type="button" class="btn-primary" [disabled]="checkout.busy() || !shippingValid()" (click)="submitShipping()">
+                      @if (checkout.busy()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                      } @else {
+                        Continuer vers le paiement <app-icon name="arrow-right" [size]="15" />
+                      }
+                    </button>
+                  </div>
+                </div>
+              </section>
+            }
+
+            @if (checkout.step() === 2) {
+              <!-- Étape 2 : paiement -->
+              <section class="card overflow-hidden">
+                <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+                  <p class="section-title text-sm">Mode de paiement</p>
+                  <p class="mt-0.5 text-xs text-ink-500">Les conditions de règlement dépendent de votre compte et de votre encours.</p>
+                </div>
+                <div class="space-y-4 p-4">
+                  <div class="grid gap-2">
+                    @for (option of paymentOptions; track option.id) {
+                      <button
+                        type="button"
+                        class="flex items-start gap-3 rounded-xl border p-3 text-left transition"
+                        [class]="draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-50 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                        (click)="selectPayment(option.id)"
+                      >
+                        <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
+                          <app-icon [name]="option.icon" [size]="16" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block text-xs font-bold text-ink-900">{{ option.label }}</span>
+                          <span class="mt-0.5 block text-[11px] leading-relaxed text-ink-500">{{ option.description }}</span>
+                        </span>
+                        <span class="mt-1 h-4 w-4 shrink-0 rounded-full border-2" [class]="draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-900' : 'border-ink-300'"></span>
+                      </button>
+                    }
+                  </div>
+
+                  @if (draft().paymentMethod === 'MANUAL') {
+                    <div class="rounded-xl border border-ink-200 p-3">
+                      <p class="label">Conditions de règlement</p>
+                      <div class="grid gap-1.5 sm:grid-cols-2">
+                        @for (option of manualOptions; track option.id) {
+                          <button
+                            type="button"
+                            class="rounded-lg border px-2.5 py-2 text-left text-xs transition"
+                            [class]="draft().manualPaymentMethod === option.id ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 text-ink-700 hover:border-ink-400'"
+                            (click)="selectManual(option.id)"
+                          >
+                            <span class="block font-semibold">{{ option.label }}</span>
+                            <span class="mt-0.5 block text-[10px] opacity-75">{{ option.description }}</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label class="label" for="po">Référence commande (PO)</label>
+                      <input id="po" class="input" placeholder="PO-2026-001" [ngModel]="draft().customerPoNumber" (ngModelChange)="patchDraft({ customerPoNumber: $event })" name="po" />
+                    </div>
+                    <div>
+                      <label class="label" for="coupon">Code promotionnel</label>
+                      <input id="coupon" class="input uppercase" placeholder="Optionnel" [ngModel]="draft().couponCode" (ngModelChange)="patchDraft({ couponCode: $event })" name="coupon" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="label" for="notes">Instructions de livraison</label>
+                      <textarea id="notes" class="input h-20 text-xs" placeholder="Horaires de réception, contact sur place…" [ngModel]="draft().notes" (ngModelChange)="patchDraft({ notes: $event })" name="notes"></textarea>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
+                    <button type="button" class="btn-ghost" (click)="checkout.goTo(1)">Retour livraison</button>
+                    <button type="button" class="btn-primary" [disabled]="checkout.busy() || !paymentValid()" (click)="submitPayment()">
+                      @if (checkout.busy()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                      } @else {
+                        Vérifier la commande <app-icon name="arrow-right" [size]="15" />
+                      }
+                    </button>
+                  </div>
+                </div>
+              </section>
+            }
+
+            @if (checkout.step() === 3) {
+              <!-- Étape 3 : revue -->
+              <section class="card overflow-hidden">
+                <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+                  <p class="section-title text-sm">Revue de la commande</p>
+                  <p class="mt-0.5 text-xs text-ink-500">Contrôlez les montants HT, la TVA et les adresses avant validation définitive.</p>
+                </div>
+                <div class="space-y-4 p-4">
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl border border-ink-200 p-3 text-xs">
+                      <p class="label">Livraison</p>
+                      <p class="mt-1 font-semibold text-ink-900">{{ draft().shippingAddress.firstName }} {{ draft().shippingAddress.lastName }}</p>
+                      <p class="mt-0.5 leading-relaxed text-ink-600">
+                        {{ draft().shippingAddress.line1 }}<br />
+                        {{ draft().shippingAddress.postalCode }} {{ draft().shippingAddress.city }}<br />
+                        {{ draft().shippingAddress.country }}
+                      </p>
+                      <p class="mt-1.5 text-[11px] text-ink-500">{{ selectedShipping().label }} · {{ selectedShipping().estimated }}</p>
+                    </div>
+                    <div class="rounded-xl border border-ink-200 p-3 text-xs">
+                      <p class="label">Facturation</p>
+                      <p class="mt-1 font-semibold text-ink-900">{{ billingAddress().firstName }} {{ billingAddress().lastName }}</p>
+                      <p class="mt-0.5 leading-relaxed text-ink-600">
+                        {{ billingAddress().line1 }}<br />
+                        {{ billingAddress().postalCode }} {{ billingAddress().city }}<br />
+                        {{ billingAddress().country }}
+                      </p>
+                      <p class="mt-1.5 text-[11px] text-ink-500">{{ company.profile()?.companyName }}</p>
+                    </div>
+                  </div>
+
+                  <div class="rounded-xl border border-ink-200">
+                    <div class="border-b border-ink-100 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">
+                      {{ cart.lineCount() }} ligne(s) — {{ numberFr(cart.itemCount()) }} unité(s)
+                    </div>
+                    <div class="divide-y divide-ink-100">
+                      @for (line of cart.lines(); track line.id) {
+                        <div class="flex items-start justify-between gap-3 px-3 py-2.5 text-xs">
+                          <div class="min-w-0">
+                            <p class="truncate font-semibold text-ink-900">{{ line.name }}</p>
+                            <p class="mt-0.5 text-ink-500">{{ numberFr(line.quantity) }} × {{ money(line.unitPrice) }} HT · TVA {{ line.taxRate }} %</p>
+                          </div>
+                          <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(line.subtotal) }}</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (checkout.preview()?.reverseChargeApplied) {
+                    <app-vat-notice [applied]="true" [notice]="checkout.preview()?.reverseChargeNotice" />
+                  }
+
+                  <div class="rounded-xl bg-ink-50 p-3 text-xs">
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.subtotal ?? cart.totalHt()) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Livraison HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.shippingCost ?? selectedShipping().price) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.totalTax ?? cart.totalTax()) }}</span></div>
+                    <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(preview()?.total ?? (cart.totalTtc() + selectedShipping().price)) }}</span></div>
+                  </div>
+
+                  <div class="rounded-xl border border-ink-200 p-3 text-xs">
+                    <p class="label">Paiement</p>
+                    <p class="mt-1 font-semibold text-ink-900">{{ paymentLabel() }}</p>
+                    @if (draft().customerPoNumber) {
+                      <p class="mt-0.5 text-ink-500">Référence : {{ draft().customerPoNumber }}</p>
+                    }
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
+                    <button type="button" class="btn-ghost" (click)="checkout.goTo(2)">Retour paiement</button>
+                    <button type="button" class="btn-primary py-3" [disabled]="checkout.busy()" (click)="confirmOrder()">
+                      @if (checkout.busy()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                        Validation…
+                      } @else {
+                        <app-icon name="lock" [size]="16" /> Confirmer la commande
+                      }
+                    </button>
+                  </div>
+                </div>
+              </section>
+            }
+          </div>
+
+          <!-- Récapitulatif latéral -->
+          <aside class="lg:sticky lg:top-20">
+            <div class="card overflow-hidden">
+              <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+                <p class="section-title text-sm">Votre commande</p>
+              </div>
+              <div class="space-y-2.5 p-4 text-sm">
+                @for (line of cart.lines(); track line.id) {
+                  <div class="flex items-start justify-between gap-2 text-xs">
+                    <span class="min-w-0">
+                      <span class="block truncate font-semibold text-ink-900">{{ line.name }}</span>
+                      <span class="block text-[10px] text-ink-500">{{ numberFr(line.quantity) }} × {{ money(line.unitPrice) }}</span>
+                    </span>
+                    <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(line.subtotal) }}</span>
+                  </div>
+                }
+                <div class="space-y-1.5 border-t border-ink-200 pt-2.5 text-xs">
+                  <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalHt()) }}</span></div>
+                  <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalTax()) }}</span></div>
+                  <div class="flex justify-between"><span class="text-ink-500">Livraison estimée</span><span class="font-semibold tabular-nums text-ink-900">{{ money(selectedShipping().price) }}</span></div>
+                  <div class="flex justify-between border-t border-ink-200 pt-2 text-base"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(estimatedTotalTtc()) }}</span></div>
+                </div>
+
+                @if (cart.reverseCharge()) {
+                  <div class="rounded-lg bg-steel-50 px-3 py-2 text-[11px] text-steel-800">
+                    Autoliquidation UE : TVA due par le preneur.
+                  </div>
+                }
+
+                <div class="rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
+                  <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" /> Conformité B2B</p>
+                  <p class="mt-1">Facture PDF avec SIRET, TVA et mention d’autoliquidation le cas échéant. Certificats produits disponibles dans votre espace.</p>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      }
+    </div>
+  `
+})
+export class CheckoutComponent {
+  readonly checkout = inject(CheckoutService);
+  readonly cart = inject(CartService);
+  readonly company = inject(CompanyProfileService);
+  private readonly auth = inject(AuthService);
+  private readonly orders = inject(OrderService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  readonly shippingOptions = SHIPPING_OPTIONS;
+  readonly paymentOptions = PAYMENT_OPTIONS;
+  readonly manualOptions = MANUAL_OPTIONS;
+  readonly money = money;
+  readonly numberFr = numberFr;
+
+  readonly draft = signal<CheckoutDraft>(this.initialDraft());
+  private readonly hydrated = signal(false);
+  readonly relays = signal<PickupRelayDto[]>([]);
+  readonly relaysLoading = signal(false);
+
+  readonly preview = computed(() => this.checkout.preview());
+  readonly billingAddress = computed(() =>
+    this.draft().sameBillingAddress ? this.draft().shippingAddress : this.draft().billingAddress
+  );
+  readonly selectedShipping = computed(() => {
+    const current = this.draft();
+    return (
+      SHIPPING_OPTIONS.find((option) => option.serviceCode === current.shippingServiceCode) ??
+      SHIPPING_OPTIONS[0]
+    );
+  });
+  readonly shippingValid = computed(() => {
+    const address = this.draft().shippingAddress;
+    const billing = this.billingAddress();
+    const baseValid = Boolean(
+      address.firstName.trim() &&
+        address.lastName.trim() &&
+        address.line1.trim() &&
+        address.postalCode.trim() &&
+        address.city.trim() &&
+        address.countryCode.trim()
+    );
+    const billingValid = this.draft().sameBillingAddress
+      ? true
+      : Boolean(
+          billing.firstName.trim() &&
+            billing.lastName.trim() &&
+            billing.line1.trim() &&
+            billing.postalCode.trim() &&
+            billing.city.trim() &&
+            billing.countryCode.trim()
+        );
+    const relayValid = !this.selectedShipping().relay || Boolean(this.draft().pickupRelayId);
+    return baseValid && billingValid && relayValid;
+  });
+  readonly paymentValid = computed(() => {
+    const draft = this.draft();
+    return draft.paymentMethod !== 'MANUAL' || Boolean(draft.manualPaymentMethod);
+  });
+  readonly estimatedTotalTtc = computed(
+    () => this.cart.totalTtc() + (this.selectedShipping().price ?? 0)
+  );
+
+  constructor() {
+    this.checkout.reset();
+    this.cart.load();
+    if (this.auth.isAuthenticated()) {
+      this.company.load();
+      this.company.loadAddresses();
+    }
+    effect(() => {
+      if (this.hydrated()) return;
+      const shipping = this.company.defaultShippingAddress();
+      if (!shipping) return;
+      this.hydrated.set(true);
+      this.hydrateFromProfile();
+    });
+  }
+
+  patchDraft(patch: Partial<CheckoutDraft>): void {
+    this.draft.update((draft) => ({ ...draft, ...patch }));
+  }
+
+  patchAddress(kind: 'shipping' | 'billing', patch: Partial<UserAddressDto>): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      shippingAddress:
+        kind === 'shipping' ? { ...draft.shippingAddress, ...patch } : draft.shippingAddress,
+      billingAddress:
+        kind === 'billing' ? { ...draft.billingAddress, ...patch } : draft.billingAddress
+    }));
+  }
+
+  toggleSameBilling(): void {
+    this.draft.update((draft) => {
+      const sameBillingAddress = !draft.sameBillingAddress;
+      return {
+        ...draft,
+        sameBillingAddress,
+        billingAddress: sameBillingAddress
+          ? { ...draft.shippingAddress }
+          : { ...draft.billingAddress }
+      };
+    });
+  }
+
+  useAddress(address: UserAddressDto): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      shippingAddress: { ...address },
+      billingAddress: draft.sameBillingAddress ? { ...address } : draft.billingAddress
+    }));
+  }
+
+  addressSelected(address: UserAddressDto): boolean {
+    return this.draft().shippingAddress.line1 === address.line1 &&
+      this.draft().shippingAddress.postalCode === address.postalCode;
+  }
+
+  selectShipping(option: ShippingOption): void {
+    this.patchDraft({
+      shippingCarrier: option.carrier,
+      shippingMethod: option.method,
+      shippingServiceCode: option.serviceCode,
+      deliveryMode: option.relay ? 'RELAY_PICKUP' : 'HOME_DELIVERY',
+      pickupRelayId: option.relay ? this.draft().pickupRelayId : undefined,
+      pickupRelayCode: option.relay ? this.draft().pickupRelayCode : undefined
+    });
+    if (option.relay && this.draft().shippingAddress.postalCode.trim()) {
+      this.loadRelays();
+    }
+  }
+
+  loadRelays(): void {
+    const address = this.draft().shippingAddress;
+    this.relaysLoading.set(true);
+    this.checkout
+      .findRelays({
+        countryCode: address.countryCode || 'FR',
+        postalCode: address.postalCode.trim() || undefined
+      })
+      .subscribe({
+        next: (relays) => {
+          this.relays.set(relays ?? []);
+          this.relaysLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.relays.set([]);
+          this.relaysLoading.set(false);
+          this.toast.error('Points relais indisponibles', apiErrorMessage(error));
+        }
+      });
+  }
+
+  selectRelay(relayId: string): void {
+    const relay = this.relays().find((item) => item.id === relayId);
+    this.patchDraft({
+      pickupRelayId: relay?.id,
+      pickupRelayCode: relay?.code
+    });
+  }
+
+  isShippingSelected(option: ShippingOption): boolean {
+    return this.draft().shippingServiceCode === option.serviceCode;
+  }
+
+  selectPayment(method: CheckoutDraft['paymentMethod']): void {
+    this.patchDraft({
+      paymentMethod: method,
+      manualPaymentMethod:
+        method === 'MANUAL' ? this.draft().manualPaymentMethod ?? 'WIRE_TRANSFER' : undefined
+    });
+  }
+
+  selectManual(method: NonNullable<CheckoutDraft['manualPaymentMethod']>): void {
+    this.patchDraft({ manualPaymentMethod: method });
+  }
+
+  submitShipping(): void {
+    if (!this.shippingValid()) {
+      this.toast.warning('Adresse incomplète', 'Renseignez tous les champs obligatoires de livraison.');
+      return;
+    }
+    const draft = this.draft();
+    this.checkout
+      .start({
+        email: draft.email,
+        currency: 'EUR',
+        shippingAddress: draft.shippingAddress,
+        billingAddress: this.billingAddress(),
+        shippingCarrier: draft.shippingCarrier,
+        shippingMethod: draft.shippingMethod,
+        shippingServiceCode: draft.shippingServiceCode,
+        deliveryMode: draft.deliveryMode,
+        pickupRelayId: draft.pickupRelayId,
+        pickupRelayCode: draft.pickupRelayCode
+      })
+      .subscribe({
+        next: () => this.toast.info('Livraison enregistrée', 'Choisissez maintenant votre mode de paiement.'),
+        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, 'Impossible d’enregistrer la livraison.'))
+      });
+  }
+
+  submitPayment(): void {
+    const session = this.checkout.session();
+    if (!session?.id) return;
+    if (!this.paymentValid()) {
+      this.toast.warning('Paiement incomplet', 'Sélectionnez une condition de règlement.');
+      return;
+    }
+    const draft = this.draft();
+    this.checkout
+      .savePayment(session.id, {
+        email: draft.email,
+        currency: 'EUR',
+        paymentMethod: draft.paymentMethod,
+        manualPaymentMethod: draft.manualPaymentMethod,
+        customerPoNumber: draft.customerPoNumber || undefined,
+        notes: draft.notes || undefined,
+        couponCode: draft.couponCode || undefined
+      })
+      .subscribe({
+        next: () => {
+          const current = this.checkout.session();
+          if (current?.id) this.checkout.loadReview(current.id);
+          this.checkout.fetchPreview({
+            currency: 'EUR',
+            shippingAddress: draft.shippingAddress,
+            billingAddress: this.billingAddress(),
+            shippingCarrier: draft.shippingCarrier,
+            shippingMethod: draft.shippingMethod,
+            shippingServiceCode: draft.shippingServiceCode,
+            paymentMethod: draft.paymentMethod,
+            manualPaymentMethod: draft.manualPaymentMethod
+          });
+        },
+        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, 'Impossible d’enregistrer le paiement.'))
+      });
+  }
+
+  confirmOrder(): void {
+    const session = this.checkout.session();
+    if (!session?.id) return;
+    this.checkout.confirm(session.id).subscribe({
+      next: (order) => {
+        this.cart.load(true);
+        this.toast.success('Commande confirmée', `Référence ${order.id}`);
+      },
+      error: (error: unknown) =>
+        this.checkout.error.set(apiErrorMessage(error, 'La commande n’a pas pu être créée.'))
+    });
+  }
+
+  downloadInvoice(orderId: string | undefined): void {
+    if (!orderId) return;
+    this.orders.downloadInvoice(orderId);
+  }
+
+  paymentLabel(): string {
+    const draft = this.draft();
+    if (draft.paymentMethod === 'MANUAL') {
+      return MANUAL_OPTIONS.find((option) => option.id === draft.manualPaymentMethod)?.label ?? 'Paiement différé';
+    }
+    return PAYMENT_OPTIONS.find((option) => option.id === draft.paymentMethod)?.label ?? '—';
+  }
+
+  stepClasses(index: number): string {
+    if (this.checkout.step() === index) return 'border-ink-900 bg-ink-900 text-white';
+    if (this.checkout.step() > index) return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+    return 'border-ink-200 bg-white text-ink-500';
+  }
+
+  stepCircleClasses(index: number): string {
+    if (this.checkout.step() === index) return 'bg-brass-400 text-ink-950';
+    if (this.checkout.step() > index) return 'bg-emerald-500 text-white';
+    return 'bg-ink-100 text-ink-500';
+  }
+
+  goCatalog(): void {
+    void this.router.navigate(['/catalog']);
+  }
+
+  private hydrateFromProfile(): void {
+    const shipping = this.company.defaultShippingAddress();
+    const billing = this.company.defaultBillingAddress();
+    const profile = this.company.profile();
+    this.draft.update((draft) => ({
+      ...draft,
+      email: this.auth.user()?.email ?? draft.email,
+      shippingAddress: shipping ? { ...shipping } : draft.shippingAddress,
+      billingAddress: billing ? { ...billing } : shipping ? { ...shipping } : draft.billingAddress,
+      sameBillingAddress: false
+    }));
+    if (profile?.companyName) {
+      this.draft.update((draft) => ({
+        ...draft,
+        shippingAddress: { ...draft.shippingAddress, addressName: draft.shippingAddress.addressName || profile.companyName },
+        billingAddress: { ...draft.billingAddress, addressName: draft.billingAddress.addressName || profile.companyName }
+      }));
+    }
+  }
+
+  private initialDraft(): CheckoutDraft {
+    const empty: UserAddressDto = {
+      addressName: '',
+      firstName: '',
+      lastName: '',
+      line1: '',
+      postalCode: '',
+      city: '',
+      country: 'France',
+      countryCode: 'FR'
+    };
+    return {
+      email: '',
+      shippingAddress: { ...empty },
+      billingAddress: { ...empty },
+      sameBillingAddress: true,
+      shippingCarrier: SHIPPING_OPTIONS[0].carrier,
+      shippingMethod: SHIPPING_OPTIONS[0].method,
+      shippingServiceCode: SHIPPING_OPTIONS[0].serviceCode,
+      deliveryMode: 'HOME_DELIVERY',
+      paymentMethod: 'MANUAL',
+      manualPaymentMethod: 'WIRE_TRANSFER',
+      customerPoNumber: '',
+      notes: '',
+      couponCode: ''
+    };
+  }
+}

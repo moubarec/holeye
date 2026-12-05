@@ -1,0 +1,17 @@
+# Dépendances et sorties
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+
+# Environnement local
+.env
+.env.local
+
+# OS / éditeur
+.DS_Store
+.idea/
+.vscode/
+.tools/
+
+api-docs*
