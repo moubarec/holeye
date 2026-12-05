@@ -3,7 +3,16 @@ import { FormsModule } from '@angular/forms';
 import { AdminB2bService } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Api } from '../../../api/api';
-import { AdminQuoteUpdateItemsRequest, ProductDto, QuoteDto, QuoteItemDto } from '../../../api/models';import { search1 } from '../../../api/fn/product-search/search-1';
+import {
+  AdminQuoteCreateRequest,
+  AdminQuoteUpdateItemsRequest,
+  ProductDto,
+  ProductVariantDto,
+  QuoteDto,
+  QuoteItemDto
+} from '../../../api/models';
+import { getActiveVariants } from '../../../api/fn/product-variants/get-active-variants';
+import { search1 } from '../../../api/fn/product-search/search-1';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import {
   downloadBlob,
@@ -17,6 +26,14 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
 type QuoteFilter = 'ALL' | 'REQUESTED' | 'SENT' | 'CONVERTED' | 'CLOSED';
+
+interface QuoteDraftItem {
+  key: number;
+  productId: string;
+  variantId: string;
+  quantity: number;
+  unitPrice: number;
+}
 
 @Component({
   selector: 'app-b2b-quotes',
@@ -36,8 +53,88 @@ type QuoteFilter = 'ALL' | 'REQUESTED' | 'SENT' | 'CONVERTED' | 'CLOSED';
         <div class="flex gap-2 text-xs">
           <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-ink-900">{{ admin.quotes().length }}</span> <span class="text-ink-500">devis</span></span>
           <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-amber-700">{{ pendingCount() }}</span> <span class="text-ink-500">à traiter</span></span>
+          <button type="button" class="btn-primary btn-sm" (click)="toggleCreateForm()">
+            <app-icon name="plus" [size]="13" /> Nouveau devis
+          </button>
         </div>
       </div>
+
+      @if (createOpen()) {
+        <section class="card overflow-hidden">
+          <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+            <div>
+              <p class="section-title text-sm">Créer un devis pour un client</p>
+              <p class="mt-0.5 text-[11px] text-ink-500">Le devis est créé côté serveur et apparaît dans le compte du client.</p>
+            </div>
+            <button type="button" class="text-ink-400 hover:text-ink-700" (click)="createOpen.set(false)" aria-label="Fermer"><app-icon name="x" [size]="15" /></button>
+          </div>
+          <div class="space-y-3 p-4">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div class="sm:col-span-2">
+                <label class="label" for="newQuoteCustomer">Client professionnel</label>
+                <select id="newQuoteCustomer" class="input" [ngModel]="createUserId()" (ngModelChange)="createUserId.set($event)" name="newQuoteCustomer">
+                  <option value="">Sélectionner un client…</option>
+                  @for (user of businessUsers(); track user.id) {
+                    <option [value]="user.id">{{ user.companyName || (user.firstName + ' ' + user.lastName) }} — {{ user.email }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="label" for="newQuoteValidUntil">Valable jusqu’au</label>
+                <input id="newQuoteValidUntil" type="date" class="input" [ngModel]="createValidUntil()" (ngModelChange)="createValidUntil.set($event)" name="newQuoteValidUntil" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              @for (item of createItems(); track item.key) {
+                <div class="grid gap-2 rounded-xl border border-ink-200 p-3 sm:grid-cols-[1.5fr_1.2fr_5.5rem_7rem_auto] sm:items-end">
+                  <div>
+                    <label class="label" [attr.for]="'create-product-' + item.key">Produit</label>
+                    <select [id]="'create-product-' + item.key" class="input input-sm" [ngModel]="item.productId" (ngModelChange)="changeCreateProduct(item.key, $event)" [name]="'create-product-' + item.key">
+                      <option value="">Sélectionner…</option>
+                      @for (product of products(); track product.id) {
+                        <option [value]="product.id">{{ product.name }} — {{ product.sku }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label class="label" [attr.for]="'create-variant-' + item.key">Variante</label>
+                    <select [id]="'create-variant-' + item.key" class="input input-sm" [ngModel]="item.variantId" (ngModelChange)="changeCreateVariant(item.key, $event)" [name]="'create-variant-' + item.key" [disabled]="!item.productId">
+                      <option value="">Produit global</option>
+                      @for (variant of variantsFor(item.productId); track variant.id) {
+                        <option [value]="variant.id">{{ variant.sku }} — {{ variantLabel(variant) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label class="label" [attr.for]="'create-quantity-' + item.key">Quantité</label>
+                    <input [id]="'create-quantity-' + item.key" type="number" min="1" step="1" class="input input-sm tabular-nums" [ngModel]="item.quantity" (ngModelChange)="patchCreateItem(item.key, { quantity: +$event })" [name]="'create-quantity-' + item.key" />
+                  </div>
+                  <div>
+                    <label class="label" [attr.for]="'create-price-' + item.key">Prix unitaire HT</label>
+                    <input [id]="'create-price-' + item.key" type="number" min="0.01" step="0.01" class="input input-sm tabular-nums" [ngModel]="item.unitPrice" (ngModelChange)="patchCreateItem(item.key, { unitPrice: +$event })" [name]="'create-price-' + item.key" />
+                  </div>
+                  <button type="button" class="btn-ghost btn-sm justify-center text-red-600" [disabled]="createItems().length === 1" (click)="removeCreateItem(item.key)" aria-label="Retirer la ligne"><app-icon name="trash" [size]="13" /></button>
+                </div>
+              }
+              <button type="button" class="btn-outline btn-sm" (click)="addCreateItem()"><app-icon name="plus" [size]="13" /> Ajouter une ligne</button>
+            </div>
+
+            <div>
+              <label class="label" for="newQuoteNotes">Note commerciale</label>
+              <textarea id="newQuoteNotes" class="input h-16 text-xs" [ngModel]="createNotes()" (ngModelChange)="createNotes.set($event)" name="newQuoteNotes"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3">
+              <p class="text-[11px] text-ink-500">Total HT : <strong class="tabular-nums text-ink-900">{{ money(createTotal()) }}</strong></p>
+              <button type="button" class="btn-primary" [disabled]="admin.saving() || !createValid()" (click)="submitCreateQuote()">
+                @if (admin.saving()) { <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> Création… }
+                @else { <app-icon name="check" [size]="14" /> Créer le devis }
+              </button>
+            </div>
+          </div>
+        </section>
+      }
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-2">
@@ -134,14 +231,25 @@ type QuoteFilter = 'ALL' | 'REQUESTED' | 'SENT' | 'CONVERTED' | 'CLOSED';
                             <div class="min-w-0">
                               <p class="truncate text-xs font-semibold text-ink-900">{{ itemLabel(item) }}</p>
                               <p class="mt-0.5 text-[10px] text-ink-500">
-                                {{ numberFr(item.quantity) }} unité(s) · catalogue {{ money(item.unitPrice) }} HT
+                                {{ numberFr(quantityFor(item)) }} unité(s) · référence {{ money(item.unitPrice) }} HT
                                 @if (item.variantId) { · variante }
                               </p>
                             </div>
                             <span class="shrink-0 text-xs font-bold tabular-nums text-ink-900">{{ money(lineTotal(item)) }}</span>
                           </div>
-                          <div class="mt-1.5 flex items-center gap-1.5">
-                            <label class="text-[10px] font-semibold text-ink-500" [attr.for]="'price-' + item.id">Prix cible</label>
+                          <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <label class="text-[10px] font-semibold text-ink-500" [attr.for]="'quantity-' + item.id">Qté</label>
+                            <input
+                              [id]="'quantity-' + item.id"
+                              type="number"
+                              min="1"
+                              step="1"
+                              class="input input-sm h-7 w-16 text-right tabular-nums"
+                              [ngModel]="quantityFor(item)"
+                              (ngModelChange)="setQuantity(item, $event)"
+                              [name]="'quantity-' + item.id"
+                            />
+                            <label class="ml-1 text-[10px] font-semibold text-ink-500" [attr.for]="'price-' + item.id">Prix cible</label>
                             <input
                               [id]="'price-' + item.id"
                               type="number"
@@ -178,7 +286,7 @@ type QuoteFilter = 'ALL' | 'REQUESTED' | 'SENT' | 'CONVERTED' | 'CLOSED';
                   </div>
 
                   <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" class="btn-primary btn-sm" [disabled]="admin.saving()" (click)="savePricing(quote)">
+                    <button type="button" class="btn-primary btn-sm" [disabled]="admin.saving() || !quotePricingValid(quote)" (click)="savePricing(quote)">
                       <app-icon name="check" [size]="13" /> Enregistrer
                     </button>
                     <button type="button" class="btn-primary btn-sm" [disabled]="admin.saving() || quote.status === 'SENT'" (click)="sendQuote(quote)">
@@ -229,7 +337,34 @@ export class B2bQuotesComponent {
   readonly search = signal('');
   readonly selected = signal<QuoteDto | null>(null);
   readonly linePrices = signal<Record<string, number>>({});
+  readonly lineQuantities = signal<Record<string, number>>({});
   readonly products = signal<ProductDto[]>([]);
+  readonly createOpen = signal(false);
+  readonly createUserId = signal('');
+  readonly createNotes = signal('');
+  readonly createValidUntil = signal('');
+  readonly createItems = signal<QuoteDraftItem[]>([
+    { key: 0, productId: '', variantId: '', quantity: 1, unitPrice: 0 }
+  ]);
+  readonly businessUsers = computed(() => this.admin.businessUsers());
+  readonly createTotal = computed(() =>
+    this.createItems().reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+  );
+  readonly createValid = computed(
+    () =>
+      Boolean(this.createUserId()) &&
+      this.createItems().length > 0 &&
+      this.createItems().every(
+        (item) =>
+          Boolean(item.productId) &&
+          Number.isInteger(item.quantity) &&
+          item.quantity > 0 &&
+          Number.isFinite(item.unitPrice) &&
+          item.unitPrice > 0
+      )
+  );
+  private readonly variantOptions = signal<Record<string, ProductVariantDto[]>>({});
+  private nextDraftKey = 1;
 
   readonly filters: Array<{ id: QuoteFilter; label: string }> = [
     { id: 'ALL', label: 'Tous' },
@@ -265,7 +400,7 @@ export class B2bQuotesComponent {
   );
 
   constructor() {
-    if (this.admin.quotes().length === 0) this.admin.loadAll();
+    if (this.admin.quotes().length === 0 || this.admin.users().length === 0) this.admin.loadAll();
     this.loadProducts();
     effect(() => {
       const quotes = this.admin.quotes();
@@ -298,12 +433,100 @@ export class B2bQuotesComponent {
   select(quote: QuoteDto): void {
     this.selected.set(quote);
     this.linePrices.set({});
+    this.lineQuantities.set({});
+  }
+
+  toggleCreateForm(): void {
+    this.createOpen.update((open) => !open);
+  }
+
+  addCreateItem(): void {
+    this.createItems.update((items) => [
+      ...items,
+      { key: this.nextDraftKey++, productId: '', variantId: '', quantity: 1, unitPrice: 0 }
+    ]);
+  }
+
+  removeCreateItem(key: number): void {
+    this.createItems.update((items) => items.filter((item) => item.key !== key));
+  }
+
+  changeCreateProduct(key: number, productId: string): void {
+    const product = this.products().find((item) => item.id === productId);
+    this.patchCreateItem(key, {
+      productId,
+      variantId: '',
+      unitPrice: product?.price ?? 0
+    });
+    if (productId) this.loadVariants(productId);
+  }
+
+  changeCreateVariant(key: number, variantId: string): void {
+    const item = this.createItems().find((line) => line.key === key);
+    const variant = item
+      ? this.variantsFor(item.productId).find((option) => option.id === variantId)
+      : undefined;
+    const product = this.products().find((entry) => entry.id === item?.productId);
+    this.patchCreateItem(key, {
+      variantId,
+      unitPrice: variant?.price ?? product?.price ?? 0
+    });
+  }
+
+  patchCreateItem(key: number, patch: Partial<QuoteDraftItem>): void {
+    this.createItems.update((items) =>
+      items.map((item) => (item.key === key ? { ...item, ...patch } : item))
+    );
+  }
+
+  variantsFor(productId: string): ProductVariantDto[] {
+    return this.variantOptions()[productId] ?? [];
+  }
+
+  variantLabel(variant: ProductVariantDto): string {
+    const values = (variant.attributeValues ?? [])
+      .map((attribute) => attribute.attributeValue)
+      .filter((value): value is string => Boolean(value));
+    return values.length ? values.join(' · ') : variant.sku;
+  }
+
+  submitCreateQuote(): void {
+    if (!this.createValid()) return;
+    const request: AdminQuoteCreateRequest = {
+      userId: this.createUserId(),
+      currency: 'EUR',
+      notes: this.createNotes().trim() || undefined,
+      validUntil: this.createValidUntil()
+        ? `${this.createValidUntil()}T23:59:59Z`
+        : undefined,
+      items: this.createItems().map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId || undefined,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice
+      }))
+    };
+    this.admin.createQuote(request).subscribe({
+      next: (quote) => {
+        this.createOpen.set(false);
+        this.createUserId.set('');
+        this.createNotes.set('');
+        this.createValidUntil.set('');
+        this.createItems.set([
+          { key: this.nextDraftKey++, productId: '', variantId: '', quantity: 1, unitPrice: 0 }
+        ]);
+        this.select(quote);
+        this.toast.success('Devis créé', `Le devis ${quote.id} est disponible pour le client.`);
+      },
+      error: (error: unknown) =>
+        this.toast.error('Création impossible', apiErrorMessage(error))
+    });
   }
 
   customerLabel(userId: string | undefined): string {
     if (!userId) return 'Client non renseigné';
     const user = this.admin.users().find((item) => item.id === userId);
-    return user ? `${user.firstName} ${user.lastName}` : userId;
+    return user ? user.companyName || `${user.firstName} ${user.lastName}` : userId;
   }
 
   itemLabel(item: QuoteItemDto): string {
@@ -317,6 +540,30 @@ export class B2bQuotesComponent {
     return this.linePrices()[key] ?? item.unitPrice ?? 0;
   }
 
+  quantityFor(item: QuoteItemDto): number {
+    const key = item.id ?? item.productId ?? '';
+    return this.lineQuantities()[key] ?? item.quantity ?? 1;
+  }
+
+  setQuantity(item: QuoteItemDto, value: number | string): void {
+    const key = item.id ?? item.productId ?? '';
+    const quantity = Number(value);
+    this.lineQuantities.update((quantities) => ({
+      ...quantities,
+      [key]: Number.isFinite(quantity) ? quantity : 0
+    }));
+  }
+
+  quotePricingValid(quote: QuoteDto): boolean {
+    return (quote.items ?? []).every(
+      (item) =>
+        Number.isInteger(this.quantityFor(item)) &&
+        this.quantityFor(item) > 0 &&
+        Number.isFinite(this.unitPriceFor(item)) &&
+        this.unitPriceFor(item) > 0
+    );
+  }
+
   setUnitPrice(item: QuoteItemDto, value: number | string): void {
     const key = item.id ?? item.productId ?? '';
     const parsed = Number(value);
@@ -327,7 +574,7 @@ export class B2bQuotesComponent {
   }
 
   lineTotal(item: QuoteItemDto): number {
-    return Math.round(this.unitPriceFor(item) * (item.quantity ?? 0) * 100) / 100;
+    return Math.round(this.unitPriceFor(item) * this.quantityFor(item) * 100) / 100;
   }
 
   displayTotal(quote: QuoteDto): number {
@@ -336,7 +583,7 @@ export class B2bQuotesComponent {
 
   displayDelta(quote: QuoteDto): number {
     const catalog = (quote.items ?? []).reduce(
-      (sum, item) => sum + (item.unitPrice ?? 0) * (item.quantity ?? 0),
+      (sum, item) => sum + (item.unitPrice ?? 0) * this.quantityFor(item),
       0
     );
     return Math.round((this.displayTotal(quote) - catalog) * 100) / 100;
@@ -350,7 +597,7 @@ export class B2bQuotesComponent {
     if (!quote.id) return;
     this.admin.updateQuoteStatus(quote.id, status).subscribe({
       next: (updated) => {
-        this.selected.set(updated);
+        this.select(updated);
         this.toast.success(
           'Devis mis à jour',
           `${updated.id ?? quote.id} — ${quoteStatusLabel(updated.status)}`
@@ -361,7 +608,7 @@ export class B2bQuotesComponent {
   }
 
   savePricing(quote: QuoteDto): void {
-    if (!quote.id) return;
+    if (!quote.id || !this.quotePricingValid(quote)) return;
     const request: AdminQuoteUpdateItemsRequest = {
       notes: quote.notes,
       validUntil: quote.validUntil,
@@ -369,15 +616,14 @@ export class B2bQuotesComponent {
         id: item.id,
         productId: item.productId,
         variantId: item.variantId,
-        quantity: item.quantity ?? 1,
+        quantity: this.quantityFor(item),
         unitPrice: this.unitPriceFor(item)
       }))
     };
     this.admin.updateQuoteItems(quote.id, request).subscribe({
       next: (updated) => {
-        this.selected.set(updated);
-        this.linePrices.set({});
-        this.toast.success('Chiffrage enregistré', 'Les prix de ligne sont désormais appliqués au devis.');
+        this.select(updated);
+        this.toast.success('Devis mis à jour', 'Les quantités et prix de ligne sont désormais enregistrés.');
       },
       error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
     });
@@ -387,7 +633,7 @@ export class B2bQuotesComponent {
     if (!quote.id) return;
     this.admin.sendQuote(quote.id).subscribe({
       next: (updated) => {
-        this.selected.set(updated);
+        this.select(updated);
         this.toast.success('Devis envoyé', 'Le client a reçu le PDF par e-mail.');
       },
       error: (error: unknown) => this.toast.error('Envoi impossible', apiErrorMessage(error))
@@ -434,5 +680,17 @@ export class B2bQuotesComponent {
         next: (result) => this.products.set(result.content ?? []),
         error: () => undefined
       });
+  }
+
+  private loadVariants(productId: string): void {
+    if (productId in this.variantOptions()) return;
+    this.api.invoke(getActiveVariants, { productId }).subscribe({
+      next: (variants) =>
+        this.variantOptions.update((current) => ({
+          ...current,
+          [productId]: (variants ?? []).filter((variant) => variant.isActive !== false)
+        })),
+      error: () => this.variantOptions.update((current) => ({ ...current, [productId]: [] }))
+    });
   }
 }

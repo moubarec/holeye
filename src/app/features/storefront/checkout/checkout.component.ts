@@ -145,8 +145,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 <app-status-badge kind="payment" [status]="order.paymentStatus" />
                 <app-status-badge kind="order" [status]="order.status" />
               </div>
+              @if (order.customerPoNumber) {
+                <p class="mt-3 text-xs text-ink-300">Référence commande (PO) : <span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>
+              }
             </div>
             <div class="space-y-3 p-5">
+              @if (order.reverseChargeApplied) {
+                <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice" />
+              }
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="rounded-xl border border-ink-200 p-3">
                   <p class="label mb-1">Total HT</p>
@@ -511,8 +517,11 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                     </div>
                   </div>
 
-                  @if (checkout.preview()?.reverseChargeApplied) {
-                    <app-vat-notice [applied]="true" [notice]="checkout.preview()?.reverseChargeNotice" />
+                  @if (checkout.preview()?.reverseChargeApplied || cart.reverseCharge()) {
+                    <app-vat-notice
+                      [applied]="true"
+                      [notice]="checkout.preview()?.reverseChargeNotice || cart.reverseChargeNotice()"
+                    />
                   }
 
                   <div class="rounded-xl bg-ink-50 p-3 text-xs">
@@ -568,12 +577,6 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   <div class="flex justify-between"><span class="text-ink-500">Livraison estimée</span><span class="font-semibold tabular-nums text-ink-900">{{ money(selectedShipping().price) }}</span></div>
                   <div class="flex justify-between border-t border-ink-200 pt-2 text-base"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(estimatedTotalTtc()) }}</span></div>
                 </div>
-
-                @if (cart.reverseCharge()) {
-                  <div class="rounded-lg bg-steel-50 px-3 py-2 text-[11px] text-steel-800">
-                    Autoliquidation UE : TVA due par le preneur.
-                  </div>
-                }
 
                 <div class="rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
                   <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" /> Conformité B2B</p>

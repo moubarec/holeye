@@ -53,7 +53,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
             </div>
             <p class="mt-0.5 text-[11px] text-ink-500">
               @if (editing()) {
-                Mettez à jour la règle sélectionnée. La suppression est un retrait logique : la règle n’est plus appliquée mais reste auditable.
+                Mettez à jour la règle sélectionnée ou retirez-la de la liste des tarifs.
               } @else {
                 Les tarifs existants peuvent être modifiés ou retirés depuis la liste.
               }
@@ -62,8 +62,8 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
 
           <form class="space-y-3.5 p-4" (submit)="submit($event)">
             <div class="grid grid-cols-2 gap-1 rounded-xl border border-ink-200 bg-ink-50 p-0.5">
-              <button type="button" class="rounded-lg px-2 py-1.5 text-[11px] font-bold transition" [class]="mode() === 'NEGOTIATED' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'" (click)="mode.set('NEGOTIATED')">Prix négocié</button>
-              <button type="button" class="rounded-lg px-2 py-1.5 text-[11px] font-bold transition" [class]="mode() === 'GROUP' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'" (click)="mode.set('GROUP')">Prix de groupe</button>
+              <button type="button" class="rounded-lg px-2 py-1.5 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50" [class]="mode() === 'NEGOTIATED' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'" [disabled]="!!editing()" (click)="mode.set('NEGOTIATED')">Prix négocié</button>
+              <button type="button" class="rounded-lg px-2 py-1.5 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50" [class]="mode() === 'GROUP' ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'" [disabled]="!!editing()" (click)="mode.set('GROUP')">Prix de groupe</button>
             </div>
 
             <div>
@@ -122,7 +122,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
               </div>
               <div>
                 <label class="label" for="priceMin">MOQ</label>
-                <input id="priceMin" type="number" min="1" class="input tabular-nums" [ngModel]="minQuantity()" (ngModelChange)="minQuantity.set(+$event || 1)" name="priceMin" />
+                <input id="priceMin" type="number" min="1" step="1" class="input tabular-nums" [ngModel]="minQuantity()" (ngModelChange)="minQuantity.set(+$event || 1)" name="priceMin" />
               </div>
             </div>
 
@@ -228,6 +228,8 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
                       }
                       @if (row.active === false) {
                         <app-status-badge kind="custom" status="Inactif" customLabel="Inactif" customTone="bg-ink-100 text-ink-500" />
+                      } @else if (row.active === true) {
+                        <app-status-badge kind="custom" status="Actif" customLabel="Actif" customTone="bg-emerald-100 text-emerald-700" />
                       }
                     </td>
                     <td class="text-right">
@@ -248,7 +250,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
 
           <div class="border-t border-ink-200 bg-ink-50/50 px-4 py-3 text-[11px] leading-relaxed text-ink-500">
             <p class="flex items-start gap-1.5"><app-icon name="alert" [size]="13" class="mt-0.5 shrink-0" />
-              La modification met à jour la règle existante. Le retrait est logique (soft delete) : la règle n’est plus appliquée au calcul des prix mais reste conservée pour l’audit.
+              La modification met à jour la règle existante. Une règle retirée ne sera plus disponible pour les futurs calculs de prix.
             </p>
           </div>
         </section>
@@ -339,7 +341,8 @@ export class B2bPricingComponent {
           price: price.price,
           minQuantity: price.minQuantity,
           currency: price.currency,
-          validUntil: price.validUntil
+          validUntil: price.validUntil,
+          active: price.active
         }))
       );
     }
@@ -353,7 +356,14 @@ export class B2bPricingComponent {
   readonly formValid = computed(() => {
     const hasProduct = Boolean(this.productId());
     const hasTarget = this.mode() === 'NEGOTIATED' ? Boolean(this.userId()) : Boolean(this.customerGroup());
-    return hasProduct && hasTarget && this.price() > 0;
+    return (
+      hasProduct &&
+      hasTarget &&
+      Number.isFinite(this.price()) &&
+      this.price() > 0 &&
+      Number.isInteger(this.minQuantity()) &&
+      this.minQuantity() >= 1
+    );
   });
 
   constructor() {
@@ -512,7 +522,7 @@ export class B2bPricingComponent {
   remove(row: { id?: string; kind: PriceMode; productId?: string }): void {
     if (!row.id) return;
     const label = `${row.kind === 'NEGOTIATED' ? 'ce tarif négocié' : 'ce prix de groupe'} (${this.productLabel(row.productId)})`;
-    if (!window.confirm(`Retirer ${label} ? La règle ne sera plus appliquée mais restera auditable.`)) {
+    if (!window.confirm(`Retirer ${label} ?`)) {
       return;
     }
     const id = row.id;

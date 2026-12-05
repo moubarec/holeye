@@ -798,7 +798,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (negotiatedPriceMatch && (method === 'PUT' || method === 'DELETE')) {
       const id = negotiatedPriceMatch[1];
       const index = demoState.negotiatedPrices.findIndex((item) => item.id === id);
-      if (index < 0) return of(fail(404, 'Tarif négocié introuvable.'));
+      if (index < 0) fail(404, 'Tarif négocié introuvable.');
       if (method === 'DELETE') {
         demoState.negotiatedPrices = demoState.negotiatedPrices.filter((item) => item.id !== id);
         return of(noContent());
@@ -824,7 +824,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (groupPriceMatch && (method === 'PUT' || method === 'DELETE')) {
       const id = groupPriceMatch[1];
       const index = demoState.groupPrices.findIndex((item) => item.id === id);
-      if (index < 0) return of(fail(404, 'Tarif de groupe introuvable.'));
+      if (index < 0) fail(404, 'Tarif de groupe introuvable.');
       if (method === 'DELETE') {
         demoState.groupPrices = demoState.groupPrices.filter((item) => item.id !== id);
         return of(noContent());

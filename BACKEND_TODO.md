@@ -698,10 +698,10 @@ The following exist in the contract and are already used by the frontend. Do not
 - Site settings, taxonomies, brands, categories.
 - Media upload and binary file download (`GET /api/v1/media/{id}/file`).
 
-> Note: the current frontend still generates placeholder text files for product/compliance
-> documents. Once the backend confirms `mediaId` is populated and `GET /media/{id}/file` returns
-> binary content, the frontend can switch to real downloads. This is a frontend follow-up, not a
-> missing backend endpoint.
+> Note: the frontend downloads product/compliance documents as binary files through
+> `GET /media/{id}/file` when `mediaId` is present. If the API omits `mediaId`, the UI now reports
+> the file as unavailable instead of generating a placeholder document; the backend still needs to
+> populate usable media IDs.
 
 ---
 

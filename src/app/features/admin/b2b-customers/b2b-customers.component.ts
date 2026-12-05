@@ -12,19 +12,6 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
 type CustomerFilter = 'ALL' | 'BUSINESS' | 'VERIFIED' | 'PENDING' | 'DISABLED';
 
-const KYB_CACHE_KEY = 'holyeye.kyb-overrides';
-
-function loadKybOverrides(): Record<string, KybStatus> {
-  try {
-    const raw = sessionStorage.getItem(KYB_CACHE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, KybStatus>) : {};
-  } catch {
-    return {};
-  }
-}
-
 interface CustomerRow {
   user: UserDto;
   kybStatus: string;
@@ -131,6 +118,14 @@ interface CustomerRow {
                             <p class="truncate text-xs font-bold text-ink-900">{{ row.user.firstName }} {{ row.user.lastName }}</p>
                             <p class="truncate text-[10px] text-ink-500">{{ row.user.email }}</p>
                             <p class="truncate text-[10px] text-ink-400">{{ row.companyName }}</p>
+                            @if (row.user.siret || row.user.vatNumber) {
+                              <p class="truncate text-[9px] text-ink-400">
+                                @if (row.user.siret) { SIRET {{ row.user.siret }} }
+                                @if (row.user.siret && row.user.vatNumber) { · }
+                                @if (row.user.vatNumber) { TVA {{ row.user.vatNumber }} }
+                                @if (row.user.vatValidated) { · validée }
+                              </p>
+                            }
                           </div>
                         </div>
                       </td>
@@ -153,10 +148,6 @@ interface CustomerRow {
                   }
                 </tbody>
               </table>
-            </div>
-            <div class="border-t border-ink-200 bg-ink-50/50 px-4 py-2.5 text-[10px] leading-relaxed text-ink-500">
-              Le contrat OpenAPI ne retourne pas le statut KYB dans la liste des utilisateurs. Avant la première action de cette session, le statut affiché est donc « en attente ». Après chaque validation, le statut réellement enregistré est relu depuis la réponse
-              <code class="font-mono">PATCH /profile/company/admin/users/{{ '{' }}userId{{ '}' }}/kyb-status</code> et mis en cache localement pour la session.
             </div>
           </section>
 
@@ -224,6 +215,16 @@ interface CustomerRow {
                         @if (companyProfile()?.kybNotes) { <p><span class="font-bold">Notes :</span> {{ companyProfile()?.kybNotes }}</p> }
                       </div>
                     }
+                    <div class="mt-2 space-y-2 border-t border-ink-100 pt-2">
+                      <div>
+                        <label class="label" [attr.for]="'kyb-reason-' + user.id">Motif visible au client</label>
+                        <input [id]="'kyb-reason-' + user.id" class="input input-sm" [ngModel]="kybReason()" (ngModelChange)="kybReason.set($event)" [name]="'kyb-reason-' + user.id" />
+                      </div>
+                      <div>
+                        <label class="label" [attr.for]="'kyb-notes-' + user.id">Note interne</label>
+                        <textarea [id]="'kyb-notes-' + user.id" class="input h-14 text-[11px]" [ngModel]="kybNotes()" (ngModelChange)="kybNotes.set($event)" [name]="'kyb-notes-' + user.id"></textarea>
+                      </div>
+                    </div>
                     <div class="mt-2 grid grid-cols-3 gap-1">
                       <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-1 py-1.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100" [disabled]="admin.saving()" (click)="setKyb(user, 'VERIFIED')">Valider</button>
                       <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-1 py-1.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100" [disabled]="admin.saving()" (click)="setKyb(user, 'IN_REVIEW')">En revue</button>
@@ -299,9 +300,10 @@ export class B2bCustomersComponent {
   readonly filter = signal<CustomerFilter>('ALL');
   readonly search = signal('');
   readonly selected = signal<UserDto | null>(null);
-  readonly kybOverrides = signal<Record<string, KybStatus>>(loadKybOverrides());
   readonly companyProfile = signal<B2BCompanyProfileDto | null>(null);
   readonly companyLoading = signal(false);
+  readonly kybReason = signal('');
+  readonly kybNotes = signal('');
 
   readonly filters: Array<{ id: CustomerFilter; label: string }> = [
     { id: 'ALL', label: 'Tous' },
@@ -332,14 +334,15 @@ export class B2bCustomersComponent {
         user,
         kybStatus: this.kybStatus(user),
         initial: initials(`${user.firstName} ${user.lastName}`),
-        companyName: user.billingAddress?.addressName || 'Société non renseignée'
+        companyName:
+          user.companyName || user.billingAddress?.addressName || 'Société non renseignée'
       }))
       .filter((row) => {
         if (filter === 'VERIFIED' && !this.isVerified(row.kybStatus)) return false;
         if (filter === 'PENDING' && (this.isVerified(row.kybStatus) || row.kybStatus === 'REJECTED')) return false;
         if (filter === 'DISABLED' && row.user.enabled !== false) return false;
         if (!search) return true;
-        const haystack = `${row.user.firstName} ${row.user.lastName} ${row.user.email} ${row.companyName} ${row.user.phone ?? ''}`.toLowerCase();
+        const haystack = `${row.user.firstName} ${row.user.lastName} ${row.user.email} ${row.companyName} ${row.user.siret ?? ''} ${row.user.vatNumber ?? ''} ${row.user.phone ?? ''}`.toLowerCase();
         return haystack.includes(search);
       });
   });
@@ -371,8 +374,7 @@ export class B2bCustomersComponent {
   }
 
   kybStatus(user: UserDto): KybStatus {
-    const id = user.id ?? user.email;
-    return this.kybOverrides()[id] ?? 'PENDING';
+    return (user.kybStatus as KybStatus | undefined) ?? 'NOT_STARTED';
   }
 
   select(user: UserDto): void {
@@ -410,16 +412,28 @@ export class B2bCustomersComponent {
   setKyb(user: UserDto, status: KybStatus): void {
     if (!user.id) return;
     const id = user.id;
-    this.admin.updateKyb(id, status).subscribe({
+    this.admin.updateKyb(id, status, {
+      reason: this.kybReason().trim() || undefined,
+      notes: this.kybNotes().trim() || undefined
+    }).subscribe({
       next: (profile) => {
         const stored = (profile.kybStatus as KybStatus | undefined) ?? status;
-        const next = { ...this.kybOverrides(), [id]: stored };
-        this.kybOverrides.set(next);
-        try {
-          sessionStorage.setItem(KYB_CACHE_KEY, JSON.stringify(next));
-        } catch {
-          // Le cache local est best-effort : l'action KYB reste persistée côté API.
-        }
+        this.admin.users.update((users) =>
+          users.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  companyName: profile.companyName ?? item.companyName,
+                  siret: profile.siret ?? item.siret,
+                  vatNumber: profile.vatNumber ?? item.vatNumber,
+                  vatValidated: profile.vatValidated ?? item.vatValidated,
+                  kybStatus: stored
+                }
+              : item
+          )
+        );
+        this.kybReason.set('');
+        this.kybNotes.set('');
         this.toast.success('Statut KYB mis à jour', `${user.firstName} ${user.lastName} — ${stored}`);
       },
       error: (error: unknown) => this.toast.error('Mise à jour KYB impossible', apiErrorMessage(error))
@@ -440,7 +454,7 @@ export class B2bCustomersComponent {
     });
   }
 
-  private isVerified(status: KybStatus): boolean {
-    return status === 'VERIFIED';
+  private isVerified(status: string): boolean {
+    return status === 'VERIFIED' || status === 'APPROVED';
   }
 }

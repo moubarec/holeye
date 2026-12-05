@@ -214,7 +214,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <p class="label">Documents de conformité</p>
                       <div class="space-y-1">
                         @for (document of orders.complianceDocuments(); track document.id) {
-                          <button type="button" class="flex w-full items-center gap-2 rounded-lg border border-ink-200 px-2.5 py-1.5 text-left text-[11px] hover:border-ink-400 hover:bg-ink-50" (click)="downloadDocument(document, order)">
+                          <button type="button" class="flex w-full items-center gap-2 rounded-lg border border-ink-200 px-2.5 py-1.5 text-left text-[11px] hover:border-ink-400 hover:bg-ink-50" (click)="downloadDocument(document)">
                             <app-icon name="file" [size]="12" class="shrink-0 text-ink-400" />
                             <span class="min-w-0 flex-1 truncate font-semibold text-ink-700">{{ document.title }}</span>
                             <app-icon name="download" [size]="12" class="shrink-0 text-ink-400" />
@@ -342,7 +342,7 @@ export class OrdersComponent {
     });
   }
 
-  downloadDocument(document: ProductDocumentDto, order: OrderDto): void {
+  downloadDocument(document: ProductDocumentDto): void {
     if (document.mediaId) {
       this.api.invoke(downloadFile, { id: document.mediaId }).subscribe({
         next: (blob) =>
@@ -352,20 +352,10 @@ export class OrdersComponent {
       });
       return;
     }
-    const content = [
-      'HOLYEYE SAS — DOCUMENT DE CONFORMITÉ',
-      '',
-      `Document : ${document.title ?? document.code ?? 'Document'}`,
-      `Type : ${document.type ?? '—'}`,
-      `Commande : ${order.id ?? '—'}`,
-      `Client : ${order.buyerCompanyName ?? '—'}`,
-      `SIRET : ${order.buyerSiret ?? '—'}`,
-      '',
-      'Document généré depuis l’espace commandes B2B Holyeye.',
-      `Émis le ${new Date().toLocaleDateString('fr-FR')}`
-    ].join('\n');
-    downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${document.code ?? 'document'}.txt`);
-    this.toast.info('Document téléchargé', document.title);
+    this.toast.error(
+      'Document indisponible',
+      'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
+    );
   }
 
   goCatalog(): void {

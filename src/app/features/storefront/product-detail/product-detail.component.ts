@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { Api } from '../../../api/api';
 import { downloadFile } from '../../../api/fn/media-assets/download-file';
@@ -311,6 +312,7 @@ export class ProductDetailComponent {
 
   private activeProductId = '';
   private variantInitialized = false;
+  private priceRequest?: Subscription;
 
   readonly variants = computed(() => {
     const loaded = this.catalog.variants();
@@ -361,6 +363,7 @@ export class ProductDetailComponent {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       if (!id) return;
+      this.priceRequest?.unsubscribe();
       this.activeProductId = '';
       this.variantInitialized = false;
       this.selectedVariantId.set('');
@@ -465,7 +468,6 @@ export class ProductDetailComponent {
   }
 
   downloadDocument(document: ProductDocumentDto): void {
-    const product = this.catalog.product();
     if (document.mediaId) {
       this.api
         .invoke(downloadFile, { id: document.mediaId })
@@ -478,22 +480,10 @@ export class ProductDetailComponent {
         });
       return;
     }
-    const content = [
-      'HOLYEYE SAS — DOCUMENT DE CONFORMITÉ',
-      '',
-      `Document : ${document.title ?? document.code ?? 'Document'}`,
-      `Type : ${document.type ?? '—'}`,
-      `Référence produit : ${product?.sku ?? '—'}`,
-      `Produit : ${product?.name ?? '—'}`,
-      `Marque : ${product?.brandName ?? '—'}`,
-      '',
-      'Ce document est généré depuis le portail B2B Holyeye.',
-      'Acier inoxydable 316L — conformité REACH et déclaration CE selon la gamme.',
-      '',
-      `Émis le ${new Date().toLocaleDateString('fr-FR')}`
-    ].join('\n');
-    downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${document.code ?? 'document'}.txt`);
-    this.toast.info('Document téléchargé', document.title);
+    this.toast.error(
+      'Document indisponible',
+      'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
+    );
   }
 
   goCatalog(): void {
@@ -503,8 +493,11 @@ export class ProductDetailComponent {
   private refreshPrice(): void {
     const product = this.catalog.product();
     if (!product?.id) return;
-    this.catalog
+    this.priceRequest?.unsubscribe();
+    this.effective.set(null);
+    this.priceRequest = this.catalog
       .fetchEffectivePrice(product.id, this.selectedVariantId() || undefined, this.quantity())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (price) => this.effective.set(price),
         error: () => this.effective.set(null)
