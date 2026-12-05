@@ -6,6 +6,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { Api } from '../../../api/api';
 import { downloadFile } from '../../../api/fn/media-assets/download-file';
+import { getById4 } from '../../../api/fn/media-assets/get-by-id-4';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, money, numberFr, orderStatusLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -344,9 +345,17 @@ export class OrdersComponent {
 
   downloadDocument(document: ProductDocumentDto): void {
     if (document.mediaId) {
-      this.api.invoke(downloadFile, { id: document.mediaId }).subscribe({
-        next: (blob) =>
-          downloadBlob(blob, `${document.code ?? document.title ?? 'document'}.pdf`),
+      this.api.invoke(getById4, { id: document.mediaId }).subscribe({
+        next: (media) => {
+          this.api.invoke(downloadFile, { id: document.mediaId as string }).subscribe({
+            next: (blob) => {
+              const extension = this.fileExtension(media.mimeType, media.fileName);
+              downloadBlob(blob, `${document.code ?? document.title ?? 'document'}${extension}`);
+            },
+            error: (error: unknown) =>
+              this.toast.error('Document indisponible', apiErrorMessage(error))
+          });
+        },
         error: (error: unknown) =>
           this.toast.error('Document indisponible', apiErrorMessage(error))
       });
@@ -356,6 +365,17 @@ export class OrdersComponent {
       'Document indisponible',
       'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
     );
+  }
+
+  private fileExtension(mimeType: string | undefined, fileName: string | undefined): string {
+    const nameExtension = fileName?.includes('.') ? fileName.slice(fileName.lastIndexOf('.')) : '';
+    if (nameExtension) return nameExtension;
+    const mimeExtensions: Record<string, string> = {
+      'application/pdf': '.pdf',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+    };
+    return mimeType ? mimeExtensions[mimeType] ?? '' : '';
   }
 
   goCatalog(): void {

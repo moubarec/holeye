@@ -4,13 +4,16 @@
 import { ProductDto } from '../models/product-dto';
 export interface CartItemDto {
   id?: string;
+  minOrderQuantity?: number;
   name: string;
   price?: number;
   priceIncludingTax?: number;
   product?: ProductDto;
   productVariantId?: string;
   quantity: number;
+  quantityStep?: number;
   subtotal?: number;
   subtotalIncludingTax?: number;
   taxRate?: number;
+  unitsPerPackaging?: number;
 }

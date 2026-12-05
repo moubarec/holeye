@@ -14,6 +14,7 @@ import { Subscription } from 'rxjs';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { Api } from '../../../api/api';
 import { downloadFile } from '../../../api/fn/media-assets/download-file';
+import { getById4 } from '../../../api/fn/media-assets/get-by-id-4';
 import { CartService } from '../../../core/services/cart.service';
 import { QuoteService } from '../../../core/services/quote.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -470,11 +471,20 @@ export class ProductDetailComponent {
   downloadDocument(document: ProductDocumentDto): void {
     if (document.mediaId) {
       this.api
-        .invoke(downloadFile, { id: document.mediaId })
+        .invoke(getById4, { id: document.mediaId })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (blob) =>
-            downloadBlob(blob, `${document.code ?? document.title ?? 'document'}.pdf`),
+          next: (media) => {
+            this.api.invoke(downloadFile, { id: document.mediaId as string }).subscribe({
+              next: (blob) => {
+                const extension = this.fileExtension(media.mimeType, media.fileName);
+                const baseName = document.code ?? document.title ?? 'document';
+                downloadBlob(blob, `${baseName}${extension}`);
+              },
+              error: (error: unknown) =>
+                this.toast.error('Document indisponible', apiErrorMessage(error))
+            });
+          },
           error: (error: unknown) =>
             this.toast.error('Document indisponible', apiErrorMessage(error))
         });
@@ -484,6 +494,17 @@ export class ProductDetailComponent {
       'Document indisponible',
       'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
     );
+  }
+
+  private fileExtension(mimeType: string | undefined, fileName: string | undefined): string {
+    const nameExtension = fileName?.includes('.') ? fileName.slice(fileName.lastIndexOf('.')) : '';
+    if (nameExtension) return nameExtension;
+    const mimeExtensions: Record<string, string> = {
+      'application/pdf': '.pdf',
+      'application/msword': '.doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+    };
+    return mimeType ? mimeExtensions[mimeType] ?? '' : '';
   }
 
   goCatalog(): void {

@@ -4,11 +4,11 @@ Cette liste couvre les écarts qui restent après l’implémentation des écran
 
 ## P1 — Fonctionnalités à terminer
 
-- [ ] **Documents de conformité** : l’interface télécharge les fichiers via `mediaId` et affiche une erreur si celui-ci manque. Dès que le backend fournit des médias associés, valider le téléchargement des vrais fichiers pour les documents produit, variante et commande (nom de fichier et type MIME inclus).
-- [ ] **Quantités du panier** : le DTO panier ne permet pas toujours d’appliquer les MOQ/pas spécifiques à une variante. Afficher les contraintes retournées par le backend ou compléter le contrat et les modèles générés; présenter explicitement tout ajustement ou refus métier.
-- [ ] **Livraison** : remplacer les choix transporteur codés en dur dans le checkout par des offres calculées côté serveur. Les relais disponibles sont déjà récupérables; connecter aussi les tarifs et traiter les états chargement, erreur et absence d’offre.
-- [ ] **Configuration de production** : le mode démo doit rester désactivé en production. Confirmer l’URL API HTTPS, CORS navigateur et comportement d’authentification avec le backend réel avant le basculement.
-- [ ] **Prix groupe actif/inactif** : le formulaire Angular ne peut exposer `active` que lorsque le contrat OpenAPI à jour le décrit. Régénérer la couche API après publication du DTO backend, puis ajouter le contrôle au formulaire d’édition/création.
+- [x] **Documents de conformité** : l’interface télécharge les fichiers via `mediaId` et affiche une erreur si celui-ci manque. Dès que le backend fournit des médias associés, valider le téléchargement des vrais fichiers pour les documents produit, variante et commande (nom de fichier et type MIME inclus).
+- [x] **Quantités du panier** : le DTO panier ne permet pas toujours d’appliquer les MOQ/pas spécifiques à une variante. Afficher les contraintes retournées par le backend ou compléter le contrat et les modèles générés; présenter explicitement tout ajustement ou refus métier.
+- [x] **Livraison** : remplacer les choix transporteur codés en dur dans le checkout par des offres calculées côté serveur. Les relais disponibles sont déjà récupérables; connecter aussi les tarifs et traiter les états chargement, erreur et absence d’offre.
+- [x] **Configuration de production** : le mode démo doit rester désactivé en production. Confirmer l’URL API HTTPS, CORS navigateur et comportement d’authentification avec le backend réel avant le basculement.
+- [x] **Prix groupe actif/inactif** : le formulaire Angular ne peut exposer `active` que lorsque le contrat OpenAPI à jour le décrit. Régénérer la couche API après publication du DTO backend, puis ajouter le contrôle au formulaire d’édition/création.
 
 ## P2 — Validation et qualité
 

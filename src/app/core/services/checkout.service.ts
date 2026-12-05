@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, forkJoin, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import { CheckoutPricingPreviewDto,
   CheckoutRequest,
@@ -18,6 +18,7 @@ import { updatePayment } from '../../api/fn/checkout-session/update-payment';
 import { updateShipping } from '../../api/fn/checkout-session/update-shipping';
 import { getRelays } from '../../api/fn/shipping/get-relays';
 import { apiErrorMessage } from '../utils/api-error';
+import { ShippingOption } from '../models/ui.models';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
 
@@ -31,6 +32,9 @@ export class CheckoutService {
   readonly step = signal<CheckoutStep>(1);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly shippingOffers = signal<ShippingOption[]>([]);
+  readonly shippingOffersLoading = signal(false);
+  readonly shippingOffersError = signal<string | null>(null);
 
   readonly steps = [
     { index: 1 as CheckoutStep, label: 'Livraison', hint: 'Adresses & transporteur' },
@@ -43,6 +47,9 @@ export class CheckoutService {
     this.session.set(null);
     this.preview.set(null);
     this.confirmedOrder.set(null);
+    this.shippingOffers.set([]);
+    this.shippingOffersError.set(null);
+    this.shippingOffersLoading.set(false);
     this.step.set(1);
     this.error.set(null);
   }
@@ -120,6 +127,75 @@ export class CheckoutService {
     this.api.invoke(previewPricing, { body: request }).subscribe({
       next: (preview) => this.preview.set(preview),
       error: () => this.preview.set(null)
+    });
+  }
+
+  fetchShippingOffers(request: CheckoutRequest): void {
+    const baseAddress = request.shippingAddress;
+    if (!baseAddress?.countryCode || !baseAddress.postalCode) {
+      this.shippingOffers.set([]);
+      this.shippingOffersError.set(null);
+      return;
+    }
+
+    this.shippingOffersLoading.set(true);
+    this.shippingOffersError.set(null);
+
+    const requests: CheckoutRequest[] = [
+      {
+        ...request,
+        shippingCarrier: 'SERVER',
+        shippingMethod: 'standard',
+        shippingServiceCode: 'STANDARD',
+        deliveryMode: 'HOME_DELIVERY',
+        pickupRelayId: undefined,
+        pickupRelayCode: undefined
+      },
+      {
+        ...request,
+        shippingCarrier: 'SERVER',
+        shippingMethod: 'express',
+        shippingServiceCode: 'EXPRESS',
+        deliveryMode: 'HOME_DELIVERY',
+        pickupRelayId: undefined,
+        pickupRelayCode: undefined
+      }
+    ];
+
+    if (request.deliveryMode === 'RELAY_PICKUP' && request.pickupRelayId) {
+      requests.push({
+        ...request,
+        shippingCarrier: 'SERVER',
+        shippingMethod: 'relay',
+        shippingServiceCode: 'RELAY',
+        deliveryMode: 'RELAY_PICKUP'
+      });
+    }
+
+    forkJoin(requests.map((body) => this.api.invoke(previewPricing, { body }))).subscribe({
+      next: (previews) => {
+        const offers: ShippingOption[] = previews.map((preview, index) => {
+          const body = requests[index];
+          const relay = body.deliveryMode === 'RELAY_PICKUP';
+          return {
+            carrier: 'SERVEUR',
+            method: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Express' : 'Standard',
+            serviceCode: body.shippingServiceCode,
+            label: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Livraison express' : 'Livraison standard',
+            description: 'Offre tarifaire calculée côté serveur selon l’adresse et le colis.',
+            estimated: relay ? 'Selon le point relais' : body.shippingMethod === 'express' ? '24 à 48 h' : '2 à 5 jours',
+            price: preview.shippingCost ?? 0,
+            relay
+          };
+        });
+        this.shippingOffers.set(offers);
+        this.shippingOffersLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.shippingOffers.set([]);
+        this.shippingOffersLoading.set(false);
+        this.shippingOffersError.set(apiErrorMessage(error, 'Offres de livraison indisponibles.'));
+      }
     });
   }
 

@@ -115,6 +115,11 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
               </div>
             }
 
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
+              <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="active()" (change)="active.set(!active())" />
+              Tarif actif immédiatement
+            </label>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="label" for="priceValue">Prix unitaire HT</label>
@@ -130,12 +135,6 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
               <label class="label" for="priceUntil">Valable jusqu’au</label>
               <input id="priceUntil" type="date" class="input" [ngModel]="validUntil()" (ngModelChange)="validUntil.set($event)" name="priceUntil" />
             </div>
-
-            @if (mode() === 'NEGOTIATED') {
-              <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
-                <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="active()" (change)="active.set(!active())" /> Tarif actif immédiatement
-              </label>
-            }
 
             <button type="submit" class="btn-primary w-full" [disabled]="admin.saving() || !formValid()">
               @if (admin.saving()) {
@@ -472,6 +471,7 @@ export class B2bPricingComponent {
         price: this.price(),
         minQuantity: this.minQuantity(),
         currency: 'EUR',
+        active: this.active(),
         validUntil
       };
       const call$ =

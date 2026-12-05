@@ -15,6 +15,8 @@ import { previewPricing } from '../../api/fn/cart/preview-pricing';
 import { quickOrder } from '../../api/fn/cart/quick-order';
 import { removeProduct } from '../../api/fn/cart/remove-product';
 import { validateCart } from '../../api/fn/cart/validate-cart';
+import { getById } from '../../api/fn/product-variants/get-by-id';
+import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../utils/api-error';
 import { CartLineView, QuickOrderFeedback } from '../models/ui.models';
 
@@ -29,6 +31,7 @@ export class CartService {
   readonly validation = signal<CartValidationResult | null>(null);
   readonly preview = signal<CheckoutPricingPreviewDto | null>(null);
   readonly lastQuickOrder = signal<QuickOrderFeedback[]>([]);
+  private readonly variantConstraints = signal<Record<string, { minOrderQuantity: number; quantityStep: number }>>({});
 
   readonly itemCount = computed(() =>
     (this.cart()?.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
@@ -53,8 +56,12 @@ export class CartService {
       subtotal: item.subtotal ?? (item.price ?? 0) * item.quantity,
       subtotalIncludingTax: item.subtotalIncludingTax ?? 0,
       taxRate: item.taxRate ?? item.product?.taxRate ?? 20,
-      minOrderQuantity: item.product?.minOrderQuantity ?? 1,
-      quantityStep: item.product?.quantityStep ?? 1,
+      minOrderQuantity: item.productVariantId
+        ? item.minOrderQuantity ?? this.variantConstraints()[item.productVariantId]?.minOrderQuantity ?? item.product?.minOrderQuantity ?? 1
+        : item.minOrderQuantity ?? item.product?.minOrderQuantity ?? 1,
+      quantityStep: item.productVariantId
+        ? item.quantityStep ?? this.variantConstraints()[item.productVariantId]?.quantityStep ?? item.product?.quantityStep ?? 1
+        : item.quantityStep ?? item.product?.quantityStep ?? 1,
       imageTag: item.product?.brandName ?? 'Holyeye',
       stock: item.product?.stock ?? 0
     }))
@@ -68,7 +75,11 @@ export class CartService {
       .invoke(getUserCart, { currency: 'EUR' })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (cart) => this.cart.set(normalizeCart(cart)),
+        next: (cart) => {
+          const normalized = normalizeCart(cart);
+          this.cart.set(normalized);
+          this.hydrateVariantConstraints(normalized);
+        },
         error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Le panier est indisponible.'))
       });
   }
@@ -76,7 +87,11 @@ export class CartService {
   add(productId: string, quantity: number, productVariantId?: string): Observable<CartDto> {
     this.mutating.set(true);
     return this.api.invoke(addProduct, { productId, quantity, productVariantId }).pipe(
-      tap((cart) => this.cart.set(normalizeCart(cart))),
+      tap((cart) => {
+        const normalized = normalizeCart(cart);
+        this.cart.set(normalized);
+        this.hydrateVariantConstraints(normalized);
+      }),
       finalize(() => this.mutating.set(false))
     );
   }
@@ -103,7 +118,11 @@ export class CartService {
             productVariantId: line.variantId
           });
     return request$.pipe(
-      tap((cart) => this.cart.set(normalizeCart(cart))),
+      tap((cart) => {
+        const normalized = normalizeCart(cart);
+        this.cart.set(normalized);
+        this.hydrateVariantConstraints(normalized);
+      }),
       finalize(() => this.mutating.set(false))
     );
   }
@@ -134,11 +153,43 @@ export class CartService {
     this.mutating.set(true);
     return this.api.invoke(quickOrder, { body: items }).pipe(
       tap((response) => {
-        if (response.cart) this.cart.set(normalizeCart(response.cart));
+        if (response.cart) {
+          const normalized = normalizeCart(response.cart);
+          this.cart.set(normalized);
+          this.hydrateVariantConstraints(normalized);
+        }
         this.lastQuickOrder.set((response.results ?? []).map(toFeedback));
       }),
       finalize(() => this.mutating.set(false))
     );
+  }
+
+  private hydrateVariantConstraints(cart: CartDto): void {
+    const ids = [...new Set((cart.items ?? [])
+      .map((item) => item.productVariantId)
+      .filter((id): id is string => Boolean(id)))];
+    if (ids.length === 0) return;
+
+    const missing = ids.filter((id) => !this.variantConstraints()[id]);
+    if (missing.length === 0) return;
+
+    forkJoin(missing.map((id) => this.api.invoke(getById, { id }))).subscribe({
+      next: (variants) => {
+        const updates: Record<string, { minOrderQuantity: number; quantityStep: number }> = {};
+        variants.forEach((variant) => {
+          if (variant.id) {
+            updates[variant.id] = {
+              minOrderQuantity: Math.max(1, variant.minOrderQuantity ?? 1),
+              quantityStep: Math.max(1, variant.quantityStep ?? 1)
+            };
+          }
+        });
+        if (Object.keys(updates).length > 0) {
+          this.variantConstraints.update((current) => ({ ...current, ...updates }));
+        }
+      },
+      error: () => undefined
+    });
   }
 
   fetchPricingPreview(): void {

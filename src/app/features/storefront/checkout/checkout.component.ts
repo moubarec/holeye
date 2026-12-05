@@ -21,39 +21,6 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
-const SHIPPING_OPTIONS: ShippingOption[] = [
-  {
-    carrier: 'COLISSIMO',
-    method: 'Domicile 48 h',
-    serviceCode: 'DOM-48',
-    label: 'Colissimo Domicile',
-    description: 'Remise sans signature, suivi inclus. Idéal pour les ateliers.',
-    estimated: '48 h ouvrées',
-    price: 12.5,
-    relay: false
-  },
-  {
-    carrier: 'COLISSIMO',
-    method: 'Domicile 24 h',
-    serviceCode: 'DOM-24',
-    label: 'Colissimo Express',
-    description: 'Livraison prioritaire avant 13 h le lendemain (jours ouvrés).',
-    estimated: '24 h ouvrées',
-    price: 19.9,
-    relay: false
-  },
-  {
-    carrier: 'CHRONOPOST',
-    method: 'Point relais',
-    serviceCode: 'RELAY-48',
-    label: 'Point relais',
-    description: 'Retrait en commerce de proximité sous 48 h, colis jusqu’à 20 kg.',
-    estimated: '48 h ouvrées',
-    price: 6.9,
-    relay: true
-  }
-];
-
 const PAYMENT_OPTIONS: PaymentOption[] = [
   {
     id: 'CREDIT_CARD',
@@ -329,7 +296,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   <div class="border-t border-ink-100 pt-3">
                     <p class="label">Mode de livraison</p>
                     <div class="grid gap-2">
-                      @for (option of shippingOptions; track option.serviceCode) {
+                      @if (shippingOffersLoading()) {
+                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">Calcul des offres de livraison…</div>
+                      } @else if (shippingOffersError()) {
+                        <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{{ shippingOffersError() }}</div>
+                      } @else if (shippingOptions().length === 0) {
+                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">Aucune offre disponible. Renseignez une adresse complète.</div>
+                      }
+                      @for (option of shippingOptions(); track option.serviceCode) {
                         <button
                           type="button"
                           class="flex items-start gap-3 rounded-xl border p-3 text-left transition"
@@ -599,7 +573,9 @@ export class CheckoutComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
-  readonly shippingOptions = SHIPPING_OPTIONS;
+  readonly shippingOptions = this.checkout.shippingOffers;
+  readonly shippingOffersLoading = this.checkout.shippingOffersLoading;
+  readonly shippingOffersError = this.checkout.shippingOffersError;
   readonly paymentOptions = PAYMENT_OPTIONS;
   readonly manualOptions = MANUAL_OPTIONS;
   readonly money = money;
@@ -617,8 +593,9 @@ export class CheckoutComponent {
   readonly selectedShipping = computed(() => {
     const current = this.draft();
     return (
-      SHIPPING_OPTIONS.find((option) => option.serviceCode === current.shippingServiceCode) ??
-      SHIPPING_OPTIONS[0]
+      this.shippingOptions().find((option) => option.serviceCode === current.shippingServiceCode) ??
+      this.shippingOptions()[0] ??
+      { carrier: 'SERVER', method: 'standard', serviceCode: 'STANDARD', label: 'Livraison standard', description: '', estimated: '', price: 0, relay: false }
     );
   });
   readonly shippingValid = computed(() => {
@@ -666,6 +643,12 @@ export class CheckoutComponent {
       if (!shipping) return;
       this.hydrated.set(true);
       this.hydrateFromProfile();
+    });
+    effect(() => {
+      const draft = this.draft();
+      if (draft.shippingAddress.countryCode && draft.shippingAddress.postalCode) {
+        this.refreshShippingOffers();
+      }
     });
   }
 
@@ -718,6 +701,7 @@ export class CheckoutComponent {
       pickupRelayId: option.relay ? this.draft().pickupRelayId : undefined,
       pickupRelayCode: option.relay ? this.draft().pickupRelayCode : undefined
     });
+    this.refreshShippingOffers();
     if (option.relay && this.draft().shippingAddress.postalCode.trim()) {
       this.loadRelays();
     }
@@ -750,6 +734,7 @@ export class CheckoutComponent {
       pickupRelayId: relay?.id,
       pickupRelayCode: relay?.code
     });
+    this.refreshShippingOffers();
   }
 
   isShippingSelected(option: ShippingOption): boolean {
@@ -872,6 +857,23 @@ export class CheckoutComponent {
     void this.router.navigate(['/catalog']);
   }
 
+  private refreshShippingOffers(): void {
+    const draft = this.draft();
+    this.checkout.fetchShippingOffers({
+      currency: 'EUR',
+      shippingAddress: draft.shippingAddress,
+      billingAddress: this.billingAddress(),
+      shippingCarrier: 'SERVER',
+      shippingMethod: 'standard',
+      shippingServiceCode: 'STANDARD',
+      deliveryMode: draft.deliveryMode,
+      pickupRelayId: draft.pickupRelayId,
+      pickupRelayCode: draft.pickupRelayCode,
+      paymentMethod: draft.paymentMethod,
+      manualPaymentMethod: draft.manualPaymentMethod
+    });
+  }
+
   private hydrateFromProfile(): void {
     const shipping = this.company.defaultShippingAddress();
     const billing = this.company.defaultBillingAddress();
@@ -908,9 +910,9 @@ export class CheckoutComponent {
       shippingAddress: { ...empty },
       billingAddress: { ...empty },
       sameBillingAddress: true,
-      shippingCarrier: SHIPPING_OPTIONS[0].carrier,
-      shippingMethod: SHIPPING_OPTIONS[0].method,
-      shippingServiceCode: SHIPPING_OPTIONS[0].serviceCode,
+      shippingCarrier: 'SERVER',
+      shippingMethod: 'standard',
+      shippingServiceCode: 'STANDARD',
       deliveryMode: 'HOME_DELIVERY',
       paymentMethod: 'MANUAL',
       manualPaymentMethod: 'WIRE_TRANSFER',
