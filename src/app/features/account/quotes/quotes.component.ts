@@ -5,7 +5,7 @@ import { CartService } from '../../../core/services/cart.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Api } from '../../../api/api';
 import { QuoteDto, QuoteItemDto } from '../../../api/models';
-import { getById3 } from '../../../api/fn/products/get-by-id-3';
+import { productControllerGetById as getById3 } from '../../../api/fn/products/product-controller-get-by-id';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, money, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';

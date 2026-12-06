@@ -13,7 +13,14 @@ export interface PickupRelayRequest {
   longitude?: number;
   name: string;
   phone?: string;
+
+  /**
+   * Legacy major-unit amount; use pickupFeeMinor and currency.
+   *
+   * @deprecated
+   */
   pickupFee?: number;
+  pickupFeeMinor?: number;
   postalCode?: string;
   provider?: string;
 }

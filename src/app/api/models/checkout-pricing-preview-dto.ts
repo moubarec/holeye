@@ -5,15 +5,94 @@ export interface CheckoutPricingPreviewDto {
   currency?: string;
   pricingMode?: 'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE';
   promotionCode?: string;
+
+  /**
+   * Legacy major-unit amount; use promotionDiscountAmountMinor and currency.
+   *
+   * @deprecated
+   */
   promotionDiscountAmount?: number;
+
+  /**
+   * Promotion discount in the ISO currency's minor unit.
+   */
+  promotionDiscountAmountMinor?: number;
   reverseChargeApplied?: boolean;
   reverseChargeNotice?: string;
+
+  /**
+   * Legacy major-unit amount; use shippingCostMinor and currency.
+   *
+   * @deprecated
+   */
   shippingCost?: number;
+
+  /**
+   * Shipping cost in the ISO currency's minor unit.
+   */
+  shippingCostMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use shippingTaxMinor and currency.
+   *
+   * @deprecated
+   */
   shippingTax?: number;
+
+  /**
+   * Shipping tax in the ISO currency's minor unit.
+   */
+  shippingTaxMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use subtotalMinor and currency.
+   *
+   * @deprecated
+   */
   subtotal?: number;
+
+  /**
+   * Subtotal in the ISO currency's minor unit.
+   */
+  subtotalMinor?: number;
+
+  /**
+   * Legacy major-unit amounts; use taxBreakdownMinor and currency.
+   *
+   * @deprecated
+   */
   taxBreakdown?: {
 [key: string]: number;
 };
+
+  /**
+   * Tax breakdown in the ISO currency's minor unit.
+   */
+  taxBreakdownMinor?: {
+[key: string]: number;
+};
+
+  /**
+   * Legacy major-unit amount; use totalMinor and currency.
+   *
+   * @deprecated
+   */
   total?: number;
+
+  /**
+   * Total in the ISO currency's minor unit.
+   */
+  totalMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use totalTaxMinor and currency.
+   *
+   * @deprecated
+   */
   totalTax?: number;
+
+  /**
+   * Tax total in the ISO currency's minor unit.
+   */
+  totalTaxMinor?: number;
 }

@@ -8,7 +8,40 @@ export interface CartDto {
   items?: Array<CartItemDto>;
   reverseChargeApplied?: boolean;
   reverseChargeNotice?: string;
+
+  /**
+   * Legacy major-unit amount; use totalMinor and currency.
+   *
+   * @deprecated
+   */
   total?: number;
+
+  /**
+   * Legacy major-unit amount; use totalIncludingTaxMinor and currency.
+   *
+   * @deprecated
+   */
   totalIncludingTax?: number;
+
+  /**
+   * Tax-inclusive cart total in the ISO currency's minor unit.
+   */
+  totalIncludingTaxMinor?: number;
+
+  /**
+   * Cart total in the ISO currency's minor unit.
+   */
+  totalMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use totalTaxMinor and currency.
+   *
+   * @deprecated
+   */
   totalTax?: number;
+
+  /**
+   * Cart tax in the ISO currency's minor unit.
+   */
+  totalTaxMinor?: number;
 }

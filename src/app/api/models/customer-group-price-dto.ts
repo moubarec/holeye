@@ -9,7 +9,18 @@ export interface CustomerGroupPriceDto {
   customerGroup?: 'WHOLESALE' | 'B2B';
   id?: string;
   minQuantity?: number;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
   price?: number;
+
+  /**
+   * Customer group price in the ISO currency's minor unit.
+   */
+  priceMinor?: number;
   productId?: string;
   updatedAt?: string;
   updatedBy?: string;

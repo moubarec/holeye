@@ -4,6 +4,17 @@
 export interface MultiPriceDto {
   currency: string;
   id?: string;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
   price: number;
+
+  /**
+   * Price in the ISO currency's minor unit.
+   */
+  priceMinor?: number;
   productId: string;
 }

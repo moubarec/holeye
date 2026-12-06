@@ -18,27 +18,28 @@ import {
   KybStatusUpdateRequest,
   UpdateCustomerGroupRequest
 } from '../../api/models';
-import { createCustomerGroupPrice } from '../../api/fn/admin-pricing/create-customer-group-price';
-import { createNegotiatedPrice } from '../../api/fn/admin-pricing/create-negotiated-price';
-import { deleteCustomerGroupPrice } from '../../api/fn/admin-pricing/delete-customer-group-price';
-import { deleteNegotiatedPrice } from '../../api/fn/admin-pricing/delete-negotiated-price';
-import { listCustomerGroupPrices } from '../../api/fn/admin-pricing/list-customer-group-prices';
-import { listNegotiatedPrices } from '../../api/fn/admin-pricing/list-negotiated-prices';
-import { updateCustomerGroupPrice } from '../../api/fn/admin-pricing/update-customer-group-price';
-import { updateNegotiatedPrice } from '../../api/fn/admin-pricing/update-negotiated-price';
-import { listAllQuotes } from '../../api/fn/admin-quotes/list-all-quotes';
-import { createForCustomer } from '../../api/fn/admin-quotes/create-for-customer';
-import { pdf as quotePdf } from '../../api/fn/admin-quotes/pdf';
-import { send as sendQuote } from '../../api/fn/admin-quotes/send';
-import { updateItems } from '../../api/fn/admin-quotes/update-items';
-import { updateQuoteStatus } from '../../api/fn/admin-quotes/update-quote-status';
-import { listUsers } from '../../api/fn/admin-users/list-users';
-import { getCustomerCompany } from '../../api/fn/admin-users/get-customer-company';
-import { updateCustomerGroup } from '../../api/fn/admin-users/update-customer-group';
-import { toggleEnabled } from '../../api/fn/admin-users/toggle-enabled';
-import { setCustomerKybStatus } from '../../api/fn/admin-users/set-customer-kyb-status';
-import { search } from '../../api/fn/admin-orders/search';
+import { pricingAdminControllerCreateCustomerGroupPrice as createCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-create-customer-group-price';
+import { pricingAdminControllerCreateNegotiatedPrice as createNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-create-negotiated-price';
+import { pricingAdminControllerDeleteCustomerGroupPrice as deleteCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-delete-customer-group-price';
+import { pricingAdminControllerDeleteNegotiatedPrice as deleteNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-delete-negotiated-price';
+import { pricingAdminControllerListCustomerGroupPrices as listCustomerGroupPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-customer-group-prices';
+import { pricingAdminControllerListNegotiatedPrices as listNegotiatedPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-negotiated-prices';
+import { pricingAdminControllerUpdateCustomerGroupPrice as updateCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-customer-group-price';
+import { pricingAdminControllerUpdateNegotiatedPrice as updateNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-negotiated-price';
+import { quoteAdminControllerListAllQuotes as listAllQuotes } from '../../api/fn/admin-quotes/quote-admin-controller-list-all-quotes';
+import { quoteAdminControllerCreateForCustomer as createForCustomer } from '../../api/fn/admin-quotes/quote-admin-controller-create-for-customer';
+import { quoteAdminControllerPdf as quotePdf } from '../../api/fn/admin-quotes/quote-admin-controller-pdf';
+import { quoteAdminControllerSend as sendQuote } from '../../api/fn/admin-quotes/quote-admin-controller-send';
+import { quoteAdminControllerUpdateItems as updateItems } from '../../api/fn/admin-quotes/quote-admin-controller-update-items';
+import { quoteAdminControllerUpdateQuoteStatus as updateQuoteStatus } from '../../api/fn/admin-quotes/quote-admin-controller-update-quote-status';
+import { adminUserControllerListUsers as listUsers } from '../../api/fn/admin-users/admin-user-controller-list-users';
+import { adminUserControllerGetCustomerCompany as getCustomerCompany } from '../../api/fn/admin-users/admin-user-controller-get-customer-company';
+import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup } from '../../api/fn/admin-users/admin-customer-group-controller-update-customer-group';
+import { userEnabledAdminControllerToggleEnabled as toggleEnabled } from '../../api/fn/admin-users/user-enabled-admin-controller-toggle-enabled';
+import { adminUserControllerSetCustomerKybStatus as setCustomerKybStatus } from '../../api/fn/admin-users/admin-user-controller-set-customer-kyb-status';
+import { orderAdminControllerSearch as search } from '../../api/fn/admin-orders/order-admin-controller-search';
 import { apiErrorMessage } from '../utils/api-error';
+import { minorToMajor } from '../utils/format';
 
 export type KybStatus = KybStatusUpdateRequest['kybStatus'];
 export type CustomerGroup = UpdateCustomerGroupRequest['customerGroup'];
@@ -62,7 +63,10 @@ export class AdminB2bService {
   readonly groupPriceCount = computed(() => this.groupPrices().length);
   readonly negotiatedPriceCount = computed(() => this.negotiatedPrices().length);
   readonly gmv = computed(() =>
-    this.orders().reduce((sum, order) => sum + (order.total ?? 0), 0)
+    this.orders().reduce(
+      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency) ?? order.total ?? 0),
+      0
+    )
   );
   readonly pendingQuotes = computed(
     () => this.quotes().filter((quote) => ['REQUESTED', 'PENDING', 'SENT'].includes(quote.status ?? '')).length

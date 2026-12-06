@@ -3,6 +3,17 @@
 
 export interface EffectivePriceResponse {
   currency?: string;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
   price?: number;
+
+  /**
+   * Effective price in the ISO currency's minor unit.
+   */
+  priceMinor?: number;
   priceSource?: 'NEGOTIATED_VARIANT' | 'NEGOTIATED_PRODUCT' | 'GROUP_VARIANT' | 'GROUP_PRODUCT' | 'MULTI_PRICE' | 'PROMOTION' | 'CATALOG';
 }

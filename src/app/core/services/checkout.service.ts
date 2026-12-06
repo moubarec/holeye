@@ -9,14 +9,14 @@ import { CheckoutPricingPreviewDto,
   UpdatePaymentRequest,
   UpdateShippingRequest
 } from '../../api/models';
-import { previewPricing } from '../../api/fn/cart/preview-pricing';
-import { confirm } from '../../api/fn/checkout-session/confirm';
-import { createSession } from '../../api/fn/checkout-session/create-session';
-import { getSession } from '../../api/fn/checkout-session/get-session';
-import { review } from '../../api/fn/checkout-session/review';
-import { updatePayment } from '../../api/fn/checkout-session/update-payment';
-import { updateShipping } from '../../api/fn/checkout-session/update-shipping';
-import { getRelays } from '../../api/fn/shipping/get-relays';
+import { cartControllerPreviewPricing as previewPricing } from '../../api/fn/cart/cart-controller-preview-pricing';
+import { checkoutSessionControllerConfirm as confirm } from '../../api/fn/checkout-session/checkout-session-controller-confirm';
+import { checkoutSessionControllerCreateSession as createSession } from '../../api/fn/checkout-session/checkout-session-controller-create-session';
+import { checkoutSessionControllerGetSession as getSession } from '../../api/fn/checkout-session/checkout-session-controller-get-session';
+import { checkoutSessionControllerReview as review } from '../../api/fn/checkout-session/checkout-session-controller-review';
+import { checkoutSessionControllerUpdatePayment as updatePayment } from '../../api/fn/checkout-session/checkout-session-controller-update-payment';
+import { checkoutSessionControllerUpdateShipping as updateShipping } from '../../api/fn/checkout-session/checkout-session-controller-update-shipping';
+import { shippingControllerGetRelays as getRelays } from '../../api/fn/shipping/shipping-controller-get-relays';
 import { apiErrorMessage } from '../utils/api-error';
 import { ShippingOption } from '../models/ui.models';
 
@@ -202,7 +202,10 @@ export class CheckoutService {
   confirm(sessionId: string): Observable<OrderDto> {
     this.busy.set(true);
     this.error.set(null);
-    return this.api.invoke(confirm, { sessionId }).pipe(
+    return this.api.invoke(confirm, {
+      sessionId,
+      'Idempotency-Key': globalThis.crypto.randomUUID()
+    }).pipe(
       tap((order) => {
         this.confirmedOrder.set(order);
         this.step.set(4);

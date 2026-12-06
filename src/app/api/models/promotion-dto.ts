@@ -14,11 +14,31 @@ export interface PromotionDto {
   excludeDiscountedItems?: boolean;
   id?: string;
   maxUses?: number;
+
+  /**
+   * Legacy major-unit amount; use minOrderAmountMinor and currency.
+   *
+   * @deprecated
+   */
   minOrderAmount?: number;
+
+  /**
+   * Minimum order amount in the ISO currency's minor unit.
+   */
+  minOrderAmountMinor?: number;
   name?: string;
   priority?: number;
   startsAt?: string;
   type?: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
   usedCount?: number;
+
+  /**
+   * Percentage for PERCENTAGE promotions; legacy major-unit amount for FIXED_AMOUNT. Use valueMinor for fixed amounts.
+   */
   value?: number;
+
+  /**
+   * Fixed promotion value in the ISO currency's minor unit; null for non-fixed promotions.
+   */
+  valueMinor?: number;
 }

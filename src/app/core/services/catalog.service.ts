@@ -11,15 +11,15 @@ import {
   ProductSearchFacets,
   ProductVariantDto
 } from '../../api/models';
-import { getAll } from '../../api/fn/brands/get-all';
-import { list4 } from '../../api/fn/categories/list-4';
-import { getEffectivePrice } from '../../api/fn/quotes/get-effective-price';
-import { getById3 } from '../../api/fn/products/get-by-id-3';
-import { getFacets } from '../../api/fn/product-search/get-facets';
-import { search1 } from '../../api/fn/product-search/search-1';
-import { getActiveVariants } from '../../api/fn/product-variants/get-active-variants';
-import { listByProduct } from '../../api/fn/product-documents/list-by-product';
-import { listByVariant } from '../../api/fn/product-documents/list-by-variant';
+import { brandControllerGetAll as getAll } from '../../api/fn/brands/brand-controller-get-all';
+import { categoryHierarchyControllerGetRootCategories as list4 } from '../../api/fn/category-hierarchy/category-hierarchy-controller-get-root-categories';
+import { quoteControllerGetEffectivePrice as getEffectivePrice } from '../../api/fn/quotes/quote-controller-get-effective-price';
+import { productControllerGetById as getById3 } from '../../api/fn/products/product-controller-get-by-id';
+import { productSearchControllerGetFacets as getFacets } from '../../api/fn/product-search/product-search-controller-get-facets';
+import { productSearchControllerSearch as search1 } from '../../api/fn/product-search/product-search-controller-search';
+import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../api/fn/product-variants/product-variant-controller-get-active-variants';
+import { productDocumentControllerListByProduct as listByProduct } from '../../api/fn/product-documents/product-document-controller-list-by-product';
+import { productDocumentControllerListByVariant as listByVariant } from '../../api/fn/product-documents/product-document-controller-list-by-variant';
 import { apiErrorMessage } from '../utils/api-error';
 import { CatalogFilters, Universe } from '../models/ui.models';
 import { UniverseService } from './universe.service';

@@ -10,8 +10,8 @@ import {
   ProductVariantDto,
   UserDto
 } from '../../../api/models';
-import { search1 } from '../../../api/fn/product-search/search-1';
-import { getActiveVariants } from '../../../api/fn/product-variants/get-active-variants';
+import { productSearchControllerSearch as search1 } from '../../../api/fn/product-search/product-search-controller-search';
+import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../../api/fn/product-variants/product-variant-controller-get-active-variants';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, money, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';

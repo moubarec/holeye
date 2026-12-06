@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clampQuantity, downloadBlob } from './format';
+import { clampQuantity, downloadBlob, minorToMajor, moneyMinor } from './format';
 
 describe('clampQuantity', () => {
   it('applies the MOQ and quantity step', () => {
@@ -24,5 +24,15 @@ describe('downloadBlob', () => {
 
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
+  });
+});
+
+describe('minor-unit conversions', () => {
+  it('converts EUR minor units to major units', () => {
+    expect(minorToMajor(1990, 'EUR')).toBe(19.9);
+  });
+
+  it('uses a legacy major-unit fallback when minor units are absent', () => {
+    expect(moneyMinor(null, 'EUR', 12.5)).toContain('12,50');
   });
 });

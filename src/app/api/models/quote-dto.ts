@@ -13,9 +13,42 @@ export interface QuoteDto {
   sentAt?: string;
   sentBy?: string;
   status?: string;
+
+  /**
+   * Legacy major-unit amount; use subtotalMinor and currency.
+   *
+   * @deprecated
+   */
   subtotal?: number;
+
+  /**
+   * Quote subtotal in the ISO currency's minor unit.
+   */
+  subtotalMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use taxAmountMinor and currency.
+   *
+   * @deprecated
+   */
   taxAmount?: number;
+
+  /**
+   * Quote tax in the ISO currency's minor unit.
+   */
+  taxAmountMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use totalMinor and currency.
+   *
+   * @deprecated
+   */
   total?: number;
+
+  /**
+   * Quote total in the ISO currency's minor unit.
+   */
+  totalMinor?: number;
   updatedAt?: string;
   userId?: string;
   validUntil?: string;

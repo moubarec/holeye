@@ -15,7 +15,18 @@ export interface PickupRelayDto {
   longitude?: number;
   name?: string;
   phone?: string;
+
+  /**
+   * Legacy major-unit amount; use pickupFeeMinor and currency.
+   *
+   * @deprecated
+   */
   pickupFee?: number;
+
+  /**
+   * Pickup fee in the ISO currency's minor unit.
+   */
+  pickupFeeMinor?: number;
   postalCode?: string;
   provider?: string;
   updatedAt?: string;

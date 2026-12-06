@@ -11,8 +11,8 @@ import {
   QuoteDto,
   QuoteItemDto
 } from '../../../api/models';
-import { getActiveVariants } from '../../../api/fn/product-variants/get-active-variants';
-import { search1 } from '../../../api/fn/product-search/search-1';
+import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../../api/fn/product-variants/product-variant-controller-get-active-variants';
+import { productSearchControllerSearch as search1 } from '../../../api/fn/product-search/product-search-controller-search';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import {
   downloadBlob,

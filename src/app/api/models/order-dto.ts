@@ -17,7 +17,18 @@ export interface OrderDto {
   deliveryMode?: 'HOME_DELIVERY' | 'RELAY_PICKUP';
   estimatedDeliveryEnd?: string;
   estimatedDeliveryStart?: string;
+
+  /**
+   * Legacy major-unit amount; use exchangeAdjustmentAmountMinor and currency.
+   *
+   * @deprecated
+   */
   exchangeAdjustmentAmount?: number;
+
+  /**
+   * Exchange adjustment in the ISO currency's minor unit.
+   */
+  exchangeAdjustmentAmountMinor?: number;
   exchangeAdjustmentSettledAt?: string;
   exchangeAdjustmentType?: 'NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE';
   exchangeSourceOrderId?: string;
@@ -29,22 +40,77 @@ export interface OrderDto {
   paymentStatus?: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON';
   pickupRelay?: PickupRelayDto;
   providerReceiptUrl?: string;
+
+  /**
+   * Legacy major-unit amount; use refundedAmountMinor and currency.
+   *
+   * @deprecated
+   */
   refundedAmount?: number;
+
+  /**
+   * Refunded amount in the ISO currency's minor unit.
+   */
+  refundedAmountMinor?: number;
   replacementOrderIds?: Array<string>;
   reverseChargeApplied?: boolean;
   reverseChargeNotice?: string;
   riskLevel?: string;
   shipments?: Array<ShipmentDto>;
   shippingCarrier?: string;
+
+  /**
+   * Legacy major-unit amount; use shippingCostMinor and currency.
+   *
+   * @deprecated
+   */
   shippingCost: number;
+
+  /**
+   * Shipping cost in the ISO currency's minor unit.
+   */
+  shippingCostMinor?: number;
   shippingLabelReference?: string;
   shippingLabelUrl?: string;
   shippingMethod?: string;
   shippingMethodLabel?: string;
   shippingServiceCode?: string;
   status?: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
+
+  /**
+   * Legacy major-unit amount; use subtotalMinor and currency.
+   *
+   * @deprecated
+   */
   subtotal: number;
+
+  /**
+   * Order subtotal in the ISO currency's minor unit.
+   */
+  subtotalMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use taxAmountMinor and currency.
+   *
+   * @deprecated
+   */
   taxAmount: number;
+
+  /**
+   * Order tax in the ISO currency's minor unit.
+   */
+  taxAmountMinor?: number;
+
+  /**
+   * Legacy major-unit amount; use totalMinor and currency.
+   *
+   * @deprecated
+   */
   total: number;
+
+  /**
+   * Order total in the ISO currency's minor unit.
+   */
+  totalMinor?: number;
   trackingNumber?: string;
 }

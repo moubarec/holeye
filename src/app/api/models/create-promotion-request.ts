@@ -13,10 +13,22 @@ export interface CreatePromotionRequest {
   endsAt?: string;
   excludeDiscountedItems?: boolean;
   maxUses?: number;
+
+  /**
+   * Legacy major-unit amount; use minOrderAmountMinor and currency.
+   *
+   * @deprecated
+   */
   minOrderAmount?: number;
+  minOrderAmountMinor?: number;
   name: string;
   priority?: number;
   startsAt?: string;
-  type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
-  value: number;
+  type?: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
+
+  /**
+   * Percentage for PERCENTAGE promotions; legacy major-unit amount for FIXED_AMOUNT. Use valueMinor for fixed amounts.
+   */
+  value?: number;
+  valueMinor?: number;
 }

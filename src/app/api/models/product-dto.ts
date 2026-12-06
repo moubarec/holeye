@@ -13,7 +13,18 @@ export interface ProductDto {
   brandId?: string;
   brandName?: string;
   categoryIds?: Array<string>;
+
+  /**
+   * Legacy major-unit amount; use costPriceMinor and currency.
+   *
+   * @deprecated
+   */
   costPrice?: number;
+
+  /**
+   * Product cost in the ISO currency's minor unit.
+   */
+  costPriceMinor?: number;
   createdAt?: string;
   currency?: string;
   depthCm?: number;
@@ -28,8 +39,30 @@ export interface ProductDto {
   newArrival?: boolean;
   packagingLabel?: string;
   packagingUnit?: string;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
   price: number;
+
+  /**
+   * Legacy major-unit amount; use priceIncludingTaxMinor and currency.
+   *
+   * @deprecated
+   */
   priceIncludingTax?: number;
+
+  /**
+   * Tax-inclusive product price in the ISO currency's minor unit.
+   */
+  priceIncludingTaxMinor?: number;
+
+  /**
+   * Product price in the ISO currency's minor unit.
+   */
+  priceMinor?: number;
   pricingMode?: 'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE';
   productMedia?: Array<ProductMediaDto>;
   publishedAt?: string;

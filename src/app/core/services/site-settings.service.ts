@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Api } from '../../api/api';
 import { SiteSettingsDto } from '../../api/models';
-import { get4 } from '../../api/fn/site-settings/get-4';
+import { siteSettingsControllerGet as get4 } from '../../api/fn/site-settings/site-settings-controller-get';
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../utils/api-error';
 

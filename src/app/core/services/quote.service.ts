@@ -2,12 +2,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import { CartDto, CheckoutRequest, QuoteDto } from '../../api/models';
-import { addQuoteToCart } from '../../api/fn/quotes/add-quote-to-cart';
-import { convertQuoteToOrder } from '../../api/fn/quotes/convert-quote-to-order';
-import { createQuote } from '../../api/fn/quotes/create-quote';
-import { getQuote } from '../../api/fn/quotes/get-quote';
-import { listQuotes } from '../../api/fn/quotes/list-quotes';
+import { quoteControllerAddQuoteToCart as addQuoteToCart } from '../../api/fn/quotes/quote-controller-add-quote-to-cart';
+import { quoteControllerConvertQuoteToOrder as convertQuoteToOrder } from '../../api/fn/quotes/quote-controller-convert-quote-to-order';
+import { quoteControllerCreateQuote as createQuote } from '../../api/fn/quotes/quote-controller-create-quote';
+import { quoteControllerGetQuote as getQuote } from '../../api/fn/quotes/quote-controller-get-quote';
+import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
 import { apiErrorMessage } from '../utils/api-error';
+import { minorToMajor } from '../utils/format';
 import { QuoteLineView } from '../models/ui.models';
 
 @Injectable({ providedIn: 'root' })
@@ -35,7 +36,7 @@ export class QuoteService {
       .invoke(listQuotes, {})
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (quotes) => this.quotes.set(quotes ?? []),
+        next: (page) => this.quotes.set(page.content ?? []),
         error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Vos devis sont indisponibles.'))
       });
   }
@@ -99,8 +100,13 @@ export class QuoteService {
       name: item.productId ?? 'Ligne',
       sku: '',
       quantity: item.quantity ?? 0,
-      unitPrice: item.unitPrice ?? 0,
-      total: (item.unitPrice ?? 0) * (item.quantity ?? 0)
+      unitPrice:
+        minorToMajor(item.unitPriceMinor, item.currency)
+          ?? minorToMajor(item.proposedPriceMinor, item.currency)
+          ?? item.unitPrice
+          ?? item.proposedPrice
+          ?? 0,
+      total: minorToMajor(item.lineTotalMinor, item.currency) ?? (item.unitPrice ?? 0) * (item.quantity ?? 0)
     }));
   }
 

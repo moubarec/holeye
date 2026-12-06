@@ -5,7 +5,14 @@ export interface CreateNegotiatedPriceRequest {
   active?: boolean;
   currency?: string;
   minQuantity?: number;
-  price: number;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
+  price?: number;
+  priceMinor?: number;
   productId: string;
   userId: string;
   validUntil?: string;

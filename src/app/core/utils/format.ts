@@ -20,6 +20,30 @@ export function money(value: number | null | undefined, currency = 'EUR'): strin
   return formatter(currency).format(value);
 }
 
+export function minorToMajor(value: number | null | undefined, currency = 'EUR'): number | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  try {
+    const fractionDigits = Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+    return value / Math.pow(10, fractionDigits);
+  } catch {
+    return value / 100;
+  }
+}
+
+export function moneyMinor(
+  minorValue: number | null | undefined,
+  currency = 'EUR',
+  legacyMajorValue?: number | null
+): string {
+  const major = minorValue == null
+    ? legacyMajorValue
+    : minorToMajor(minorValue, currency);
+  return money(major, currency);
+}
+
 export function numberFr(value: number | null | undefined, digits = 0): string {
   if (value == null || Number.isNaN(value)) return '—';
   return new Intl.NumberFormat('fr-FR', {

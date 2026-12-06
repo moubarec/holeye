@@ -2,13 +2,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, switchMap, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import { B2BCompanyProfileDto, UserAddressDto } from '../../api/models';
-import { get } from '../../api/fn/b-2-b-company-profile/get';
-import { update4 } from '../../api/fn/b-2-b-company-profile/update-4';
-import { validateVat } from '../../api/fn/b-2-b-company-profile/validate-vat';
-import { addAddress } from '../../api/fn/user-profile/add-address';
-import { deleteAddress } from '../../api/fn/user-profile/delete-address';
-import { getAddresses } from '../../api/fn/user-profile/get-addresses';
-import { updateAddress } from '../../api/fn/user-profile/update-address';
+import { b2BCompanyProfileControllerGet as get } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-get';
+import { b2BCompanyProfileControllerUpdate as update4 } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-update';
+import { b2BCompanyProfileControllerValidateVat as validateVat } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-validate-vat';
+import { profileControllerAddAddress as addAddress } from '../../api/fn/user-profile/profile-controller-add-address';
+import { profileControllerDeleteAddress as deleteAddress } from '../../api/fn/user-profile/profile-controller-delete-address';
+import { profileControllerGetAddresses as getAddresses } from '../../api/fn/user-profile/profile-controller-get-addresses';
+import { profileControllerUpdateAddress as updateAddress } from '../../api/fn/user-profile/profile-controller-update-address';
 import { apiErrorMessage } from '../utils/api-error';
 
 @Injectable({ providedIn: 'root' })

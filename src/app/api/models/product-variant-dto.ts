@@ -7,6 +7,7 @@ export interface ProductVariantDto {
   attributeValues?: Array<ProductAttributeDto>;
   barcode?: string;
   createdAt?: string;
+  currency?: string;
   depthCm?: number;
   displayOrder?: number;
   documents?: Array<ProductDocumentDto>;
@@ -16,7 +17,18 @@ export interface ProductVariantDto {
   minOrderQuantity?: number;
   packagingLabel?: string;
   packagingUnit?: string;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
   price?: number;
+
+  /**
+   * Variant price override in the product currency's minor unit.
+   */
+  priceMinor?: number;
   quantityStep?: number;
   sku: string;
   stock?: number;

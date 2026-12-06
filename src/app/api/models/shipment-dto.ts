@@ -22,7 +22,18 @@ export interface ShipmentDto {
   serviceCode: string;
   serviceName?: string;
   shippedAt?: string;
+
+  /**
+   * Legacy major-unit amount; use shippingCostMinor and currency.
+   *
+   * @deprecated
+   */
   shippingCost: number;
+
+  /**
+   * Shipping cost in the ISO currency's minor unit.
+   */
+  shippingCostMinor?: number;
   shippingLabelReference?: string;
   shippingLabelUrl?: string;
   shippingMethod?: string;

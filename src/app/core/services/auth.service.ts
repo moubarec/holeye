@@ -2,11 +2,11 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
 import { Api } from '../../api/api';
 import { AuthRequest, TokenRefreshRequest, UserDto } from '../../api/models';
-import { login } from '../../api/fn/auth-controller/login';
-import { verifyMfa } from '../../api/fn/auth-controller/verify-mfa';
-import { refreshToken } from '../../api/fn/auth-controller/refresh-token';
-import { logout } from '../../api/fn/auth-controller/logout';
-import { getProfile } from '../../api/fn/user-profile/get-profile';
+import { authControllerLogin as login } from '../../api/fn/auth-controller/auth-controller-login';
+import { authControllerVerifyMfa as verifyMfa } from '../../api/fn/auth-controller/auth-controller-verify-mfa';
+import { authControllerRefreshToken as refreshToken } from '../../api/fn/auth-controller/auth-controller-refresh-token';
+import { authControllerLogout as logout } from '../../api/fn/auth-controller/auth-controller-logout';
+import { profileControllerGetProfile as getProfile } from '../../api/fn/user-profile/profile-controller-get-profile';
 import { contextWithoutAuth } from '../auth/auth-context';
 
 const ACCESS_KEY = 'holyeye.access-token';

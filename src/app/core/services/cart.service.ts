@@ -8,16 +8,17 @@ import {
   QuickOrderItemResult,
   QuickOrderResponse
 } from '../../api/models';
-import { addProduct } from '../../api/fn/cart/add-product';
-import { emptyCart } from '../../api/fn/cart/empty-cart';
-import { getUserCart } from '../../api/fn/cart/get-user-cart';
-import { previewPricing } from '../../api/fn/cart/preview-pricing';
-import { quickOrder } from '../../api/fn/cart/quick-order';
-import { removeProduct } from '../../api/fn/cart/remove-product';
-import { validateCart } from '../../api/fn/cart/validate-cart';
-import { getById } from '../../api/fn/product-variants/get-by-id';
+import { cartControllerAddProduct as addProduct } from '../../api/fn/cart/cart-controller-add-product';
+import { cartControllerEmptyCart as emptyCart } from '../../api/fn/cart/cart-controller-empty-cart';
+import { cartControllerGetUserCart as getUserCart } from '../../api/fn/cart/cart-controller-get-user-cart';
+import { cartControllerPreviewPricing as previewPricing } from '../../api/fn/cart/cart-controller-preview-pricing';
+import { cartControllerQuickOrder as quickOrder } from '../../api/fn/cart/cart-controller-quick-order';
+import { cartControllerRemoveProduct as removeProduct } from '../../api/fn/cart/cart-controller-remove-product';
+import { cartControllerValidateCart as validateCart } from '../../api/fn/cart/cart-controller-validate-cart';
+import { productVariantControllerGetById as getById } from '../../api/fn/product-variants/product-variant-controller-get-by-id';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../utils/api-error';
+import { minorToMajor } from '../utils/format';
 import { CartLineView, QuickOrderFeedback } from '../models/ui.models';
 
 @Injectable({ providedIn: 'root' })
@@ -38,9 +39,16 @@ export class CartService {
   );
   readonly lineCount = computed(() => (this.cart()?.items ?? []).length);
   readonly isEmpty = computed(() => this.lineCount() === 0);
-  readonly totalHt = computed(() => this.cart()?.total ?? 0);
-  readonly totalTtc = computed(() => this.cart()?.totalIncludingTax ?? 0);
-  readonly totalTax = computed(() => this.cart()?.totalTax ?? 0);
+  readonly totalHt = computed(() =>
+    minorToMajor(this.cart()?.totalMinor, this.cart()?.currency) ?? this.cart()?.total ?? 0
+  );
+  readonly totalTtc = computed(() =>
+    minorToMajor(this.cart()?.totalIncludingTaxMinor, this.cart()?.currency)
+      ?? this.cart()?.totalIncludingTax ?? 0
+  );
+  readonly totalTax = computed(() =>
+    minorToMajor(this.cart()?.totalTaxMinor, this.cart()?.currency) ?? this.cart()?.totalTax ?? 0
+  );
   readonly reverseCharge = computed(() => Boolean(this.cart()?.reverseChargeApplied));
   readonly reverseChargeNotice = computed(() => this.cart()?.reverseChargeNotice ?? '');
   readonly lines = computed<CartLineView[]>(() =>
@@ -51,10 +59,15 @@ export class CartService {
       name: item.name,
       sku: item.product?.sku ?? '',
       quantity: item.quantity,
-      unitPrice: item.price ?? 0,
-      unitPriceIncludingTax: item.priceIncludingTax ?? 0,
-      subtotal: item.subtotal ?? (item.price ?? 0) * item.quantity,
-      subtotalIncludingTax: item.subtotalIncludingTax ?? 0,
+      unitPrice: minorToMajor(item.priceMinor, item.currency) ?? item.price ?? 0,
+      unitPriceIncludingTax:
+        minorToMajor(item.priceIncludingTaxMinor, item.currency) ?? item.priceIncludingTax ?? 0,
+      subtotal:
+        minorToMajor(item.subtotalMinor, item.currency)
+          ?? item.subtotal
+          ?? (item.price ?? 0) * item.quantity,
+      subtotalIncludingTax:
+        minorToMajor(item.subtotalIncludingTaxMinor, item.currency) ?? item.subtotalIncludingTax ?? 0,
       taxRate: item.taxRate ?? item.product?.taxRate ?? 20,
       minOrderQuantity: item.productVariantId
         ? item.minOrderQuantity ?? this.variantConstraints()[item.productVariantId]?.minOrderQuantity ?? item.product?.minOrderQuantity ?? 1

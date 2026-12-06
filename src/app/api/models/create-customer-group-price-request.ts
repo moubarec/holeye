@@ -6,9 +6,15 @@ export interface CreateCustomerGroupPriceRequest {
   currency?: string;
   customerGroup: 'WHOLESALE' | 'B2B';
   minQuantity?: number;
-  price: number;
+
+  /**
+   * Legacy major-unit amount; use priceMinor and currency.
+   *
+   * @deprecated
+   */
+  price?: number;
+  priceMinor?: number;
   productId?: string;
-  productReferenceValid?: boolean;
   productSku?: string;
   validUntil?: string;
   variantId?: string;

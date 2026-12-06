@@ -2,8 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { Api } from '../../api/api';
 import { MediaAssetDto } from '../../api/models';
-import { downloadFile } from '../../api/fn/media-assets/download-file';
-import { getById4 } from '../../api/fn/media-assets/get-by-id-4';
+import { mediaControllerDownloadFile as downloadFile } from '../../api/fn/media-assets/media-controller-download-file';
+import { mediaControllerGetById as getById4 } from '../../api/fn/media-assets/media-controller-get-by-id';
 
 @Injectable({ providedIn: 'root' })
 export class MediaApiService {
