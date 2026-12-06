@@ -7,13 +7,13 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { CategoryDto } from '../../models/category-dto';
+import { CategoryHierarchyDto } from '../../models/category-hierarchy-dto';
 
 export interface CategoryControllerCreate$Params {
-      body: CategoryDto
+      body: CategoryHierarchyDto
 }
 
-export function categoryControllerCreate(http: HttpClient, rootUrl: string, params: CategoryControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<CategoryDto>> {
+export function categoryControllerCreate(http: HttpClient, rootUrl: string, params: CategoryControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<CategoryHierarchyDto>> {
   const rb = new RequestBuilder(rootUrl, categoryControllerCreate.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
@@ -24,7 +24,7 @@ export function categoryControllerCreate(http: HttpClient, rootUrl: string, para
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<CategoryDto>;
+      return r as StrictHttpResponse<CategoryHierarchyDto>;
     })
   );
 }

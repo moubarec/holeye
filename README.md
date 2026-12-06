@@ -9,7 +9,7 @@ Prérequis : Node.js 20+ et npm.
 
 ```bash
 npm install
-npm run api:generate   # normalise le contrat puis régénère src/app/api
+npm run api:generate   # régénère src/app/api depuis openapi/api-docs.json
 npm start              # http://localhost:4200
 ```
 
@@ -60,10 +60,17 @@ Adapter cette valeur si l'API est exposée derrière un reverse proxy ou sur un 
 npm run api:generate
 ```
 
-`scripts/normalize-openapi.mjs` produit `openapi/api-docs.normalized.json` : le contrat source
-décrit certaines réponses JSON avec des `content` ambigus, ce qui faisait générer tous les
-endpoints en `blob`. La normalisation conserve les téléchargements binaires en `blob` et les
-réponses métier en `json`. `ng-openapi-gen.json` pointe vers ce fichier normalisé.
+`ng-openapi-gen.json` pointe directement vers `openapi/api-docs.json`, le contrat OpenAPI exposé
+par le backend. Aucun script de normalisation n'est nécessaire : les réponses binaires sont
+déclarées avec le bon type dans le contrat et `ng-openapi-gen` génère les téléchargements en
+`blob`, les autres réponses en `json`.
+
+Pour rafraîchir le contrat depuis un backend local :
+
+```bash
+curl http://localhost:8888/v3/api-docs -o openapi/api-docs.json
+npm run api:generate
+```
 
 `src/app/api/` est généré automatiquement : **ne jamais modifier ces fichiers à la main**.
 Les services métier de `src/app/core/services/` encapsulent les fonctions générées et exposent
@@ -96,6 +103,8 @@ src/app/
 - Login email / mot de passe, étape MFA TOTP, refresh token silencieux.
 - Intercepteur Bearer avec file d'attente et redirection sur session expirée.
 - Guards `authGuard`, `guestGuard`, `adminGuard` (`ROLE_ADMIN` / `ROLE_SUPER_ADMIN`).
+- Désinscription en un clic : le lien email ouvre la page Angular `/unsubscribe`, qui confirme
+  puis appelle `POST /emails/unsubscribe` (RFC 8058). Le GET n'est plus utilisé par l'interface.
 
 ### Compte entreprise et conformité
 - SIRET, TVA intracommunautaire, validation VIES, statut KYB.
@@ -132,51 +141,43 @@ src/app/
 - Devis : recherche, filtre, détail des lignes, transitions de statut, export CSV du chiffrage.
 - Commandes : recherche, filtres, détail, TVA / autoliquidation, facture PDF.
 
-## Écarts connus par rapport au guide fonctionnel
+## Alignement avec le contrat backend
 
-Le contrat réellement fourni (`api-docs.json`) ne contient pas certains endpoints décrits dans le
-guide. Les écrans concernés restent fonctionnels mais affichent explicitement la limite :
+Les anciens manques du contrat OpenAPI sont couverts par le backend actuel :
 
-1. **Tarifs administrateur** : le contrat expose uniquement
-   `GET/POST /api/v1/admin/pricing/negotiated-prices` et
-   `GET/POST /api/v1/admin/pricing/customer-group-prices`.
-   Les routes `PUT` / `DELETE` et les URLs `/negotiated` et `/group` du guide n'existent pas.
-   La création est donc disponible, mais pas l'édition ni la suppression.
-2. **Chiffrage des devis** : aucun endpoint ne permet de modifier les lignes ou les prix d'un devis.
-   L'administration peut seulement changer le statut via
-   `PUT /api/v1/admin/quotes/{id}/status?status=...`.
-   L'écran de devis propose donc une simulation de prix locale et un export CSV, sans prétendre
-   persister ces prix.
-3. **Groupes clients** : `UserDto.customerGroup` est en lecture seule ; il n'existe pas d'endpoint
-   de mutation du groupe tarifaire.
-4. **Statut KYB dans la liste utilisateurs** : `UserDto` ne contient pas `kybStatus`. La validation
-   est persistée via `PATCH /profile/company/admin/users/{userId}/kyb-status`, mais la liste ne
-   permet pas de connaître le statut initial. Après une action, le statut réellement enregistré est
-   relu depuis la réponse `B2bCompanyProfileDto` et mis en cache pour la session.
+- **Tarifs administrateur** : `PUT` et `DELETE` existent sur
+  `/api/v1/admin/pricing/negotiated-prices/{id}` et
+  `/api/v1/admin/pricing/customer-group-prices/{id}`.
+- **Chiffrage des devis** : `PUT /api/v1/admin/quotes/{id}/items` accepte les lignes et les prix
+  cibles ; le recalcul est effectué côté serveur.
+- **Groupes clients** : `PATCH /api/v1/admin/users/{userId}/customer-group` met à jour le groupe
+  tarifaire d'un utilisateur.
+- **Statut KYB dans la liste** : `UserDto.kybStatus` est exposé, en plus de
+  `PATCH /profile/company/admin/users/{userId}/kyb-status`.
 
-### Ces limites sont-elles corrigeables ?
+Les écrans d'administration utilisent désormais ces endpoints ; les anciennes simulations locales
+et l'export CSV de secours ne sont plus nécessaires.
 
-| Limite | Côté front uniquement | Correctif backend nécessaire |
-| --- | --- | --- |
-| Édition / suppression des tarifs | **Non** : seuls `GET` et `POST` existent. Un `POST` supplémentaire ne garantit ni le remplacement ni la suppression de l'ancienne règle. | `PUT` et `DELETE` sur `/api/v1/admin/pricing/negotiated-prices/{id}` et `/api/v1/admin/pricing/customer-group-prices/{id}` (ou des URLs équivalentes documentées). |
-| Chiffrage des lignes de devis | **Non** : aucun endpoint ne modifie `QuoteItemDto` ou `QuoteDto.items`. Le calcul local et l'export CSV sont les seules options honnêtes. | `PUT /api/v1/admin/quotes/{id}/items` (ou `PATCH /api/v1/admin/quotes/{id}`) acceptant les prix cibles, avec recalcul serveur. |
-| Changement du groupe client | **Non de façon fiable** : `UserDto.customerGroup` existe, mais aucun endpoint administrateur ne cible un utilisateur. `PUT /api/v1/users` n'est pas documenté comme une mutation administrateur par `userId` ; l'utiliser serait une supposition. | `PATCH /api/v1/admin/users/{userId}/customer-group` ou `PUT /api/v1/admin/users/{userId}` avec `customerGroup`. |
-| Statut KYB dans la liste | **Partiellement** : le statut est rafraîchi après `PATCH` et conservé en cache de session, mais la liste initiale reste à « en attente ». | Ajouter `kybStatus` à `UserDto`, ou exposer `GET /api/v1/admin/users/{userId}/company` / un endpoint de liste des profils sociétés. |
+Les variantes non paginées de plusieurs listes restent appelables mais sont marquées
+`deprecated: true` dans le contrat, avec une date de retrait au **30 juin 2027**. Les clients
+doivent utiliser les routes `/page` correspondantes. Les anciennes routes de panier
+(`/cart/add`, `/cart/remove-product`, `/cart/empty-cart` et leurs équivalents invité) sont
+également dépréciées au profit de `POST /cart/items`, `DELETE /cart/items/{productId}` et
+`DELETE /cart/items` ; le panier invité accepte l'en-tête `X-Guest-Session-Id`.
 
-En résumé : les limites 1 à 3 sont des manques du contrat OpenAPI, pas des bugs de l'interface.
-Elles ne peuvent pas être corrigées durablement sans évolution du backend. La limite 4 est
-partiellement atténuée côté front, mais son état initial dépend aussi du backend.
-
-Le détail du reste à faire côté backend — endpoints proposés, schémas, règles de validation,
-codes d'erreur et critères d'acceptation — est documenté dans
-[`BACKEND_TODO.md`](BACKEND_TODO.md).
+Le reste à faire et les critères d'acceptation détaillés sont documentés dans
+[`api-holeye-todo.md`](api-holeye-todo.md).
 
 ## Validation effectuée
 
-- `npm run api:generate` : OK (195 modèles, 60 services).
-- `ng build --configuration production` : OK, TypeScript strict, sans erreur ni warning.
+- `npm run api:generate` : OK (216 modèles, 60 services) depuis `openapi/api-docs.json`.
+- `ng build` et `ng build --configuration production` : OK, TypeScript strict, sans erreur ni warning.
 - `npm start` : serveur de développement accessible sur `http://localhost:4200`.
 - Parcours démo disponible sans backend externe.
+- Backend local : `mvn test` OK (259 tests, 0 échec), webhooks non signés rejetés en `401`,
+  `/actuator/health` public, `/api/v1/health` réservé aux administrateurs, panier invité via
+  `X-Guest-Session-Id`.
 
 Le backend de production `https://tooraan.ddns.net:8888` n'était pas joignable depuis la machine de
-développement ; les flux ont donc été validés contre le contrat OpenAPI et le backend de démonstration.
+développement ; les flux ont donc été validés contre le contrat OpenAPI régénéré depuis le backend
+local et le backend de démonstration.

@@ -7,12 +7,14 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { FraudWebhookPayload } from '../../models/fraud-webhook-payload';
 
 export interface FraudWebhookControllerHandleFraudWebhook$Params {
   orderId: string;
   'X-Webhook-Secret': string;
-      body: FraudWebhookPayload
+  'X-Webhook-Timestamp': string;
+  'X-Webhook-Signature': string;
+  'X-Webhook-Event-Id': string;
+      body: string
 }
 
 export function fraudWebhookControllerHandleFraudWebhook(http: HttpClient, rootUrl: string, params: FraudWebhookControllerHandleFraudWebhook$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
@@ -20,6 +22,9 @@ export function fraudWebhookControllerHandleFraudWebhook(http: HttpClient, rootU
   if (params) {
     rb.path('orderId', params.orderId, {});
     rb.header('X-Webhook-Secret', params['X-Webhook-Secret'], {});
+    rb.header('X-Webhook-Timestamp', params['X-Webhook-Timestamp'], {});
+    rb.header('X-Webhook-Signature', params['X-Webhook-Signature'], {});
+    rb.header('X-Webhook-Event-Id', params['X-Webhook-Event-Id'], {});
     rb.body(params.body, 'application/json');
   }
 

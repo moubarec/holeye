@@ -93,7 +93,7 @@ export class AuthService {
     if (!token) return throwError(() => new Error('Aucun jeton de rafraîchissement disponible.'));
 
     if (!this.refreshRequest$) {
-      const body: TokenRefreshRequest = { refresh_token: token };
+      const body: TokenRefreshRequest = { refreshToken: token };
       this.refreshRequest$ = this.api.invoke(refreshToken, { body }, contextWithoutAuth()).pipe(
         map((response) => {
           const payload = unwrap(response);
@@ -130,7 +130,7 @@ export class AuthService {
     const request$ = token
       ? this.api.invoke(logout, {
           Authorization: access ? `Bearer ${access}` : undefined,
-          body: { refresh_token: token }
+          body: { refreshToken: token }
         })
       : new Observable<void>((subscriber) => {
           subscriber.next();

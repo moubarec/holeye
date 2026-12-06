@@ -12,7 +12,11 @@ export interface AuthResponse {
   lastName?: string;
   name?: string;
   refreshToken?: string;
-  role?: string;
+
+  /**
+   * API role value, prefixed like Spring Security authorities.
+   */
+  role?: 'ROLE_SUPER_ADMIN' | 'ROLE_ADMIN' | 'ROLE_MODERATOR' | 'ROLE_SUPPORT' | 'ROLE_BUSINESS';
   roleDisplay?: string;
   tokenType?: string;
   userId?: string;

@@ -24,7 +24,7 @@ export interface CreatePromotionRequest {
   name: string;
   priority?: number;
   startsAt?: string;
-  type?: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
+  type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_SHIPPING';
 
   /**
    * Percentage for PERCENTAGE promotions; legacy major-unit amount for FIXED_AMOUNT. Use valueMinor for fixed amounts.

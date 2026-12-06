@@ -4,6 +4,7 @@
 export interface ProductTopSellerDto {
   cost?: number;
   costPrice?: number;
+  currency?: string;
   marginPercent?: number;
   productId?: string;
   productName?: string;

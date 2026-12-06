@@ -22,6 +22,6 @@ export function provideApiConfiguration(rootUrl: string) {
   providedIn: 'root',
 })
 export class ApiConfiguration {
-  rootUrl: string = 'https://tooraan.ddns.net:8888';
+  rootUrl: string = 'https://api.holeye.com';
 }
 

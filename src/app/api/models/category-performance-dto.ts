@@ -5,6 +5,7 @@ export interface CategoryPerformanceDto {
   categoryId?: string;
   categoryName?: string;
   cost?: number;
+  currency?: string;
   marginPercent?: number;
   productsSold?: number;
   profit?: number;

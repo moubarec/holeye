@@ -3,6 +3,6 @@
 
 import { OrderItemDto } from '../models/order-item-dto';
 export interface ReserveStockRequest {
-  items?: Array<OrderItemDto>;
+  items: Array<OrderItemDto>;
   orderId: string;
 }
