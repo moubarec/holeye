@@ -17,6 +17,13 @@ Cette liste couvre les écarts qui restent après l’implémentation des écran
 - [x] Vérifier les erreurs API (dont 401/403/409/422) et confirmer que les écrans conservent une erreur visible plutôt que d’afficher un résultat de démonstration ou un état de succès.
 - [x] Après régénération OpenAPI, exécuter `npm run api:generate` puis `npm run build:prod`; ne pas retoucher les fichiers générés à la main.
 - [ ] Régénérer la couche API après publication du contrat backend corrigé pour actualiser les types MIME des exports. Cette étape n’a pas pu être lancée dans l’environnement courant : Node.js et npm ne sont pas installés.
+- [ ] Régénérer les DTO et migrer les écrans de prix/panier/commande vers les propriétés `*Minor` et la devise ISO. Le backend conserve les champs décimaux dépréciés pendant la transition; la génération est bloquée tant que Node.js/npm ne sont pas disponibles.
+- [ ] Régénérer le client OpenAPI après la pagination backend des tickets/messages, devis, commandes support/admin/modération, règles de tarification, inventaire, plannings de rapports et recherche utilisateur afin d’actualiser les nouvelles routes `.../page` et paramètres `page`/`size`/`sort`. Ne pas modifier manuellement les fichiers générés; Node.js/npm ne sont pas disponibles ici.
+- [x] Envoyer automatiquement `Idempotency-Key` sur les mutations de commande/paiement/checkout/remboursement/stock, avec une clé UUID par requête logique.
+- [x] Faire confirmer explicitement la vérification d’adresse et le désabonnement e-mail; le GET des liens n’effectue aucune mutation.
+- [ ] Ajouter et exécuter un test/build Angular pour l’intercepteur d’idempotence dès que Node.js/npm sont disponibles.
+- [ ] Tester les nouvelles pages de confirmation e-mail et de désabonnement (`npm test`, `npm run build:prod`) lorsque Node.js/npm seront installés.
+- [ ] Régénérer les fonctions webhook après la mise à jour du contrat (header `X-Webhook-Secret` requis, query `secret` supprimé). Aucun appel à ces endpoints n’est utilisé par les composants Angular.
 
 ## Déjà corrigé dans les changements récents
 

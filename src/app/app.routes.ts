@@ -6,6 +6,16 @@ import { AdminShellComponent } from './layout/admin-shell.component';
 
 export const routes: Routes = [
   {
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./features/auth/verify-email.component').then((module) => module.VerifyEmailComponent)
+  },
+  {
+    path: 'unsubscribe',
+    loadComponent: () =>
+      import('./features/auth/unsubscribe.component').then((module) => module.UnsubscribeComponent)
+  },
+  {
     path: 'auth',
     pathMatch: 'full',
     redirectTo: 'auth/login'
