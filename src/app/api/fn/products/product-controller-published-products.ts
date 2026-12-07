@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PageImplDtoProductDto } from '../../models/page-impl-dto-product-dto';
+import { PagedModelProductDto } from '../../models/paged-model-product-dto';
 
 export interface ProductControllerPublishedProducts$Params {
   currency?: string;
@@ -19,7 +19,7 @@ export interface ProductControllerPublishedProducts$Params {
   page?: number;
 
 /**
- * Number of items per page
+ * Number of items per page (maximum 100)
  */
   size?: number;
 
@@ -29,7 +29,7 @@ export interface ProductControllerPublishedProducts$Params {
   sort?: Array<string>;
 }
 
-export function productControllerPublishedProducts(http: HttpClient, rootUrl: string, params?: ProductControllerPublishedProducts$Params, context?: HttpContext): Observable<StrictHttpResponse<PageImplDtoProductDto>> {
+export function productControllerPublishedProducts(http: HttpClient, rootUrl: string, params?: ProductControllerPublishedProducts$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelProductDto>> {
   const rb = new RequestBuilder(rootUrl, productControllerPublishedProducts.PATH, 'get');
   if (params) {
     rb.query('currency', params.currency, {});
@@ -44,7 +44,7 @@ export function productControllerPublishedProducts(http: HttpClient, rootUrl: st
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PageImplDtoProductDto>;
+      return r as StrictHttpResponse<PagedModelProductDto>;
     })
   );
 }

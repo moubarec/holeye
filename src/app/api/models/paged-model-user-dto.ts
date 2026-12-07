@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { UserDto } from '../models/user-dto';
 export interface PagedModelUserDto {
-  content?: Array<UserDto>;
-  page?: PageMetadata;
+  content?: (Array<UserDto> | null);
+  page?: (PageMetadata | null);
 }

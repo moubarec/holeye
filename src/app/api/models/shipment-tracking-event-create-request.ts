@@ -5,5 +5,5 @@ export interface ShipmentTrackingEventCreateRequest {
   description?: string;
   location?: string;
   occurredAt?: string;
-  status: string;
+  status: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
 }

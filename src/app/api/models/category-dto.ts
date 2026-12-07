@@ -4,10 +4,10 @@
 import { CategoryTranslationDto } from '../models/category-translation-dto';
 import { SeoMetadataDto } from '../models/seo-metadata-dto';
 export interface CategoryDto {
-  description?: string;
-  displayOrder?: number;
-  id?: string;
+  description?: (string | null);
+  displayOrder?: (number | null);
+  id?: (string | null);
   name: string;
-  seoMetadata?: SeoMetadataDto;
-  translations?: Array<CategoryTranslationDto>;
+  seoMetadata?: (SeoMetadataDto | null);
+  translations: Array<CategoryTranslationDto>;
 }

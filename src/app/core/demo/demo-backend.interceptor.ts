@@ -39,6 +39,11 @@ import {
 
 type DemoCheckoutSession = CheckoutSessionView & { customerPoNumber?: string };
 
+/** Demo payloads intentionally omit fields that the real backend always fills. */
+function demoResponse<T>(value: unknown): T {
+  return value as unknown as T;
+}
+
 let checkoutSession: DemoCheckoutSession | null = null;
 
 /** Per-user company/KYB state so admin actions survive list reloads in demo mode. */
@@ -64,7 +69,8 @@ const SITE_SETTINGS: SiteSettingsDto = {
   legalName: 'Holyeye SAS',
   tagline: 'Apprêts 316L & fournitures professionnelles',
   logoUrl: '',
-  faviconUrl: '/favicon.svg'
+  faviconUrl: '/favicon.svg',
+  updatedAt: '2026-01-01T00:00:00Z'
 };
 
 function currentUser(request: { headers: { get(name: string): string | null } }): UserDto {
@@ -161,15 +167,30 @@ function searchProducts(params: URLSearchParams): ProductDto[] {
 function cartItemFor(product: ProductDto, variantId: string | undefined, quantity: number): CartItemDto {
   const variant = findVariant(product.id, variantId);
   const effective = demoEffectivePrice(product.id ?? '', variant?.id, quantity);
+  const taxRate = product.taxRate ?? 20;
+  const price = effective.price;
+  const subtotal = Math.round(price * quantity * 100) / 100;
+  const priceIncludingTax = Math.round(price * (1 + taxRate / 100) * 100) / 100;
+  const subtotalIncludingTax = Math.round(subtotal * (1 + taxRate / 100) * 100) / 100;
   return {
     id: `ci-${product.id}-${variant?.id ?? 'base'}`,
     name: product.name,
     product,
-    productVariantId: variant?.id,
+    productVariantId: variant?.id ?? '',
     quantity,
-    price: effective.price,
-    taxRate: product.taxRate ?? 20,
-    subtotal: Math.round(effective.price * quantity * 100) / 100
+    price,
+    priceMinor: Math.round(price * 100),
+    priceIncludingTax,
+    priceIncludingTaxMinor: Math.round(priceIncludingTax * 100),
+    taxRate,
+    subtotal,
+    subtotalMinor: Math.round(subtotal * 100),
+    subtotalIncludingTax,
+    subtotalIncludingTaxMinor: Math.round(subtotalIncludingTax * 100),
+    currency: product.currency ?? 'EUR',
+    minOrderQuantity: variant?.minOrderQuantity ?? product.minOrderQuantity ?? 1,
+    quantityStep: variant?.quantityStep ?? product.quantityStep ?? 1,
+    unitsPerPackaging: product.unitsPerPackaging ?? 1
   };
 }
 
@@ -209,22 +230,22 @@ function createOrderFromCart(input: {
   const subtotal = cart.total ?? 0;
   const tax = cart.totalTax ?? 0;
   const shippingCost = 12.5;
-  const order: OrderDto = {
+  const order: OrderDto = demoResponse<OrderDto>({
     id: `o-${new Date().getFullYear()}-${1200 + demoState.orders.length + 1}`,
     status: 'PENDING_PAYMENT',
     paymentStatus: input.paymentMethod === 'CREDIT_CARD' ? 'SUCCEEDED' : 'PENDING',
     paymentMethod: input.paymentMethod ?? 'MANUAL',
-    manualPaymentMethod: input.manualPaymentMethod,
+    manualPaymentMethod: input.manualPaymentMethod ?? 'WIRE_TRANSFER',
     currency: 'EUR',
     createdAt: new Date().toISOString(),
     subtotal,
     taxAmount: tax,
     shippingCost,
     total: Math.round((subtotal + tax + shippingCost) * 100) / 100,
-    customerPoNumber: input.customerPoNumber,
+    customerPoNumber: input.customerPoNumber ?? '',
     buyerCompanyName: demoState.company.companyName,
-    buyerSiret: demoState.company.siret,
-    buyerVatNumber: demoState.company.vatNumber,
+    buyerSiret: demoState.company.siret ?? '',
+    buyerVatNumber: demoState.company.vatNumber ?? '',
     shippingCarrier: input.shippingCarrier ?? 'COLISSIMO',
     shippingMethod: input.shippingMethod ?? 'Domicile 48 h',
     shippingServiceCode: input.shippingServiceCode ?? 'DOM-48',
@@ -232,17 +253,20 @@ function createOrderFromCart(input: {
     reverseChargeApplied: input.reverseChargeApplied ?? false,
     reverseChargeNotice: input.reverseChargeApplied
       ? 'Autoliquidation de la TVA par le preneur — article 283-2 du CGI.'
-      : undefined,
+      : '',
     items: (cart.items ?? []).map((item, index) => ({
       id: `oi-new-${index}`,
       productId: item.product?.id ?? '',
-      variantId: item.productVariantId,
+      variantId: item.productVariantId ?? '',
       productName: item.name,
       quantity: item.quantity,
       price: item.price ?? 0,
-      total: Math.round((item.price ?? 0) * item.quantity * 100) / 100
+      priceMinor: Math.round((item.price ?? 0) * 100),
+      total: Math.round((item.price ?? 0) * item.quantity * 100) / 100,
+      totalMinor: Math.round((item.price ?? 0) * item.quantity * 100),
+      currency: item.currency ?? 'EUR'
     }))
-  };
+  });
   demoState.orders = [order, ...demoState.orders];
   demoState.cart.items = [];
   recalculateCart();
@@ -319,7 +343,7 @@ function invoicePdf(order: OrderDto): Blob {
 }
 
 function trackingFor(order: OrderDto): ShipmentTrackingDto {
-  return {
+  return demoResponse<ShipmentTrackingDto>({
     id: `shp-${order.id}`,
     carrier: order.shippingCarrier,
     serviceCode: order.shippingServiceCode,
@@ -333,7 +357,7 @@ function trackingFor(order: OrderDto): ShipmentTrackingDto {
       {
         id: 'evt-1',
         occurredAt: order.createdAt,
-        status: 'ALLOCATED',
+        status: 'ALLOCATED' as const,
         description: 'Colis préparé dans notre entrepôt de Lyon.',
         location: 'Lyon'
       },
@@ -342,7 +366,7 @@ function trackingFor(order: OrderDto): ShipmentTrackingDto {
             {
               id: 'evt-2',
               occurredAt: order.createdAt,
-              status: 'SHIPPED',
+              status: 'SHIPPED' as const,
               description: 'Colis remis au transporteur.',
               location: 'Lyon'
             }
@@ -353,14 +377,14 @@ function trackingFor(order: OrderDto): ShipmentTrackingDto {
             {
               id: 'evt-3',
               occurredAt: order.estimatedDeliveryEnd ?? order.createdAt,
-              status: 'DELIVERED',
+              status: 'DELIVERED' as const,
               description: 'Colis livré au destinataire.',
               location: 'Lyon'
             }
           ]
         : [])
     ]
-  };
+  });
 }
 
 export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
@@ -584,13 +608,22 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         currency: 'EUR',
         pricingMode: 'TAX_EXCLUSIVE',
         subtotal: cart.total ?? 0,
+        subtotalMinor: Math.round((cart.total ?? 0) * 100),
         shippingCost,
+        shippingCostMinor: Math.round(shippingCost * 100),
         shippingTax: 0,
+        shippingTaxMinor: 0,
         taxBreakdown: reverseCharge ? {} : { '20': tax },
+        taxBreakdownMinor: reverseCharge ? {} : { '20': Math.round(tax * 100) },
         totalTax: tax,
+        totalTaxMinor: Math.round(tax * 100),
         total: Math.round(((cart.total ?? 0) + tax + shippingCost) * 100) / 100,
+        totalMinor: Math.round(((cart.total ?? 0) + tax + shippingCost) * 100),
         reverseChargeApplied: reverseCharge,
-        reverseChargeNotice: cart.reverseChargeNotice
+        reverseChargeNotice: cart.reverseChargeNotice ?? '',
+        promotionCode: '',
+        promotionDiscountAmount: 0,
+        promotionDiscountAmountMinor: 0
       };
       return of(ok(preview));
     }
@@ -620,12 +653,20 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const input = bodyOf<{ items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>; notes?: string; validUntil?: string }>(request);
       const items: QuoteItemDto[] = input.items.map((item, index) => {
         const effective = demoEffectivePrice(item.productId, item.variantId, item.quantity);
+        const unitPrice = item.proposedPrice ?? effective.price;
         return {
           id: `qi-${Date.now()}-${index}`,
           productId: item.productId,
-          variantId: item.variantId,
+          variantId: item.variantId ?? '',
           quantity: item.quantity,
-          unitPrice: item.proposedPrice ?? effective.price,
+          unitPrice,
+          unitPriceMinor: Math.round(unitPrice * 100),
+          catalogUnitPrice: effective.price,
+          catalogUnitPriceMinor: Math.round(effective.price * 100),
+          proposedPrice: item.proposedPrice ?? unitPrice,
+          proposedPriceMinor: Math.round((item.proposedPrice ?? unitPrice) * 100),
+          lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
+          lineTotalMinor: Math.round(unitPrice * item.quantity * 100),
           currency: 'EUR'
         };
       });
@@ -637,7 +678,17 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         updatedAt: new Date().toISOString(),
         validUntil: input.validUntil ?? new Date(Date.now() + 30 * 86400000).toISOString(),
         userId: 'u-b2b-001',
-        notes: input.notes,
+        notes: input.notes ?? '',
+        customerEmail: '',
+        customerCompanyName: '',
+        sentAt: '',
+        sentBy: '',
+        subtotal: 0,
+        subtotalMinor: 0,
+        taxAmount: 0,
+        taxAmountMinor: 0,
+        total: 0,
+        totalMinor: 0,
         items
       };
       demoState.quotes = [quote, ...demoState.quotes];
@@ -647,7 +698,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (addQuoteMatch && method === 'POST') {
       const quote = demoState.quotes.find((item) => item.id === addQuoteMatch[1]) ?? fail(404, 'Devis introuvable.');
       for (const item of quote.items ?? []) {
-        addToCart(item.productId ?? '', item.variantId, item.quantity ?? 1);
+        addToCart(item.productId ?? '', item.variantId ?? undefined, item.quantity ?? 1);
       }
       return of(ok(recalculateCart()));
     }
@@ -655,15 +706,21 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (convertQuoteMatch && method === 'POST') {
       const quote = demoState.quotes.find((item) => item.id === convertQuoteMatch[1]) ?? fail(404, 'Devis introuvable.');
       demoState.cart.items = (quote.items ?? []).map((item) => {
-        const product = findProduct(item.productId);
-        return {
+        const product = findProduct(item.productId ?? undefined);
+        const price = item.unitPrice ?? product?.price ?? 0;
+        const quantity = item.quantity ?? 1;
+        return demoResponse<CartItemDto>({
           id: `ci-${item.id}`,
-          name: productLabel(item.productId, item.variantId),
+          name: productLabel(item.productId ?? '', item.variantId ?? undefined),
           product,
-          productVariantId: item.variantId,
-          quantity: item.quantity ?? 1,
-          price: item.unitPrice ?? product?.price ?? 0
-        };
+          productVariantId: item.variantId ?? '',
+          quantity,
+          price,
+          priceMinor: Math.round(price * 100),
+          subtotal: Math.round(price * quantity * 100) / 100,
+          subtotalMinor: Math.round(price * quantity * 100),
+          currency: item.currency ?? 'EUR'
+        });
       });
       recalculateCart();
       const input = bodyOf<{ customerPoNumber?: string; paymentMethod?: OrderDto['paymentMethod']; manualPaymentMethod?: OrderDto['manualPaymentMethod']; shippingCarrier?: string; shippingMethod?: string; shippingServiceCode?: string }>(request);
@@ -684,7 +741,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const order = demoState.orders.find((item) => item.id === reorderMatch[1]) ?? fail(404, 'Commande introuvable.');
       const warnings: string[] = [];
       for (const item of order.items ?? []) {
-        const product = findProduct(item.productId);
+        const product = findProduct(item.productId ?? undefined);
         if (!product) {
           warnings.push(`${item.productName} n’est plus disponible.`);
           continue;
@@ -742,34 +799,38 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         step: 'SHIPPING',
         email: input.email ?? currentUser(request).email,
         currency: 'EUR',
-        shippingAddress: input.shippingAddress,
-        billingAddress: input.billingAddress,
-        shippingCarrier: input.shippingCarrier,
-        shippingMethod: input.shippingMethod,
-        shippingServiceCode: input.shippingServiceCode,
-        paymentMethod: input.paymentMethod,
-        manualPaymentMethod: input.manualPaymentMethod,
-        couponCode: input.couponCode,
-        notes: input.notes,
-        customerPoNumber: (input as CreateCheckoutSessionRequest & { customerPoNumber?: string }).customerPoNumber
+        shippingAddress: input.shippingAddress ?? demoState.addresses[0],
+        billingAddress: input.billingAddress ?? demoState.addresses[0],
+        shippingCarrier: input.shippingCarrier ?? '',
+        shippingMethod: input.shippingMethod ?? '',
+        shippingServiceCode: input.shippingServiceCode ?? '',
+        paymentMethod: input.paymentMethod ?? '',
+        manualPaymentMethod: input.manualPaymentMethod ?? '',
+        couponCode: input.couponCode ?? '',
+        notes: input.notes ?? '',
+        deliveryMode: input.deliveryMode ?? 'HOME_DELIVERY',
+        pickupRelayCode: input.pickupRelayCode ?? '',
+        pickupRelayId: input.pickupRelayId ?? '',
+        quoteId: input.quoteId ?? '',
+        customerPoNumber: input.customerPoNumber ?? ''
       };
       return of(ok(checkoutSession));
     }
     const shippingSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)\/shipping$/);
     if (shippingSessionMatch && method === 'PUT') {
       const input = bodyOf<Record<string, unknown>>(request);
-      checkoutSession = { ...(checkoutSession ?? { id: shippingSessionMatch[1] }), ...input, step: 'PAYMENT' };
+      checkoutSession = demoResponse<DemoCheckoutSession>({ ...(checkoutSession ?? { id: shippingSessionMatch[1] }), ...input, step: 'PAYMENT' });
       return of(ok(checkoutSession));
     }
     const paymentSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)\/payment$/);
     if (paymentSessionMatch && method === 'PUT') {
       const input = bodyOf<Record<string, unknown>>(request);
-      checkoutSession = { ...(checkoutSession ?? { id: paymentSessionMatch[1] }), ...input, step: 'REVIEW' };
+      checkoutSession = demoResponse<DemoCheckoutSession>({ ...(checkoutSession ?? { id: paymentSessionMatch[1] }), ...input, step: 'REVIEW' });
       return of(ok(checkoutSession));
     }
     const reviewSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)\/review$/);
     if (reviewSessionMatch && method === 'GET') {
-      return of(ok(checkoutSession ?? { id: reviewSessionMatch[1], step: 'REVIEW' }));
+      return of(ok(checkoutSession ?? demoResponse<DemoCheckoutSession>({ id: reviewSessionMatch[1], step: 'REVIEW' })));
     }
     const confirmSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)\/confirm$/);
     if (confirmSessionMatch && method === 'POST') {
@@ -777,9 +838,9 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         customerPoNumber: checkoutSession?.customerPoNumber,
         paymentMethod: (checkoutSession?.paymentMethod as OrderDto['paymentMethod']) ?? 'MANUAL',
         manualPaymentMethod: (checkoutSession?.manualPaymentMethod as OrderDto['manualPaymentMethod']) ?? 'WIRE_TRANSFER',
-        shippingCarrier: checkoutSession?.shippingCarrier,
-        shippingMethod: checkoutSession?.shippingMethod,
-        shippingServiceCode: checkoutSession?.shippingServiceCode
+        shippingCarrier: checkoutSession?.shippingCarrier ?? undefined,
+        shippingMethod: checkoutSession?.shippingMethod ?? undefined,
+        shippingServiceCode: checkoutSession?.shippingServiceCode ?? undefined
       });
       return of(ok(order));
     }
@@ -860,16 +921,21 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (path === '/api/v1/admin/quotes' && method === 'POST') {
       const input = bodyOf<AdminQuoteCreateRequest>(request);
       const items: QuoteItemDto[] = input.items.map((item) => {
-        const product = findProduct(item.productId);
+        const product = findProduct(item.productId ?? undefined);
         return {
           id: `qi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           productId: item.productId,
-          variantId: item.variantId,
+          variantId: item.variantId ?? '',
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          catalogUnitPrice: product?.price,
+          unitPriceMinor: Math.round(item.unitPrice * 100),
+          catalogUnitPrice: product?.price ?? item.unitPrice,
+          catalogUnitPriceMinor: Math.round((product?.price ?? item.unitPrice) * 100),
+          proposedPrice: item.unitPrice,
+          proposedPriceMinor: Math.round(item.unitPrice * 100),
           currency: input.currency ?? 'EUR',
-          lineTotal: item.unitPrice * item.quantity
+          lineTotal: item.unitPrice * item.quantity,
+          lineTotalMinor: Math.round(item.unitPrice * item.quantity * 100)
         };
       });
       const subtotal = items.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
@@ -878,16 +944,21 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const quote: QuoteDto = {
         id: `q-${new Date().getFullYear()}-${String(demoState.quotes.length + 1).padStart(3, '0')}`,
         userId: input.userId,
-        customerEmail: user?.email,
-        customerCompanyName: user?.companyName ?? user?.name,
+        customerEmail: user?.email ?? '',
+        customerCompanyName: user?.companyName ?? user?.name ?? '',
         status: 'REQUESTED',
         currency: input.currency ?? 'EUR',
         items,
-        notes: input.notes,
-        validUntil: input.validUntil,
+        notes: input.notes ?? '',
+        validUntil: input.validUntil ?? new Date(Date.now() + 30 * 86400000).toISOString(),
+        sentAt: '',
+        sentBy: '',
         subtotal,
+        subtotalMinor: Math.round(subtotal * 100),
         taxAmount,
+        taxAmountMinor: Math.round(taxAmount * 100),
         total: subtotal + taxAmount,
+        totalMinor: Math.round((subtotal + taxAmount) * 100),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -905,17 +976,22 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const input = bodyOf<AdminQuoteUpdateItemsRequest>(request);
       const items: QuoteItemDto[] = input.items.map((line) => {
         const existing = quote.items?.find((item) => item.id === line.id);
-        const product = findProduct(line.productId ?? existing?.productId);
+        const product = findProduct(line.productId ?? existing?.productId ?? undefined);
         return {
           ...existing,
           id: line.id ?? existing?.id ?? `qi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          productId: line.productId ?? existing?.productId,
-          variantId: line.variantId ?? existing?.variantId,
+          productId: line.productId ?? existing?.productId ?? '',
+          variantId: line.variantId ?? existing?.variantId ?? '',
           quantity: line.quantity,
           unitPrice: line.unitPrice,
-          catalogUnitPrice: existing?.catalogUnitPrice ?? product?.price,
+          unitPriceMinor: Math.round(line.unitPrice * 100),
+          catalogUnitPrice: existing?.catalogUnitPrice ?? product?.price ?? line.unitPrice,
+          catalogUnitPriceMinor: Math.round((existing?.catalogUnitPrice ?? product?.price ?? line.unitPrice) * 100),
+          proposedPrice: existing?.proposedPrice ?? line.unitPrice,
+          proposedPriceMinor: Math.round((existing?.proposedPrice ?? line.unitPrice) * 100),
           currency: existing?.currency ?? quote.currency ?? 'EUR',
-          lineTotal: line.unitPrice * line.quantity
+          lineTotal: line.unitPrice * line.quantity,
+          lineTotalMinor: Math.round(line.unitPrice * line.quantity * 100)
         };
       });
       const subtotal = items.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
@@ -954,7 +1030,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (quoteStatusMatch && method === 'PUT') {
       const status = params.get('status') ?? 'SENT';
       const quote = demoState.quotes.find((item) => item.id === quoteStatusMatch[1]) ?? fail(404, 'Devis introuvable.');
-      quote.status = status;
+      quote.status = status as QuoteDto['status'];
       quote.updatedAt = new Date().toISOString();
       return of(ok(quote));
     }

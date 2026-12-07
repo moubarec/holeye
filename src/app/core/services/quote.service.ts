@@ -61,7 +61,7 @@ export class QuoteService {
           notes: notes.trim() || undefined,
           items: items.map((item) => ({
             productId: item.productId,
-            variantId: item.variantId,
+            variantId: item.variantId ?? undefined,
             quantity: item.quantity,
             proposedPrice: item.proposedPrice
           })),
@@ -96,17 +96,17 @@ export class QuoteService {
   linesOf(quote: QuoteDto): QuoteLineView[] {
     return (quote.items ?? []).map((item) => ({
       productId: item.productId ?? '',
-      variantId: item.variantId,
+      variantId: item.variantId ?? undefined,
       name: item.productId ?? 'Ligne',
       sku: '',
       quantity: item.quantity ?? 0,
       unitPrice:
-        minorToMajor(item.unitPriceMinor, item.currency)
-          ?? minorToMajor(item.proposedPriceMinor, item.currency)
+        minorToMajor(item.unitPriceMinor, item.currency ?? undefined)
+          ?? minorToMajor(item.proposedPriceMinor, item.currency ?? undefined)
           ?? item.unitPrice
           ?? item.proposedPrice
           ?? 0,
-      total: minorToMajor(item.lineTotalMinor, item.currency) ?? (item.unitPrice ?? 0) * (item.quantity ?? 0)
+      total: minorToMajor(item.lineTotalMinor, item.currency ?? undefined) ?? (item.unitPrice ?? 0) * (item.quantity ?? 0)
     }));
   }
 

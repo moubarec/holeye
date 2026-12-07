@@ -109,8 +109,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 Merci ! Votre commande <span class="font-mono font-semibold text-white">{{ order.id }}</span> a été enregistrée.
               </p>
               <div class="mt-4 flex flex-wrap gap-2">
-                <app-status-badge kind="payment" [status]="order.paymentStatus" />
-                <app-status-badge kind="order" [status]="order.status" />
+                <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
+                <app-status-badge kind="order" [status]="order.status ?? undefined" />
               </div>
               @if (order.customerPoNumber) {
                 <p class="mt-3 text-xs text-ink-300">Référence commande (PO) : <span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>
@@ -118,7 +118,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
             </div>
             <div class="space-y-3 p-5">
               @if (order.reverseChargeApplied) {
-                <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice" />
+                <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
               }
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="rounded-xl border border-ink-200 p-3">
@@ -136,7 +136,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               </div>
               <div class="flex flex-wrap gap-2">
                 <a routerLink="/account/orders" class="btn-primary">Voir mes commandes</a>
-                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
+                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id ?? undefined)">
                   <app-icon name="download" [size]="15" /> Facture PDF
                 </button>
                 <a routerLink="/catalog" class="btn-ghost">Continuer mes achats</a>
@@ -147,7 +147,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           <aside class="card p-5">
             <p class="section-title text-sm">Détail de la commande</p>
             <div class="mt-3 divide-y divide-ink-100">
-              @for (item of order.items ?? []; track item.id) {
+              @for (item of order.items; track item.id) {
                 <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                   <div class="min-w-0">
                     <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
@@ -731,8 +731,8 @@ export class CheckoutComponent {
   selectRelay(relayId: string): void {
     const relay = this.relays().find((item) => item.id === relayId);
     this.patchDraft({
-      pickupRelayId: relay?.id,
-      pickupRelayCode: relay?.code
+      pickupRelayId: relay?.id ?? undefined,
+      pickupRelayCode: relay?.code ?? undefined
     });
     this.refreshShippingOffers();
   }

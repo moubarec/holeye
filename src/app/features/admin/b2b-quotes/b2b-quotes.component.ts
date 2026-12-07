@@ -182,15 +182,15 @@ interface QuoteDraftItem {
                   <span class="min-w-0 flex-1">
                     <span class="flex flex-wrap items-center gap-2">
                       <span class="font-mono text-xs font-bold text-ink-900">{{ quote.id }}</span>
-                      <app-status-badge kind="quote" [status]="quote.status" />
+                      <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
                     </span>
                     <span class="mt-0.5 block truncate text-[11px] text-ink-500">
-                      {{ customerLabel(quote.userId) }} · {{ (quote.items ?? []).length }} ligne(s) · {{ formatDate(quote.createdAt) }}
+                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items.length }} ligne(s) · {{ formatDate(quote.createdAt) }}
                     </span>
                   </span>
                   <span class="text-right">
                     <span class="block font-display text-sm font-black tabular-nums text-ink-900">{{ money(displayTotal(quote)) }}</span>
-                    <span class="block text-[10px] text-ink-400">{{ numberFr((quote.items ?? []).reduce(sumQuantity, 0)) }} unités</span>
+                    <span class="block text-[10px] text-ink-400">{{ numberFr(quote.items.reduce(sumQuantity, 0)) }} unités</span>
                   </span>
                   <app-icon name="chevron-right" [size]="13" class="shrink-0 text-ink-300" />
                 </button>
@@ -206,9 +206,9 @@ interface QuoteDraftItem {
                 <div class="flex items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="min-w-0">
                     <p class="section-title truncate text-sm">Devis {{ quote.id }}</p>
-                    <p class="mt-0.5 text-[11px] text-ink-500">{{ customerLabel(quote.userId) }} · {{ formatDate(quote.createdAt) }}</p>
+                    <p class="mt-0.5 text-[11px] text-ink-500">{{ customerLabel(quote.userId ?? undefined) }} · {{ formatDate(quote.createdAt) }}</p>
                   </div>
-                  <app-status-badge kind="quote" [status]="quote.status" />
+                  <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
                 </div>
 
                 <div class="space-y-3 p-4">
@@ -225,7 +225,7 @@ interface QuoteDraftItem {
                       <p class="text-[10px] text-ink-400">Valable au {{ formatDate(quote.validUntil) }}</p>
                     </div>
                     <div class="divide-y divide-ink-100">
-                      @for (item of quote.items ?? []; track item.id) {
+                      @for (item of quote.items; track item.id) {
                         <div class="px-2.5 py-2.5">
                           <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
@@ -305,7 +305,7 @@ interface QuoteDraftItem {
                       <app-icon name="x" [size]="13" /> Décliné
                     </button>
                   </div>
-                  <p class="text-center text-[10px] text-ink-400">Statut courant : {{ statusLabel(quote.status) }}</p>
+                  <p class="text-center text-[10px] text-ink-400">Statut courant : {{ statusLabel(quote.status ?? undefined) }}</p>
                 </div>
               </div>
             } @else {
@@ -390,7 +390,7 @@ export class B2bQuotesComponent {
         if (filter === 'CONVERTED' && !['CONVERTED', 'ACCEPTED'].includes(status)) return false;
         if (filter === 'CLOSED' && !['DECLINED', 'EXPIRED', 'CLOSED'].includes(status)) return false;
         if (!search) return true;
-        const haystack = `${quote.id ?? ''} ${quote.userId ?? ''} ${quote.notes ?? ''} ${this.customerLabel(quote.userId)}`.toLowerCase();
+        const haystack = `${quote.id ?? ''} ${quote.userId ?? ''} ${quote.notes ?? ''} ${this.customerLabel(quote.userId ?? undefined)}`.toLowerCase();
         return haystack.includes(search);
       });
   });
@@ -487,7 +487,7 @@ export class B2bQuotesComponent {
     const values = (variant.attributeValues ?? [])
       .map((attribute) => attribute.attributeValue)
       .filter((value): value is string => Boolean(value));
-    return values.length ? values.join(' · ') : variant.sku;
+    return values.length ? values.join(' · ') : variant.sku ?? '—';
   }
 
   submitCreateQuote(): void {
@@ -600,7 +600,7 @@ export class B2bQuotesComponent {
         this.select(updated);
         this.toast.success(
           'Devis mis à jour',
-          `${updated.id ?? quote.id} — ${quoteStatusLabel(updated.status)}`
+          `${updated.id ?? quote.id} — ${quoteStatusLabel(updated.status ?? undefined)}`
         );
       },
       error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
@@ -610,12 +610,12 @@ export class B2bQuotesComponent {
   savePricing(quote: QuoteDto): void {
     if (!quote.id || !this.quotePricingValid(quote)) return;
     const request: AdminQuoteUpdateItemsRequest = {
-      notes: quote.notes,
-      validUntil: quote.validUntil,
+      notes: quote.notes ?? undefined,
+      validUntil: quote.validUntil ?? undefined,
       items: (quote.items ?? []).map((item) => ({
-        id: item.id,
-        productId: item.productId,
-        variantId: item.variantId,
+        id: item.id ?? undefined,
+        productId: item.productId ?? undefined,
+        variantId: item.variantId ?? undefined,
         quantity: this.quantityFor(item),
         unitPrice: this.unitPriceFor(item)
       }))
@@ -651,7 +651,7 @@ export class B2bQuotesComponent {
   exportQuote(quote: QuoteDto): void {
     const lines: string[] = [
       `HOLYEYE SAS — CHIFFRAGE ${quote.id ?? ''}`,
-      `Client;${this.customerLabel(quote.userId)}`,
+      `Client;${this.customerLabel(quote.userId ?? undefined)}`,
       `Créé le;${formatDate(quote.createdAt)}`,
       `Valable jusqu'au;${formatDate(quote.validUntil)}`,
       '',

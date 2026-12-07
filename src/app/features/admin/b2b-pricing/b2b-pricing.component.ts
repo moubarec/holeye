@@ -315,15 +315,15 @@ export class B2bPricingComponent {
       rows.push(
         ...this.admin.negotiatedPrices().map((price: NegotiatedPriceDto) => ({
           key: `np-${price.id}`,
-          id: price.id,
+          id: price.id ?? undefined,
           kind: 'NEGOTIATED' as PriceMode,
-          productId: price.productId,
-          variantId: price.variantId,
-          userId: price.userId,
-          price: price.price,
-          minQuantity: price.minQuantity,
-          currency: price.currency,
-          validUntil: price.validUntil,
+          productId: price.productId ?? undefined,
+          variantId: price.variantId ?? undefined,
+          userId: price.userId ?? undefined,
+          price: price.price ?? undefined,
+          minQuantity: price.minQuantity ?? undefined,
+          currency: price.currency ?? undefined,
+          validUntil: price.validUntil ?? undefined,
           active: price.active
         }))
       );
@@ -332,15 +332,15 @@ export class B2bPricingComponent {
       rows.push(
         ...this.admin.groupPrices().map((price: CustomerGroupPriceDto) => ({
           key: `gp-${price.id}`,
-          id: price.id,
+          id: price.id ?? undefined,
           kind: 'GROUP' as PriceMode,
-          productId: price.productId,
-          variantId: price.variantId,
-          customerGroup: price.customerGroup,
-          price: price.price,
-          minQuantity: price.minQuantity,
-          currency: price.currency,
-          validUntil: price.validUntil,
+          productId: price.productId ?? undefined,
+          variantId: price.variantId ?? undefined,
+          customerGroup: price.customerGroup ?? undefined,
+          price: price.price ?? undefined,
+          minQuantity: price.minQuantity ?? undefined,
+          currency: price.currency ?? undefined,
+          validUntil: price.validUntil ?? undefined,
           active: price.active
         }))
       );
@@ -403,13 +403,13 @@ export class B2bPricingComponent {
     const values = (variant.attributeValues ?? [])
       .map((attribute) => attribute.attributeValue)
       .filter((value): value is string => Boolean(value));
-    return values.length > 0 ? values.join(' · ') : variant.sku;
+    return values.length > 0 ? values.join(' · ') : variant.sku ?? '—';
   }
 
   productLabel(productId: string | undefined): string {
     if (!productId) return 'Produit non renseigné';
     const product = this.products().find((item) => item.id === productId);
-    return product ? `${product.name} (${product.sku})` : productId;
+    return product ? `${product.name} (${product.sku ?? '—'})` : productId;
   }
 
   userLabel(userId: string | undefined): string {
@@ -454,7 +454,7 @@ export class B2bPricingComponent {
         next: (saved) => {
           this.toast.success(
             editing ? 'Tarif négocié mis à jour' : 'Tarif négocié créé',
-            `${this.productLabel(saved.productId)} — ${money(saved.price)} HT`
+            `${this.productLabel(saved.productId ?? undefined)} — ${money(saved.price)} HT`
           );
           this.resetForm();
         },
@@ -482,7 +482,7 @@ export class B2bPricingComponent {
         next: (saved) => {
           this.toast.success(
             editing ? 'Prix de groupe mis à jour' : 'Prix de groupe créé',
-            `${this.productLabel(saved.productId)} — ${money(saved.price)} HT`
+            `${this.productLabel(saved.productId ?? undefined)} — ${money(saved.price)} HT`
           );
           this.resetForm();
         },

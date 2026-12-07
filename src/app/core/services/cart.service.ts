@@ -8,12 +8,12 @@ import {
   QuickOrderItemResult,
   QuickOrderResponse
 } from '../../api/models';
-import { cartControllerAddProduct as addProduct } from '../../api/fn/cart/cart-controller-add-product';
-import { cartControllerEmptyCart as emptyCart } from '../../api/fn/cart/cart-controller-empty-cart';
+import { cartControllerAddItem as addItem } from '../../api/fn/cart/cart-controller-add-item';
+import { cartControllerEmptyItems as emptyItems } from '../../api/fn/cart/cart-controller-empty-items';
 import { cartControllerGetUserCart as getUserCart } from '../../api/fn/cart/cart-controller-get-user-cart';
 import { cartControllerPreviewPricing as previewPricing } from '../../api/fn/cart/cart-controller-preview-pricing';
 import { cartControllerQuickOrder as quickOrder } from '../../api/fn/cart/cart-controller-quick-order';
-import { cartControllerRemoveProduct as removeProduct } from '../../api/fn/cart/cart-controller-remove-product';
+import { cartControllerRemoveItem as removeItem } from '../../api/fn/cart/cart-controller-remove-item';
 import { cartControllerValidateCart as validateCart } from '../../api/fn/cart/cart-controller-validate-cart';
 import { productVariantControllerGetById as getById } from '../../api/fn/product-variants/product-variant-controller-get-by-id';
 import { forkJoin } from 'rxjs';
@@ -40,14 +40,14 @@ export class CartService {
   readonly lineCount = computed(() => (this.cart()?.items ?? []).length);
   readonly isEmpty = computed(() => this.lineCount() === 0);
   readonly totalHt = computed(() =>
-    minorToMajor(this.cart()?.totalMinor, this.cart()?.currency) ?? this.cart()?.total ?? 0
+    minorToMajor(this.cart()?.totalMinor, this.cart()?.currency ?? undefined) ?? this.cart()?.total ?? 0
   );
   readonly totalTtc = computed(() =>
-    minorToMajor(this.cart()?.totalIncludingTaxMinor, this.cart()?.currency)
+    minorToMajor(this.cart()?.totalIncludingTaxMinor, this.cart()?.currency ?? undefined)
       ?? this.cart()?.totalIncludingTax ?? 0
   );
   readonly totalTax = computed(() =>
-    minorToMajor(this.cart()?.totalTaxMinor, this.cart()?.currency) ?? this.cart()?.totalTax ?? 0
+    minorToMajor(this.cart()?.totalTaxMinor, this.cart()?.currency ?? undefined) ?? this.cart()?.totalTax ?? 0
   );
   readonly reverseCharge = computed(() => Boolean(this.cart()?.reverseChargeApplied));
   readonly reverseChargeNotice = computed(() => this.cart()?.reverseChargeNotice ?? '');
@@ -55,19 +55,19 @@ export class CartService {
     (this.cart()?.items ?? []).map((item) => ({
       id: item.id ?? `${item.product?.id}-${item.productVariantId ?? 'base'}`,
       productId: item.product?.id ?? '',
-      variantId: item.productVariantId,
-      name: item.name,
+      variantId: item.productVariantId ?? undefined,
+      name: item.name ?? item.product?.name ?? '',
       sku: item.product?.sku ?? '',
       quantity: item.quantity,
-      unitPrice: minorToMajor(item.priceMinor, item.currency) ?? item.price ?? 0,
+      unitPrice: minorToMajor(item.priceMinor, item.currency ?? undefined) ?? item.price ?? 0,
       unitPriceIncludingTax:
-        minorToMajor(item.priceIncludingTaxMinor, item.currency) ?? item.priceIncludingTax ?? 0,
+        minorToMajor(item.priceIncludingTaxMinor, item.currency ?? undefined) ?? item.priceIncludingTax ?? 0,
       subtotal:
-        minorToMajor(item.subtotalMinor, item.currency)
+        minorToMajor(item.subtotalMinor, item.currency ?? undefined)
           ?? item.subtotal
           ?? (item.price ?? 0) * item.quantity,
       subtotalIncludingTax:
-        minorToMajor(item.subtotalIncludingTaxMinor, item.currency) ?? item.subtotalIncludingTax ?? 0,
+        minorToMajor(item.subtotalIncludingTaxMinor, item.currency ?? undefined) ?? item.subtotalIncludingTax ?? 0,
       taxRate: item.taxRate ?? item.product?.taxRate ?? 20,
       minOrderQuantity: item.productVariantId
         ? item.minOrderQuantity ?? this.variantConstraints()[item.productVariantId]?.minOrderQuantity ?? item.product?.minOrderQuantity ?? 1
@@ -99,7 +99,7 @@ export class CartService {
 
   add(productId: string, quantity: number, productVariantId?: string): Observable<CartDto> {
     this.mutating.set(true);
-    return this.api.invoke(addProduct, { productId, quantity, productVariantId }).pipe(
+    return this.api.invoke(addItem, { body: { productId, quantity, productVariantId } }).pipe(
       tap((cart) => {
         const normalized = normalizeCart(cart);
         this.cart.set(normalized);
@@ -113,19 +113,21 @@ export class CartService {
     const delta = quantity - line.quantity;
     if (delta === 0) {
       return new Observable<CartDto>((subscriber) => {
-        subscriber.next(this.cart() ?? {});
+        subscriber.next(this.cart() ?? ({} as CartDto));
         subscriber.complete();
       });
     }
     this.mutating.set(true);
     const request$ =
       delta > 0
-        ? this.api.invoke(addProduct, {
-            productId: line.productId,
-            quantity: delta,
-            productVariantId: line.variantId
+        ? this.api.invoke(addItem, {
+            body: {
+              productId: line.productId,
+              quantity: delta,
+              productVariantId: line.variantId
+            }
           })
-        : this.api.invoke(removeProduct, {
+        : this.api.invoke(removeItem, {
             productId: line.productId,
             quantity: Math.abs(delta),
             productVariantId: line.variantId
@@ -146,7 +148,7 @@ export class CartService {
 
   clear(): Observable<CartDto> {
     this.mutating.set(true);
-    return this.api.invoke(emptyCart, {}).pipe(
+    return this.api.invoke(emptyItems, {}).pipe(
       tap((cart) => {
         this.cart.set(normalizeCart(cart));
         this.preview.set(null);

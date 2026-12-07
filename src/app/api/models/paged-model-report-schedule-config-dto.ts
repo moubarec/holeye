@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { ReportScheduleConfigDto } from '../models/report-schedule-config-dto';
 export interface PagedModelReportScheduleConfigDto {
-  content?: Array<ReportScheduleConfigDto>;
-  page?: PageMetadata;
+  content?: (Array<ReportScheduleConfigDto> | null);
+  page?: (PageMetadata | null);
 }

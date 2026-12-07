@@ -3,62 +3,22 @@
 
 import { ProductDto } from '../models/product-dto';
 export interface CartItemDto {
-  currency?: string;
-  id?: string;
-  minOrderQuantity?: number;
+  currency?: (string | null);
+  id?: (string | null);
+  minOrderQuantity?: (number | null);
   name: string;
-
-  /**
-   * Legacy major-unit amount; use priceMinor and currency.
-   *
-   * @deprecated
-   */
-  price?: number;
-
-  /**
-   * Legacy major-unit amount; use priceIncludingTaxMinor and currency.
-   *
-   * @deprecated
-   */
-  priceIncludingTax?: number;
-
-  /**
-   * Tax-inclusive unit price in the ISO currency's minor unit.
-   */
-  priceIncludingTaxMinor?: number;
-
-  /**
-   * Unit price in the ISO currency's minor unit.
-   */
-  priceMinor?: number;
-  product?: ProductDto;
-  productVariantId?: string;
+  price?: (number | null);
+  priceIncludingTax?: (number | null);
+  priceIncludingTaxMinor?: (number | null);
+  priceMinor?: (number | null);
+  product?: (ProductDto | null);
+  productVariantId?: (string | null);
   quantity: number;
-  quantityStep?: number;
-
-  /**
-   * Legacy major-unit amount; use subtotalMinor and currency.
-   *
-   * @deprecated
-   */
-  subtotal?: number;
-
-  /**
-   * Legacy major-unit amount; use subtotalIncludingTaxMinor and currency.
-   *
-   * @deprecated
-   */
-  subtotalIncludingTax?: number;
-
-  /**
-   * Tax-inclusive line subtotal in the ISO currency's minor unit.
-   */
-  subtotalIncludingTaxMinor?: number;
-
-  /**
-   * Line subtotal in the ISO currency's minor unit.
-   */
-  subtotalMinor?: number;
-  taxRate?: number;
-  unitsPerPackaging?: number;
+  quantityStep?: (number | null);
+  subtotal?: (number | null);
+  subtotalIncludingTax?: (number | null);
+  subtotalIncludingTaxMinor?: (number | null);
+  subtotalMinor?: (number | null);
+  taxRate?: (number | null);
+  unitsPerPackaging?: (number | null);
 }

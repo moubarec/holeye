@@ -26,7 +26,7 @@ export interface ProductVariantDto {
   price?: number;
 
   /**
-   * Variant price override in the product currency's minor unit.
+   * Variant price override in the product currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   priceMinor?: number;
   quantityStep?: number;

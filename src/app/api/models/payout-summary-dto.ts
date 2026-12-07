@@ -3,13 +3,13 @@
 
 import { PayoutByProviderDto } from '../models/payout-by-provider-dto';
 export interface PayoutSummaryDto {
-  byProvider?: Array<PayoutByProviderDto>;
-  disputeCount?: number;
-  generatedAt?: string;
-  paymentCount?: number;
-  periodEnd?: string;
-  periodStart?: string;
-  totalCaptured?: number;
-  totalDisputed?: number;
-  totalRefunded?: number;
+  byProvider: Array<PayoutByProviderDto>;
+  disputeCount: number;
+  generatedAt?: (string | null);
+  paymentCount: number;
+  periodEnd?: (string | null);
+  periodStart?: (string | null);
+  totalCaptured?: (number | null);
+  totalDisputed?: (number | null);
+  totalRefunded?: (number | null);
 }

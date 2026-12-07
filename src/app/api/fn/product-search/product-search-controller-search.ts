@@ -11,12 +11,14 @@ import { PagedModelProductDto } from '../../models/paged-model-product-dto';
 
 export interface ProductSearchControllerSearch$Params {
   query?: string;
+  name?: string;
   categoryId?: Array<string>;
   brandId?: string;
   tag?: string;
   minPrice?: number;
   maxPrice?: number;
   featured?: boolean;
+  published?: boolean;
   status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 
 /**
@@ -26,12 +28,12 @@ export interface ProductSearchControllerSearch$Params {
   currency?: string;
 
 /**
- * Zero-based page index (0..N)
+ * Zero-based page index
  */
   page?: number;
 
 /**
- * The size of the page to be returned
+ * Number of items per page (maximum 100)
  */
   size?: number;
 }
@@ -40,12 +42,14 @@ export function productSearchControllerSearch(http: HttpClient, rootUrl: string,
   const rb = new RequestBuilder(rootUrl, productSearchControllerSearch.PATH, 'get');
   if (params) {
     rb.query('query', params.query, {});
+    rb.query('name', params.name, {});
     rb.query('categoryId', params.categoryId, {});
     rb.query('brandId', params.brandId, {});
     rb.query('tag', params.tag, {});
     rb.query('minPrice', params.minPrice, {});
     rb.query('maxPrice', params.maxPrice, {});
     rb.query('featured', params.featured, {});
+    rb.query('published', params.published, {});
     rb.query('status', params.status, {});
     rb.query('sort', params.sort, {});
     rb.query('currency', params.currency, {});

@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { PurchaseOrderDto } from '../models/purchase-order-dto';
 export interface PagedModelPurchaseOrderDto {
-  content?: Array<PurchaseOrderDto>;
-  page?: PageMetadata;
+  content?: (Array<PurchaseOrderDto> | null);
+  page?: (PageMetadata | null);
 }

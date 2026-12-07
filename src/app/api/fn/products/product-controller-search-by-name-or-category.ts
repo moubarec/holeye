@@ -20,7 +20,7 @@ export interface ProductControllerSearchByNameOrCategory$Params {
   page?: number;
 
 /**
- * Number of items per page
+ * Number of items per page (maximum 100)
  */
   size?: number;
 

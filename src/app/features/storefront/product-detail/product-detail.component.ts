@@ -305,7 +305,7 @@ export class ProductDetailComponent {
 
   readonly quantity = signal(1);
   readonly selectedVariantId = signal('');
-  readonly effective = signal<{ price?: number; priceSource?: string; currency?: string } | null>(null);
+  readonly effective = signal<{ price?: number | null; priceSource?: string | null; currency?: string | null } | null>(null);
   readonly adding = signal(false);
   readonly requestingQuote = signal(false);
 
@@ -350,7 +350,7 @@ export class ProductDetailComponent {
     () => this.selectedVariant()?.quantityStep ?? this.catalog.product()?.quantityStep ?? 1
   );
   readonly maxQuantity = computed(() => this.selectedVariant()?.stock ?? this.catalog.product()?.stock ?? null);
-  readonly sourceInfo = computed(() => priceSourceLabel(this.effective()?.priceSource));
+  readonly sourceInfo = computed(() => priceSourceLabel(this.effective()?.priceSource ?? undefined));
   readonly moqNotice = computed(() => {
     const min = this.minimumQuantity();
     const step = this.stepQuantity();
@@ -403,7 +403,7 @@ export class ProductDetailComponent {
     const values = (variant.attributeValues ?? [])
       .map((attribute) => attribute.attributeValue)
       .filter(Boolean);
-    return values.length > 0 ? values.join(' · ') : variant.sku;
+    return values.length > 0 ? values.join(' · ') : variant.sku ?? '—';
   }
 
   selectVariant(variant: ProductVariantDto): void {

@@ -4,6 +4,6 @@
 import { CustomerGroupPriceDto } from '../models/customer-group-price-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelCustomerGroupPriceDto {
-  content?: Array<CustomerGroupPriceDto>;
-  page?: PageMetadata;
+  content?: (Array<CustomerGroupPriceDto> | null);
+  page?: (PageMetadata | null);
 }

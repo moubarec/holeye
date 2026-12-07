@@ -64,7 +64,7 @@ export class AdminB2bService {
   readonly negotiatedPriceCount = computed(() => this.negotiatedPrices().length);
   readonly gmv = computed(() =>
     this.orders().reduce(
-      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency) ?? order.total ?? 0),
+      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency ?? undefined) ?? order.total ?? 0),
       0
     )
   );

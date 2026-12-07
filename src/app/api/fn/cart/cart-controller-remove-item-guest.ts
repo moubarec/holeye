@@ -11,7 +11,6 @@ import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerRemoveItemGuest$Params {
   'X-Guest-Session-Id'?: string;
-  sessionId?: string;
   productId: string;
   quantity: number;
   productVariantId?: string;
@@ -22,7 +21,6 @@ export function cartControllerRemoveItemGuest(http: HttpClient, rootUrl: string,
   const rb = new RequestBuilder(rootUrl, cartControllerRemoveItemGuest.PATH, 'delete');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});
-    rb.query('sessionId', params.sessionId, {});
     rb.path('productId', params.productId, {});
     rb.query('quantity', params.quantity, {});
     rb.query('productVariantId', params.productVariantId, {});

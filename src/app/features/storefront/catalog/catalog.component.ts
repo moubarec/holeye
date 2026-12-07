@@ -133,11 +133,11 @@ import { ProductDto } from '../../../api/models';
                   <button
                     type="button"
                     class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition"
-                    [class]="isCategorySelected(category.id) ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-50'"
-                    (click)="toggleCategory(category.id)"
+                    [class]="isCategorySelected(category.id ?? undefined) ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-50'"
+                    (click)="toggleCategory(category.id ?? undefined)"
                   >
                     <span class="truncate">{{ category.name }}</span>
-                    <span class="ml-2 text-[10px] opacity-70">{{ categoryCount(category.id) }}</span>
+                    <span class="ml-2 text-[10px] opacity-70">{{ categoryCount(category.id ?? undefined) }}</span>
                   </button>
                 }
               </div>
@@ -241,7 +241,7 @@ import { ProductDto } from '../../../api/models';
                 </button>
               }
               @for (category of selectedCategoryLabels(); track category.id) {
-                <button type="button" class="chip chip-active" (click)="toggleCategory(category.id)">
+                <button type="button" class="chip chip-active" (click)="toggleCategory(category.id ?? undefined)">
                   {{ category.name }} <app-icon name="x" [size]="11" />
                 </button>
               }

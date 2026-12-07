@@ -166,15 +166,21 @@ doivent utiliser les routes `/page` correspondantes. Les anciennes routes de pan
 `DELETE /cart/items` ; le panier invité accepte l'en-tête `X-Guest-Session-Id`.
 
 Le reste à faire et les critères d'acceptation détaillés sont documentés dans
-[`api-holeye-todo.md`](api-holeye-todo.md).
+[`api-holeye-todo_V3.md`](api-holeye-todo_V3.md).
 
 ## Validation effectuée
 
-- `npm run api:generate` : OK (216 modèles, 60 services) depuis `openapi/api-docs.json`.
+- `npm run api:generate` : OK (221 modèles, 60 services) depuis `openapi/api-docs.json`
+  (contrat `1.0.0`, 334 chemins, 221 schémas).
+- Contrat V3 : `maxLength` limité aux chaînes sans `format`, bornes réelles par champ
+  (128 propriétés, 22 limites distinctes, 3 `4000` restants), `required` dérivé des DTO Java
+  (`OrderDto` : 8 champs requis au lieu de 50) et nullabilité explicite
+  (`anyOf` + `type: "null"`, 747 propriétés).
 - `ng build` et `ng build --configuration production` : OK, TypeScript strict, sans erreur ni warning.
+- `npm test` : OK (3 fichiers, 10 tests).
 - `npm start` : serveur de développement accessible sur `http://localhost:4200`.
 - Parcours démo disponible sans backend externe.
-- Backend local : `mvn test` OK (259 tests, 0 échec), webhooks non signés rejetés en `401`,
+- Backend local : `mvn test` OK (262 tests, 0 échec, 1 ignoré), webhooks non signés rejetés en `401`,
   `/actuator/health` public, `/api/v1/health` réservé aux administrateurs, panier invité via
   `X-Guest-Session-Id`.
 

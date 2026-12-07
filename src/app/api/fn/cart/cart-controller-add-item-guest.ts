@@ -7,26 +7,21 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { AddCartItemRequest } from '../../models/add-cart-item-request';
 import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerAddItemGuest$Params {
   'X-Guest-Session-Id'?: string;
-  sessionId?: string;
-  productId: string;
-  quantity: number;
-  productVariantId?: string;
   currency?: string;
+      body: AddCartItemRequest
 }
 
 export function cartControllerAddItemGuest(http: HttpClient, rootUrl: string, params: CartControllerAddItemGuest$Params, context?: HttpContext): Observable<StrictHttpResponse<CartDto>> {
   const rb = new RequestBuilder(rootUrl, cartControllerAddItemGuest.PATH, 'post');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});
-    rb.query('sessionId', params.sessionId, {});
-    rb.query('productId', params.productId, {});
-    rb.query('quantity', params.quantity, {});
-    rb.query('productVariantId', params.productVariantId, {});
     rb.query('currency', params.currency, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

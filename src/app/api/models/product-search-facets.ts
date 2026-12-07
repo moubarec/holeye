@@ -5,7 +5,7 @@ import { BrandFacet } from '../models/brand-facet';
 import { CategoryFacet } from '../models/category-facet';
 import { PriceRange } from '../models/price-range';
 export interface ProductSearchFacets {
-  brands?: Array<BrandFacet>;
-  categories?: Array<CategoryFacet>;
-  priceRange?: PriceRange;
+  brands: Array<BrandFacet>;
+  categories: Array<CategoryFacet>;
+  priceRange?: (PriceRange | null);
 }

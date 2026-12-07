@@ -11,7 +11,6 @@ import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerEmptyItemsGuest$Params {
   'X-Guest-Session-Id'?: string;
-  sessionId?: string;
   currency?: string;
 }
 
@@ -19,7 +18,6 @@ export function cartControllerEmptyItemsGuest(http: HttpClient, rootUrl: string,
   const rb = new RequestBuilder(rootUrl, cartControllerEmptyItemsGuest.PATH, 'delete');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});
-    rb.query('sessionId', params.sessionId, {});
     rb.query('currency', params.currency, {});
   }
 

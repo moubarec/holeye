@@ -5,59 +5,39 @@ import { OrderItemDto } from '../models/order-item-dto';
 import { PickupRelayDto } from '../models/pickup-relay-dto';
 import { ShipmentDto } from '../models/shipment-dto';
 export interface OrderDto {
-  autoShipEnabled?: boolean;
-  buyerCompanyName?: string;
-  buyerSiret?: string;
-  buyerVatNumber?: string;
-  carrierExternalLabelId?: string;
-  carrierExternalShipmentId?: string;
-  createdAt?: string;
-  currency?: string;
-  customerPoNumber?: string;
-  deliveryMode?: 'HOME_DELIVERY' | 'RELAY_PICKUP';
-  estimatedDeliveryEnd?: string;
-  estimatedDeliveryStart?: string;
-
-  /**
-   * Legacy major-unit amount; use exchangeAdjustmentAmountMinor and currency.
-   *
-   * @deprecated
-   */
-  exchangeAdjustmentAmount?: number;
-
-  /**
-   * Exchange adjustment in the ISO currency's minor unit.
-   */
-  exchangeAdjustmentAmountMinor?: number;
-  exchangeAdjustmentSettledAt?: string;
-  exchangeAdjustmentType?: 'NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE';
-  exchangeSourceOrderId?: string;
-  fraudScore?: number;
-  id?: string;
-  items?: Array<OrderItemDto>;
-  manualPaymentMethod?: 'WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER';
-  paymentMethod?: 'CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT';
-  paymentStatus?: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON';
-  pickupRelay?: PickupRelayDto;
-  providerReceiptUrl?: string;
-
-  /**
-   * Legacy major-unit amount; use refundedAmountMinor and currency.
-   *
-   * @deprecated
-   */
-  refundedAmount?: number;
-
-  /**
-   * Refunded amount in the ISO currency's minor unit.
-   */
-  refundedAmountMinor?: number;
-  replacementOrderIds?: Array<string>;
-  reverseChargeApplied?: boolean;
-  reverseChargeNotice?: string;
-  riskLevel?: string;
-  shipments?: Array<ShipmentDto>;
-  shippingCarrier?: string;
+  autoShipEnabled?: (boolean | null);
+  buyerCompanyName?: (string | null);
+  buyerSiret?: (string | null);
+  buyerVatNumber?: (string | null);
+  carrierExternalLabelId?: (string | null);
+  carrierExternalShipmentId?: (string | null);
+  createdAt?: (string | null);
+  currency?: (string | null);
+  customerPoNumber?: (string | null);
+  deliveryMode?: ('HOME_DELIVERY' | 'RELAY_PICKUP' | null);
+  estimatedDeliveryEnd?: (string | null);
+  estimatedDeliveryStart?: (string | null);
+  exchangeAdjustmentAmount?: (number | null);
+  exchangeAdjustmentAmountMinor?: (number | null);
+  exchangeAdjustmentSettledAt?: (string | null);
+  exchangeAdjustmentType?: ('NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE' | null);
+  exchangeSourceOrderId?: (string | null);
+  fraudScore?: (number | null);
+  id?: (string | null);
+  items: Array<OrderItemDto>;
+  manualPaymentMethod?: ('WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER' | null);
+  paymentMethod?: ('CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT' | null);
+  paymentStatus?: ('PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON' | null);
+  pickupRelay?: (PickupRelayDto | null);
+  providerReceiptUrl?: (string | null);
+  refundedAmount?: (number | null);
+  refundedAmountMinor?: (number | null);
+  replacementOrderIds: Array<string>;
+  reverseChargeApplied: boolean;
+  reverseChargeNotice?: (string | null);
+  riskLevel?: (string | null);
+  shipments: Array<ShipmentDto>;
+  shippingCarrier?: (string | null);
 
   /**
    * Legacy major-unit amount; use shippingCostMinor and currency.
@@ -65,17 +45,13 @@ export interface OrderDto {
    * @deprecated
    */
   shippingCost: number;
-
-  /**
-   * Shipping cost in the ISO currency's minor unit.
-   */
-  shippingCostMinor?: number;
-  shippingLabelReference?: string;
-  shippingLabelUrl?: string;
-  shippingMethod?: string;
-  shippingMethodLabel?: string;
-  shippingServiceCode?: string;
-  status?: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
+  shippingCostMinor?: (number | null);
+  shippingLabelReference?: (string | null);
+  shippingLabelUrl?: (string | null);
+  shippingMethod?: (string | null);
+  shippingMethodLabel?: (string | null);
+  shippingServiceCode?: (string | null);
+  status?: ('CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED' | null);
 
   /**
    * Legacy major-unit amount; use subtotalMinor and currency.
@@ -83,11 +59,7 @@ export interface OrderDto {
    * @deprecated
    */
   subtotal: number;
-
-  /**
-   * Order subtotal in the ISO currency's minor unit.
-   */
-  subtotalMinor?: number;
+  subtotalMinor?: (number | null);
 
   /**
    * Legacy major-unit amount; use taxAmountMinor and currency.
@@ -95,11 +67,7 @@ export interface OrderDto {
    * @deprecated
    */
   taxAmount: number;
-
-  /**
-   * Order tax in the ISO currency's minor unit.
-   */
-  taxAmountMinor?: number;
+  taxAmountMinor?: (number | null);
 
   /**
    * Legacy major-unit amount; use totalMinor and currency.
@@ -107,10 +75,6 @@ export interface OrderDto {
    * @deprecated
    */
   total: number;
-
-  /**
-   * Order total in the ISO currency's minor unit.
-   */
-  totalMinor?: number;
-  trackingNumber?: string;
+  totalMinor?: (number | null);
+  trackingNumber?: (string | null);
 }

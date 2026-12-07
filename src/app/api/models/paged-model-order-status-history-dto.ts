@@ -4,6 +4,6 @@
 import { OrderStatusHistoryDto } from '../models/order-status-history-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelOrderStatusHistoryDto {
-  content?: Array<OrderStatusHistoryDto>;
-  page?: PageMetadata;
+  content?: (Array<OrderStatusHistoryDto> | null);
+  page?: (PageMetadata | null);
 }

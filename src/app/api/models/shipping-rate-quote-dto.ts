@@ -9,19 +9,15 @@ export interface ShippingRateQuoteDto {
    * @deprecated
    */
   amount: number;
-
-  /**
-   * Shipping rate in the ISO currency's minor unit.
-   */
-  amountMinor?: number;
+  amountMinor?: (number | null);
   carrier: string;
   currency: string;
-  estimatedDeliveryEnd?: string;
-  estimatedDeliveryStart?: string;
-  externalRateId?: string;
+  estimatedDeliveryEnd?: (string | null);
+  estimatedDeliveryStart?: (string | null);
+  externalRateId?: (string | null);
   provider: string;
   serviceCode: string;
-  serviceName?: string;
-  splitShipment?: boolean;
-  warehouseId?: string;
+  serviceName?: (string | null);
+  splitShipment: boolean;
+  warehouseId?: (string | null);
 }

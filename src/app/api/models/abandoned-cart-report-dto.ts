@@ -3,15 +3,15 @@
 
 import { ReportByCurrencyDto } from '../models/report-by-currency-dto';
 export interface AbandonedCartReportDto {
-  abandonedCarts?: number;
-  abandonmentRate?: number;
-  cartsWithOrders?: number;
-  estimatedRecoveredRevenue?: number;
-  estimatedRecoveredRevenueByCurrency?: Array<ReportByCurrencyDto>;
-  generatedAt?: string;
-  periodEnd?: string;
-  periodStart?: string;
-  recoveredCarts?: number;
-  recoveryRate?: number;
-  totalCartsCreated?: number;
+  abandonedCarts: number;
+  abandonmentRate: number;
+  cartsWithOrders: number;
+  estimatedRecoveredRevenue?: (number | null);
+  estimatedRecoveredRevenueByCurrency: Array<ReportByCurrencyDto>;
+  generatedAt?: (string | null);
+  periodEnd?: (string | null);
+  periodStart?: (string | null);
+  recoveredCarts: number;
+  recoveryRate: number;
+  totalCartsCreated: number;
 }

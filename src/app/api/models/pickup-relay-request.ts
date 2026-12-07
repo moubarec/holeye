@@ -20,6 +20,10 @@ export interface PickupRelayRequest {
    * @deprecated
    */
   pickupFee?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
   pickupFeeMinor?: number;
   postalCode?: string;
   provider?: string;

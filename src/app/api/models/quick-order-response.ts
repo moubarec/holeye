@@ -4,6 +4,6 @@
 import { CartDto } from '../models/cart-dto';
 import { QuickOrderItemResult } from '../models/quick-order-item-result';
 export interface QuickOrderResponse {
-  cart?: CartDto;
-  results?: Array<QuickOrderItemResult>;
+  cart?: (CartDto | null);
+  results: Array<QuickOrderItemResult>;
 }

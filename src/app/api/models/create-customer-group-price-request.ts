@@ -13,6 +13,10 @@ export interface CreateCustomerGroupPriceRequest {
    * @deprecated
    */
   price?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
   priceMinor?: number;
   productId?: string;
   productSku?: string;

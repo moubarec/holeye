@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { PromotionDto } from '../models/promotion-dto';
 export interface PagedModelPromotionDto {
-  content?: Array<PromotionDto>;
-  page?: PageMetadata;
+  content?: (Array<PromotionDto> | null);
+  page?: (PageMetadata | null);
 }

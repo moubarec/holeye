@@ -3,13 +3,13 @@
 
 import { OrderItemOperationRequest } from '../models/order-item-operation-request';
 export interface ReturnRequestDto {
-  createdAt?: string;
-  id?: string;
-  items?: Array<OrderItemOperationRequest>;
-  notes?: string;
-  orderId?: string;
-  reason?: string;
-  restockedAt?: string;
-  status?: 'REQUESTED' | 'APPROVED' | 'RECEIVED' | 'REFUNDED' | 'REJECTED' | 'EXCHANGED';
-  updatedAt?: string;
+  createdAt?: (string | null);
+  id?: (string | null);
+  items: Array<OrderItemOperationRequest>;
+  notes?: (string | null);
+  orderId?: (string | null);
+  reason?: (string | null);
+  restockedAt?: (string | null);
+  status?: ('REQUESTED' | 'APPROVED' | 'RECEIVED' | 'REFUNDED' | 'REJECTED' | 'EXCHANGED' | null);
+  updatedAt?: (string | null);
 }

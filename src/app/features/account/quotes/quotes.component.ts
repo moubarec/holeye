@@ -82,16 +82,16 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="font-mono text-xs font-bold text-ink-900">{{ quote.id }}</p>
-                        <app-status-badge kind="quote" [status]="quote.status" />
+                        <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        Créé le {{ formatDate(quote.createdAt) }} · {{ (quote.items ?? []).length }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
+                        Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items.length }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
                       </p>
                     </div>
                   </div>
                   <div class="text-right">
                     <p class="font-display text-base font-black tabular-nums text-ink-900">{{ money(quotes.totalOf(quote)) }} <span class="text-[10px] font-bold uppercase text-ink-400">HT</span></p>
-                    <p class="text-[10px] text-ink-500">{{ quote.currency ?? 'EUR' }}</p>
+                    <p class="text-[10px] text-ink-500">{{ quote.currency }}</p>
                   </div>
                 </div>
                 @if (quote.notes) {
@@ -115,12 +115,12 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                     <p class="section-title text-sm">Devis {{ quote.id }}</p>
                     <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(quote.createdAt) }}</p>
                   </div>
-                  <app-status-badge kind="quote" [status]="quote.status" />
+                  <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
                 </div>
 
                 <div class="p-4">
                   <div class="divide-y divide-ink-100">
-                    @for (item of quote.items ?? []; track item.id) {
+                    @for (item of quote.items; track item.id) {
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ labelFor(item) }}</p>

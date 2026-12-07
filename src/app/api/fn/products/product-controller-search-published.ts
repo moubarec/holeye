@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PageImplDtoProductDto } from '../../models/page-impl-dto-product-dto';
+import { PagedModelProductDto } from '../../models/paged-model-product-dto';
 
 export interface ProductControllerSearchPublished$Params {
   query?: string;
@@ -21,7 +21,7 @@ export interface ProductControllerSearchPublished$Params {
   page?: number;
 
 /**
- * Number of items per page
+ * Number of items per page (maximum 100)
  */
   size?: number;
 
@@ -31,7 +31,7 @@ export interface ProductControllerSearchPublished$Params {
   sort?: Array<string>;
 }
 
-export function productControllerSearchPublished(http: HttpClient, rootUrl: string, params?: ProductControllerSearchPublished$Params, context?: HttpContext): Observable<StrictHttpResponse<PageImplDtoProductDto>> {
+export function productControllerSearchPublished(http: HttpClient, rootUrl: string, params?: ProductControllerSearchPublished$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelProductDto>> {
   const rb = new RequestBuilder(rootUrl, productControllerSearchPublished.PATH, 'get');
   if (params) {
     rb.query('query', params.query, {});
@@ -48,7 +48,7 @@ export function productControllerSearchPublished(http: HttpClient, rootUrl: stri
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PageImplDtoProductDto>;
+      return r as StrictHttpResponse<PagedModelProductDto>;
     })
   );
 }

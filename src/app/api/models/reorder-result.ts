@@ -3,6 +3,6 @@
 
 import { CartDto } from '../models/cart-dto';
 export interface ReorderResult {
-  cart?: CartDto;
-  warnings?: Array<string>;
+  cart?: (CartDto | null);
+  warnings?: (Array<string> | null);
 }

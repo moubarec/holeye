@@ -87,11 +87,11 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       </td>
                       <td>
                         <p class="text-xs font-semibold text-ink-800">{{ order.buyerCompanyName || 'Client B2B' }}</p>
-                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items?.length || 0 }} ligne(s)</p>
+                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items.length }} ligne(s)</p>
                       </td>
-                      <td><app-status-badge kind="order" [status]="order.status" /></td>
+                      <td><app-status-badge kind="order" [status]="order.status ?? undefined" /></td>
                       <td>
-                        <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                        <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                         <p class="mt-0.5 text-[10px] text-ink-400">{{ manualLabel(order) }}</p>
                       </td>
                       <td class="text-right">
@@ -120,7 +120,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       <p class="section-title truncate text-sm">Commande {{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt, true) }}</p>
                     </div>
-                    <app-status-badge kind="order" [status]="order.status" />
+                    <app-status-badge kind="order" [status]="order.status ?? undefined" />
                   </div>
                 </div>
 
@@ -133,13 +133,13 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                     </div>
                     <div class="rounded-lg border border-ink-200 p-2.5">
                       <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Paiement</p>
-                      <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                      <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                       <p class="mt-0.5 text-[10px] text-ink-500">{{ paymentLabel(order) }}</p>
                     </div>
                   </div>
 
                   <div class="divide-y divide-ink-100">
-                    @for (item of order.items ?? []; track item.id) {
+                    @for (item of order.items; track item.id) {
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
@@ -158,7 +158,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                   </div>
 
                   @if (order.reverseChargeApplied) {
-                    <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice" />
+                    <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                   }
 
                   <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
@@ -264,7 +264,7 @@ export class B2bOrdersComponent {
   }
 
   paymentLabel(order: OrderDto): string {
-    return `${paymentMethodLabel(order.paymentMethod)}${order.manualPaymentMethod ? ` · ${this.manualPaymentLabel(order.manualPaymentMethod)}` : ''}`;
+    return `${paymentMethodLabel(order.paymentMethod ?? undefined)}${order.manualPaymentMethod ? ` · ${this.manualPaymentLabel(order.manualPaymentMethod)}` : ''}`;
   }
 
   select(order: OrderDto): void {

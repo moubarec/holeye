@@ -3,53 +3,23 @@
 
 import { QuoteItemDto } from '../models/quote-item-dto';
 export interface QuoteDto {
-  createdAt?: string;
-  currency?: string;
-  customerCompanyName?: string;
-  customerEmail?: string;
-  id?: string;
-  items?: Array<QuoteItemDto>;
-  notes?: string;
-  sentAt?: string;
-  sentBy?: string;
-  status?: string;
-
-  /**
-   * Legacy major-unit amount; use subtotalMinor and currency.
-   *
-   * @deprecated
-   */
-  subtotal?: number;
-
-  /**
-   * Quote subtotal in the ISO currency's minor unit.
-   */
-  subtotalMinor?: number;
-
-  /**
-   * Legacy major-unit amount; use taxAmountMinor and currency.
-   *
-   * @deprecated
-   */
-  taxAmount?: number;
-
-  /**
-   * Quote tax in the ISO currency's minor unit.
-   */
-  taxAmountMinor?: number;
-
-  /**
-   * Legacy major-unit amount; use totalMinor and currency.
-   *
-   * @deprecated
-   */
-  total?: number;
-
-  /**
-   * Quote total in the ISO currency's minor unit.
-   */
-  totalMinor?: number;
-  updatedAt?: string;
-  userId?: string;
-  validUntil?: string;
+  createdAt?: (string | null);
+  currency?: (string | null);
+  customerCompanyName?: (string | null);
+  customerEmail?: (string | null);
+  id?: (string | null);
+  items: Array<QuoteItemDto>;
+  notes?: (string | null);
+  sentAt?: (string | null);
+  sentBy?: (string | null);
+  status?: ('DRAFT' | 'REQUESTED' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'CONVERTED' | null);
+  subtotal?: (number | null);
+  subtotalMinor?: (number | null);
+  taxAmount?: (number | null);
+  taxAmountMinor?: (number | null);
+  total?: (number | null);
+  totalMinor?: (number | null);
+  updatedAt?: (string | null);
+  userId?: (string | null);
+  validUntil?: (string | null);
 }

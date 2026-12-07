@@ -3,6 +3,6 @@
 
 import { ShipmentTrackingDto } from '../models/shipment-tracking-dto';
 export interface TrackingDto {
-  orderId?: string;
-  shipments?: Array<ShipmentTrackingDto>;
+  orderId?: (string | null);
+  shipments: Array<ShipmentTrackingDto>;
 }

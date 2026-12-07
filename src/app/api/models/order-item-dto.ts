@@ -13,7 +13,7 @@ export interface OrderItemDto {
   price: number;
 
   /**
-   * Unit price in the ISO currency's minor unit.
+   * Unit price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   priceMinor?: number;
   productId: string;
@@ -28,7 +28,7 @@ export interface OrderItemDto {
   total: number;
 
   /**
-   * Line total in the ISO currency's minor unit.
+   * Line total in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   totalMinor?: number;
   variantId?: string;

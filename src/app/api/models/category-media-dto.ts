@@ -3,11 +3,11 @@
 
 import { MediaAssetDto } from '../models/media-asset-dto';
 export interface CategoryMediaDto {
-  caption?: string;
-  categoryId?: string;
-  createdAt?: string;
-  displayOrder?: number;
-  id?: string;
-  isPrimary?: boolean;
-  mediaAsset?: MediaAssetDto;
+  caption?: (string | null);
+  categoryId?: (string | null);
+  createdAt?: (string | null);
+  displayOrder?: (number | null);
+  id?: (string | null);
+  isPrimary?: (boolean | null);
+  mediaAsset?: (MediaAssetDto | null);
 }

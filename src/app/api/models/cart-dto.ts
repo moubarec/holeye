@@ -3,45 +3,15 @@
 
 import { CartItemDto } from '../models/cart-item-dto';
 export interface CartDto {
-  currency?: string;
-  id?: string;
-  items?: Array<CartItemDto>;
-  reverseChargeApplied?: boolean;
-  reverseChargeNotice?: string;
-
-  /**
-   * Legacy major-unit amount; use totalMinor and currency.
-   *
-   * @deprecated
-   */
-  total?: number;
-
-  /**
-   * Legacy major-unit amount; use totalIncludingTaxMinor and currency.
-   *
-   * @deprecated
-   */
-  totalIncludingTax?: number;
-
-  /**
-   * Tax-inclusive cart total in the ISO currency's minor unit.
-   */
-  totalIncludingTaxMinor?: number;
-
-  /**
-   * Cart total in the ISO currency's minor unit.
-   */
-  totalMinor?: number;
-
-  /**
-   * Legacy major-unit amount; use totalTaxMinor and currency.
-   *
-   * @deprecated
-   */
-  totalTax?: number;
-
-  /**
-   * Cart tax in the ISO currency's minor unit.
-   */
-  totalTaxMinor?: number;
+  currency?: (string | null);
+  id?: (string | null);
+  items: Array<CartItemDto>;
+  reverseChargeApplied?: (boolean | null);
+  reverseChargeNotice?: (string | null);
+  total?: (number | null);
+  totalIncludingTax?: (number | null);
+  totalIncludingTaxMinor?: (number | null);
+  totalMinor?: (number | null);
+  totalTax?: (number | null);
+  totalTaxMinor?: (number | null);
 }

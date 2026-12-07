@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { TagGroupDto } from '../models/tag-group-dto';
 export interface PagedModelTagGroupDto {
-  content?: Array<TagGroupDto>;
-  page?: PageMetadata;
+  content?: (Array<TagGroupDto> | null);
+  page?: (PageMetadata | null);
 }

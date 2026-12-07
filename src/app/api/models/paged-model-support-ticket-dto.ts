@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { SupportTicketDto } from '../models/support-ticket-dto';
 export interface PagedModelSupportTicketDto {
-  content?: Array<SupportTicketDto>;
-  page?: PageMetadata;
+  content?: (Array<SupportTicketDto> | null);
+  page?: (PageMetadata | null);
 }

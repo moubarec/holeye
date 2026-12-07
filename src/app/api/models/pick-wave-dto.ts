@@ -3,17 +3,17 @@
 
 import { PickWaveItemDto } from '../models/pick-wave-item-dto';
 export interface PickWaveDto {
-  completedAt?: string;
-  createdAt?: string;
-  id?: string;
-  items?: Array<PickWaveItemDto>;
-  notes?: string;
-  pickedItems?: number;
-  pickerId?: string;
-  pickerName?: string;
-  status?: 'PENDING' | 'PICKING' | 'COMPLETED' | 'CANCELLED';
-  totalItems?: number;
-  updatedAt?: string;
-  warehouseId?: string;
-  warehouseName?: string;
+  completedAt?: (string | null);
+  createdAt?: (string | null);
+  id?: (string | null);
+  items: Array<PickWaveItemDto>;
+  notes?: (string | null);
+  pickedItems: number;
+  pickerId?: (string | null);
+  pickerName?: (string | null);
+  status?: ('PENDING' | 'PICKING' | 'COMPLETED' | 'CANCELLED' | null);
+  totalItems: number;
+  updatedAt?: (string | null);
+  warehouseId?: (string | null);
+  warehouseName?: (string | null);
 }

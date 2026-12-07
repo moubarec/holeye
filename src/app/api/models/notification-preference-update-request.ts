@@ -3,5 +3,5 @@
 
 export interface NotificationPreferenceUpdateRequest {
   enabled: boolean;
-  type: string;
+  type: 'ORDER_CONFIRMATION' | 'SHIPPING_CONFIRMATION' | 'PAYMENT_CONFIRMATION' | 'CANCELLATION' | 'RETURN_UPDATE' | 'REFUND_CONFIRMATION' | 'DELIVERY_CONFIRMATION' | 'CART_ABANDONMENT';
 }

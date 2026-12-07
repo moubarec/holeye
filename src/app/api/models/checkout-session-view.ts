@@ -3,24 +3,24 @@
 
 import { UserAddressDto } from '../models/user-address-dto';
 export interface CheckoutSessionView {
-  billingAddress?: UserAddressDto;
-  couponCode?: string;
-  createdAt?: string;
-  currency?: string;
-  customerPoNumber?: string;
-  deliveryMode?: 'HOME_DELIVERY' | 'RELAY_PICKUP';
-  email?: string;
-  expiresAt?: string;
-  id?: string;
-  manualPaymentMethod?: string;
-  notes?: string;
-  paymentMethod?: string;
-  pickupRelayCode?: string;
-  pickupRelayId?: string;
-  quoteId?: string;
-  shippingAddress?: UserAddressDto;
-  shippingCarrier?: string;
-  shippingMethod?: string;
-  shippingServiceCode?: string;
-  step?: string;
+  billingAddress?: (UserAddressDto | null);
+  couponCode?: (string | null);
+  createdAt?: (string | null);
+  currency?: (string | null);
+  customerPoNumber?: (string | null);
+  deliveryMode?: ('HOME_DELIVERY' | 'RELAY_PICKUP' | null);
+  email?: (string | null);
+  expiresAt?: (string | null);
+  id?: (string | null);
+  manualPaymentMethod?: (string | null);
+  notes?: (string | null);
+  paymentMethod?: (string | null);
+  pickupRelayCode?: (string | null);
+  pickupRelayId?: (string | null);
+  quoteId?: (string | null);
+  shippingAddress?: (UserAddressDto | null);
+  shippingCarrier?: (string | null);
+  shippingMethod?: (string | null);
+  shippingServiceCode?: (string | null);
+  step?: (string | null);
 }

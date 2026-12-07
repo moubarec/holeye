@@ -4,6 +4,6 @@
 import { OrderDto } from '../models/order-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelOrderDto {
-  content?: Array<OrderDto>;
-  page?: PageMetadata;
+  content?: (Array<OrderDto> | null);
+  page?: (PageMetadata | null);
 }

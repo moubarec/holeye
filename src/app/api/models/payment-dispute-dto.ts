@@ -9,24 +9,20 @@ export interface PaymentDisputeDto {
    * @deprecated
    */
   amount: number;
-
-  /**
-   * Disputed amount in the ISO currency's minor unit.
-   */
-  amountMinor?: number;
-  chargeId?: string;
-  closedAt?: string;
-  createdAt?: string;
+  amountMinor?: (number | null);
+  chargeId?: (string | null);
+  closedAt?: (string | null);
+  createdAt?: (string | null);
   currency: string;
-  dueBy?: string;
-  evidenceStatus?: string;
-  id?: string;
-  orderId?: string;
-  paymentId?: string;
+  dueBy?: (string | null);
+  evidenceStatus?: (string | null);
+  id?: (string | null);
+  orderId?: (string | null);
+  paymentId?: (string | null);
   provider: string;
   providerDisputeId: string;
-  providerPaymentId?: string;
-  reason?: string;
-  status?: 'OPEN' | 'NEEDS_RESPONSE' | 'UNDER_REVIEW' | 'WON' | 'LOST' | 'CLOSED' | 'UNKNOWN';
-  updatedAt?: string;
+  providerPaymentId?: (string | null);
+  reason?: (string | null);
+  status?: ('OPEN' | 'NEEDS_RESPONSE' | 'UNDER_REVIEW' | 'WON' | 'LOST' | 'CLOSED' | 'UNKNOWN' | null);
+  updatedAt?: (string | null);
 }

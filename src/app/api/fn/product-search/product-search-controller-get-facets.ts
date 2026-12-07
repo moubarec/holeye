@@ -11,12 +11,14 @@ import { ProductSearchFacets } from '../../models/product-search-facets';
 
 export interface ProductSearchControllerGetFacets$Params {
   query?: string;
+  name?: string;
   categoryId?: Array<string>;
   brandId?: string;
   tag?: string;
   minPrice?: number;
   maxPrice?: number;
   featured?: boolean;
+  published?: boolean;
   status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   sort?: string;
 }
@@ -25,12 +27,14 @@ export function productSearchControllerGetFacets(http: HttpClient, rootUrl: stri
   const rb = new RequestBuilder(rootUrl, productSearchControllerGetFacets.PATH, 'get');
   if (params) {
     rb.query('query', params.query, {});
+    rb.query('name', params.name, {});
     rb.query('categoryId', params.categoryId, {});
     rb.query('brandId', params.brandId, {});
     rb.query('tag', params.tag, {});
     rb.query('minPrice', params.minPrice, {});
     rb.query('maxPrice', params.maxPrice, {});
     rb.query('featured', params.featured, {});
+    rb.query('published', params.published, {});
     rb.query('status', params.status, {});
     rb.query('sort', params.sort, {});
   }

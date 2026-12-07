@@ -4,7 +4,7 @@
 export interface ErrorResponse {
   code?: string;
   message?: string;
-  retryAfterSeconds?: any;
+  retryAfterSeconds?: number;
   timestamp?: string;
   validationErrors?: Array<{
 'field'?: string;

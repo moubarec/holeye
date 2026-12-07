@@ -5,80 +5,26 @@ import { RevenueByCurrencyDto } from '../models/revenue-by-currency-dto';
 import { RevenueByPeriodDto } from '../models/revenue-by-period-dto';
 import { RevenueByStatusDto } from '../models/revenue-by-status-dto';
 export interface RevenueReportDto {
-
-  /**
-   * Legacy cross-currency average; use byCurrency.
-   *
-   * @deprecated
-   */
-  avgOrderValue?: number;
-  byCurrency?: Array<RevenueByCurrencyDto>;
-  byDay?: Array<RevenueByPeriodDto>;
-  byStatus?: Array<RevenueByStatusDto>;
-  generatedAt?: string;
-
-  /**
-   * Legacy aggregate with no reliable historical cost currency.
-   *
-   * @deprecated
-   */
-  grossMarginPercent?: number;
-
-  /**
-   * Legacy cross-currency total; use byCurrency.
-   *
-   * @deprecated
-   */
-  netRevenue?: number;
+  avgOrderValue?: (number | null);
+  byCurrency: Array<RevenueByCurrencyDto>;
+  byDay: Array<RevenueByPeriodDto>;
+  byStatus: Array<RevenueByStatusDto>;
+  generatedAt?: (string | null);
+  grossMarginPercent?: (number | null);
+  netRevenue?: (number | null);
 
   /**
    * Legacy cross-currency order count; use byCurrency.
    *
    * @deprecated
    */
-  orderCount?: number;
-  periodEnd?: string;
-  periodStart?: string;
-
-  /**
-   * Legacy aggregate with no reliable historical cost currency.
-   *
-   * @deprecated
-   */
-  totalCost?: number;
-
-  /**
-   * Legacy aggregate with no reliable historical cost currency.
-   *
-   * @deprecated
-   */
-  totalProfit?: number;
-
-  /**
-   * Legacy cross-currency total; use byCurrency.
-   *
-   * @deprecated
-   */
-  totalRefunded?: number;
-
-  /**
-   * Legacy cross-currency total; use byCurrency.
-   *
-   * @deprecated
-   */
-  totalRevenue?: number;
-
-  /**
-   * Legacy cross-currency total; use byCurrency.
-   *
-   * @deprecated
-   */
-  totalShipping?: number;
-
-  /**
-   * Legacy cross-currency total; use byCurrency.
-   *
-   * @deprecated
-   */
-  totalTax?: number;
+  orderCount: number;
+  periodEnd?: (string | null);
+  periodStart?: (string | null);
+  totalCost?: (number | null);
+  totalProfit?: (number | null);
+  totalRefunded?: (number | null);
+  totalRevenue?: (number | null);
+  totalShipping?: (number | null);
+  totalTax?: (number | null);
 }

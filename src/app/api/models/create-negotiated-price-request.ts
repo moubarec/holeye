@@ -12,6 +12,10 @@ export interface CreateNegotiatedPriceRequest {
    * @deprecated
    */
   price?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
   priceMinor?: number;
   productId: string;
   userId: string;

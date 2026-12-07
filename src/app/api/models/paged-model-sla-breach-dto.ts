@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { SlaBreachDto } from '../models/sla-breach-dto';
 export interface PagedModelSlaBreachDto {
-  content?: Array<SlaBreachDto>;
-  page?: PageMetadata;
+  content?: (Array<SlaBreachDto> | null);
+  page?: (PageMetadata | null);
 }

@@ -85,10 +85,10 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="font-mono text-xs font-bold text-ink-900">{{ order.id }}</p>
-                        <app-status-badge kind="order" [status]="order.status" />
+                        <app-status-badge kind="order" [status]="order.status ?? undefined" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        {{ formatDate(order.createdAt) }} · {{ (order.items ?? []).length }} article(s)
+                        {{ formatDate(order.createdAt) }} · {{ order.items.length }} article(s)
                         @if (order.customerPoNumber) { · PO {{ order.customerPoNumber }} }
                       </p>
                     </div>
@@ -100,7 +100,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/50 px-4 py-2 text-[10px] text-ink-500">
                   <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ order.shippingMethod || 'Livraison' }}</span>
-                  <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                  <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                   @if (order.reverseChargeApplied) {
                     <span class="flex items-center gap-1 text-steel-700"><app-icon name="shield" [size]="11" /> Autoliquidation</span>
                   }
@@ -123,7 +123,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <p class="section-title text-sm">Commande {{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
-                    <app-status-badge kind="order" [status]="order.status" />
+                    <app-status-badge kind="order" [status]="order.status ?? undefined" />
                   </div>
                 </div>
 
@@ -131,7 +131,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   <div class="grid grid-cols-2 gap-2 text-xs">
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
                       <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Paiement</p>
-                      <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                      <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                     </div>
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
                       <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Transport</p>
@@ -140,7 +140,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   </div>
 
                   <div class="divide-y divide-ink-100">
-                    @for (item of order.items ?? []; track item.id) {
+                    @for (item of order.items; track item.id) {
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
@@ -159,11 +159,11 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   </div>
 
                   @if (order.reverseChargeApplied) {
-                    <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice" />
+                    <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                   }
 
                   <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
+                    <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id ?? undefined)">
                       @if (orders.downloadingInvoiceId() === order.id) {
                         <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
                       } @else {
@@ -183,10 +183,10 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
                   <!-- Suivi -->
                   @if (orders.tracking(); as tracking) {
-                    @if ((tracking.shipments ?? []).length > 0) {
+                    @if (tracking.shipments.length > 0) {
                       <div class="border-t border-ink-200 pt-3">
                         <p class="label">Suivi d’expédition</p>
-                        @for (shipment of tracking.shipments ?? []; track shipment.id) {
+                        @for (shipment of tracking.shipments; track shipment.id) {
                           <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
                             <div class="flex flex-wrap items-center justify-between gap-1">
                               <span class="font-semibold text-ink-800">{{ shipment.carrier || 'Transporteur' }}</span>
@@ -195,7 +195,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                             @if (shipment.trackingNumber) {
                               <p class="mt-1 font-mono text-[10px] text-ink-500">{{ shipment.trackingNumber }}</p>
                             }
-                            @for (event of shipment.trackingEvents ?? []; track event.id) {
+                            @for (event of shipment.trackingEvents; track event.id) {
                               <p class="mt-1 flex items-start gap-1.5 leading-relaxed text-ink-600">
                                 <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-ink-400"></span>
                                 <span>{{ event.description }} <span class="text-ink-400">— {{ formatDate(event.occurredAt) }}</span></span>
@@ -335,7 +335,7 @@ export class OrdersComponent {
     this.orders.cancelOrder(order.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);
-        this.toast.info('Commande annulée', `${order.id} — ${orderStatusLabel(updated.status)}`);
+        this.toast.info('Commande annulée', `${order.id} — ${orderStatusLabel(updated.status ?? undefined)}`);
       },
       error: (error: unknown) => this.toast.error('Annulation impossible', apiErrorMessage(error))
     });

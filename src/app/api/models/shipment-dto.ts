@@ -7,21 +7,21 @@ import { ShipmentTrackingEventDto } from '../models/shipment-tracking-event-dto'
 export interface ShipmentDto {
   carrier: string;
   currency: string;
-  deliveredAt?: string;
-  estimatedDeliveryEnd?: string;
-  estimatedDeliveryStart?: string;
-  externalLabelId?: string;
-  externalRateId?: string;
-  externalShipmentId?: string;
-  externalTrackingStatus?: string;
-  id?: string;
-  itemAllocations?: Array<ShipmentItemAllocationDto>;
-  lastTrackingSyncAt?: string;
-  packages?: Array<ShipmentPackageDto>;
+  deliveredAt?: (string | null);
+  estimatedDeliveryEnd?: (string | null);
+  estimatedDeliveryStart?: (string | null);
+  externalLabelId?: (string | null);
+  externalRateId?: (string | null);
+  externalShipmentId?: (string | null);
+  externalTrackingStatus?: (string | null);
+  id?: (string | null);
+  itemAllocations: Array<ShipmentItemAllocationDto>;
+  lastTrackingSyncAt?: (string | null);
+  packages: Array<ShipmentPackageDto>;
   provider: string;
   serviceCode: string;
-  serviceName?: string;
-  shippedAt?: string;
+  serviceName?: (string | null);
+  shippedAt?: (string | null);
 
   /**
    * Legacy major-unit amount; use shippingCostMinor and currency.
@@ -29,18 +29,14 @@ export interface ShipmentDto {
    * @deprecated
    */
   shippingCost: number;
-
-  /**
-   * Shipping cost in the ISO currency's minor unit.
-   */
-  shippingCostMinor?: number;
-  shippingLabelReference?: string;
-  shippingLabelUrl?: string;
-  shippingMethod?: string;
-  shippingMethodLabel?: string;
-  status?: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
-  trackingEvents?: Array<ShipmentTrackingEventDto>;
-  trackingNumber?: string;
-  trackingUrl?: string;
-  warehouseId?: string;
+  shippingCostMinor?: (number | null);
+  shippingLabelReference?: (string | null);
+  shippingLabelUrl?: (string | null);
+  shippingMethod?: (string | null);
+  shippingMethodLabel?: (string | null);
+  status?: ('ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED' | null);
+  trackingEvents: Array<ShipmentTrackingEventDto>;
+  trackingNumber?: (string | null);
+  trackingUrl?: (string | null);
+  warehouseId?: (string | null);
 }

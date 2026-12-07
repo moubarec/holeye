@@ -11,8 +11,21 @@ import { PagedModelOrderStatusHistoryDto } from '../../models/paged-model-order-
 
 export interface OrderHistoryControllerHistory$Params {
   id: string;
+
+/**
+ * Zero-based page index
+ */
   page?: number;
+
+/**
+ * Number of items per page (maximum 100)
+ */
   size?: number;
+
+/**
+ * Sorting criteria in the format property,(asc|desc). Repeat to sort by multiple properties.
+ */
+  sort?: Array<string>;
 }
 
 export function orderHistoryControllerHistory(http: HttpClient, rootUrl: string, params: OrderHistoryControllerHistory$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelOrderStatusHistoryDto>> {
@@ -21,6 +34,7 @@ export function orderHistoryControllerHistory(http: HttpClient, rootUrl: string,
     rb.path('id', params.id, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
+    rb.query('sort', params.sort, {"style":"form","explode":true});
   }
 
   return http.request(

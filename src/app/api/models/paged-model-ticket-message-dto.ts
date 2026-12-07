@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { TicketMessageDto } from '../models/ticket-message-dto';
 export interface PagedModelTicketMessageDto {
-  content?: Array<TicketMessageDto>;
-  page?: PageMetadata;
+  content?: (Array<TicketMessageDto> | null);
+  page?: (PageMetadata | null);
 }

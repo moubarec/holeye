@@ -3,10 +3,10 @@
 
 import { SnapshotLine } from '../models/snapshot-line';
 export interface ReconciliationSnapshotDto {
-  generatedAt?: string;
-  id?: string;
-  lines?: Array<SnapshotLine>;
-  stocksBelowSafetyStock?: number;
-  stocksWithReservationDiscrepancy?: number;
-  totalStocks?: number;
+  generatedAt?: (string | null);
+  id?: (string | null);
+  lines: Array<SnapshotLine>;
+  stocksBelowSafetyStock?: (number | null);
+  stocksWithReservationDiscrepancy?: (number | null);
+  totalStocks?: (number | null);
 }

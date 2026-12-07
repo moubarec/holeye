@@ -3,19 +3,19 @@
 
 import { ShipmentTrackingEventDto } from '../models/shipment-tracking-event-dto';
 export interface ShipmentTrackingDto {
-  carrier?: string;
-  deliveredAt?: string;
-  estimatedDeliveryEnd?: string;
-  estimatedDeliveryStart?: string;
-  externalTrackingStatus?: string;
-  id?: string;
-  lastTrackingSyncAt?: string;
-  serviceCode?: string;
-  shippedAt?: string;
-  shippingLabelUrl?: string;
-  shippingMethodLabel?: string;
-  status?: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
-  trackingEvents?: Array<ShipmentTrackingEventDto>;
-  trackingNumber?: string;
-  trackingUrl?: string;
+  carrier?: (string | null);
+  deliveredAt?: (string | null);
+  estimatedDeliveryEnd?: (string | null);
+  estimatedDeliveryStart?: (string | null);
+  externalTrackingStatus?: (string | null);
+  id?: (string | null);
+  lastTrackingSyncAt?: (string | null);
+  serviceCode?: (string | null);
+  shippedAt?: (string | null);
+  shippingLabelUrl?: (string | null);
+  shippingMethodLabel?: (string | null);
+  status: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
+  trackingEvents?: (Array<ShipmentTrackingEventDto> | null);
+  trackingNumber?: (string | null);
+  trackingUrl?: (string | null);
 }

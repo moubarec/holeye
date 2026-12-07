@@ -3,13 +3,13 @@
 
 import { PickWaveDto } from '../models/pick-wave-dto';
 export interface WarehouseDashboardDto {
-  activeWaves?: Array<PickWaveDto>;
-  itemsPendingPick?: number;
-  itemsPickedToday?: number;
-  openWaves?: number;
-  ordersPacked?: number;
-  ordersPicking?: number;
-  ordersValidated?: number;
-  warehouseId?: string;
-  warehouseName?: string;
+  activeWaves: Array<PickWaveDto>;
+  itemsPendingPick: number;
+  itemsPickedToday: number;
+  openWaves: number;
+  ordersPacked: number;
+  ordersPicking: number;
+  ordersValidated: number;
+  warehouseId?: (string | null);
+  warehouseName?: (string | null);
 }

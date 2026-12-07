@@ -90,7 +90,18 @@ export class CatalogService {
     if (this.taxonomyLoaded) return;
     this.taxonomyLoaded = true;
     this.api.invoke(list4, {}).subscribe({
-      next: (categories) => this.categories.set(categories),
+      next: (categories) => this.categories.set(categories.map((category) => ({
+        id: category.id ?? '',
+        name: category.name,
+        description: category.description ?? '',
+        displayOrder: category.displayOrder ?? 0,
+        seoMetadata: {
+          entityId: category.id ?? '',
+          entityType: 'CATEGORY' as const,
+          urlSlug: category.id ?? ''
+        },
+        translations: category.translations ?? []
+      }))),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Catégories indisponibles.'))
     });
     this.api.invoke(getAll, {}).subscribe({

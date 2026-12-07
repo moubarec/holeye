@@ -180,7 +180,7 @@ export class CheckoutService {
           return {
             carrier: 'SERVEUR',
             method: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Express' : 'Standard',
-            serviceCode: body.shippingServiceCode,
+            serviceCode: body.shippingServiceCode ?? 'STANDARD',
             label: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Livraison express' : 'Livraison standard',
             description: 'Offre tarifaire calculée côté serveur selon l’adresse et le colis.',
             estimated: relay ? 'Selon le point relais' : body.shippingMethod === 'express' ? '24 à 48 h' : '2 à 5 jours',

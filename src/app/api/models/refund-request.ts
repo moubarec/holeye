@@ -3,7 +3,19 @@
 
 import { OrderItemOperationRequest } from '../models/order-item-operation-request';
 export interface RefundRequest {
-  amount: number;
+
+  /**
+   * Legacy major-unit amount; use amountMinor and currency.
+   *
+   * @deprecated
+   */
+  amount?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
+  amountMinor?: number;
+  currency?: string;
   reason: string;
   reference: string;
   restockAsDamaged?: boolean;

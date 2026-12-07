@@ -31,6 +31,10 @@ export interface DemoState {
 
 const currencies = 'EUR';
 
+function demoResponse<T>(value: unknown): T {
+  return value as T;
+}
+
 function variant(
   id: string,
   sku: string,
@@ -51,7 +55,7 @@ function variant(
     packagingLabel: 'Sachet de 5',
     packagingUnit: 'sachet',
     unitsPerPackaging: 5,
-    attributeValues: [{ attributeId: 'finition', attributeValue: finish }]
+    attributeValues: [{ id: `attr-${finish}`, attributeId: 'finition', attributeValue: finish, createdAt: '2025-09-12T09:00:00Z' }]
   };
 }
 
@@ -95,7 +99,16 @@ export const DEMO_CATEGORIES: CategoryDto[] = [
   { id: 'c-outillage', name: 'Outillage inox', description: 'Spatures, pinces et ciseaux professionnels pour la cabine.' },
   { id: 'c-consommables', name: 'Consommables cabine', description: 'Coton, cire, gants et produits d’hygiène professionnels.' },
   { id: 'c-kits', name: 'Kits & coffrets', description: 'Kits pré-assemblés pour instituts et ateliers.' }
-];
+].map((category, index) => ({
+  ...category,
+  displayOrder: index,
+  seoMetadata: {
+    entityId: category.id,
+    entityType: 'CATEGORY' as const,
+    urlSlug: category.id.replace(/^c-/, '')
+  },
+  translations: []
+}));
 
 export const DEMO_BRANDS: BrandDto[] = [
   { id: 'b-holyeye', name: 'Holyeye Atelier', slug: 'holyeye-atelier', active: true, description: 'La maison Holyeye, apprêts et fournitures.' },
@@ -438,11 +451,11 @@ export const DEMO_PRODUCTS: ProductDto[] = [
 ];
 
 export const DEMO_DOCUMENTS: ProductDocumentDto[] = [
-  { id: 'doc-1', code: 'REACH-316L', title: 'Certificat REACH — acier 316L', type: 'COMPLIANCE_CERTIFICATE' },
-  { id: 'doc-2', code: 'FDS-316L', title: 'Fiche de données de sécurité 316L', type: 'SAFETY_DATA_SHEET' },
-  { id: 'doc-3', code: 'FT-FERMAG', title: 'Fiche technique — fermoir magnétique', type: 'TECHNICAL_SHEET' },
-  { id: 'doc-4', code: 'MAN-ENT', title: 'Manuel d’entretien des apprêts', type: 'MANUAL' },
-  { id: 'doc-5', code: 'CE-OUTIL', title: 'Déclaration CE — outillage inox', type: 'COMPLIANCE_CERTIFICATE' }
+  { id: 'doc-1', mediaId: 'media-1', code: 'REACH-316L', title: 'Certificat REACH — acier 316L', type: 'COMPLIANCE_CERTIFICATE' },
+  { id: 'doc-2', mediaId: 'media-2', code: 'FDS-316L', title: 'Fiche de données de sécurité 316L', type: 'SAFETY_DATA_SHEET' },
+  { id: 'doc-3', mediaId: 'media-3', code: 'FT-FERMAG', title: 'Fiche technique — fermoir magnétique', type: 'TECHNICAL_SHEET' },
+  { id: 'doc-4', mediaId: 'media-4', code: 'MAN-ENT', title: 'Manuel d’entretien des apprêts', type: 'MANUAL' },
+  { id: 'doc-5', mediaId: 'media-5', code: 'CE-OUTIL', title: 'Déclaration CE — outillage inox', type: 'COMPLIANCE_CERTIFICATE' }
 ];
 
 const DEMO_COMPANY: B2BCompanyProfileDto = {
@@ -559,7 +572,8 @@ const DEMO_USERS: UserDto[] = [
   }
 ];
 
-const DEMO_QUOTES: QuoteDto[] = [
+const DEMO_QUOTES: QuoteDto[] = ([
+
   {
     id: 'q-2026-018',
     status: 'SENT',
@@ -570,9 +584,9 @@ const DEMO_QUOTES: QuoteDto[] = [
     userId: 'u-b2b-001',
     notes: 'Merci de confirmer le délai sur les fermoirs dorés.',
     items: [
-      { id: 'qi-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', quantity: 250, unitPrice: 7.4, currency: 'EUR' },
-      { id: 'qi-2', productId: 'p-chaine-forcat', variantId: 'v-forcat-or', quantity: 50, unitPrice: 11.9, currency: 'EUR' },
-      { id: 'qi-3', productId: 'p-creole', variantId: 'v-creole-or', quantity: 100, unitPrice: 8.6, currency: 'EUR' }
+      { id: 'qi-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', quantity: 250, unitPrice: 7.4, unitPriceMinor: 740, catalogUnitPrice: 7.4, catalogUnitPriceMinor: 740, proposedPrice: 7.4, proposedPriceMinor: 740, lineTotal: 1850.0, lineTotalMinor: 185000, currency: 'EUR' },
+      { id: 'qi-2', productId: 'p-chaine-forcat', variantId: 'v-forcat-or', quantity: 50, unitPrice: 11.9, unitPriceMinor: 1190, catalogUnitPrice: 11.9, catalogUnitPriceMinor: 1190, proposedPrice: 11.9, proposedPriceMinor: 1190, lineTotal: 595.0, lineTotalMinor: 59500, currency: 'EUR' },
+      { id: 'qi-3', productId: 'p-creole', variantId: 'v-creole-or', quantity: 100, unitPrice: 8.6, unitPriceMinor: 860, catalogUnitPrice: 8.6, catalogUnitPriceMinor: 860, proposedPrice: 8.6, proposedPriceMinor: 860, lineTotal: 860.0, lineTotalMinor: 86000, currency: 'EUR' }
     ]
   },
   {
@@ -584,8 +598,8 @@ const DEMO_QUOTES: QuoteDto[] = [
     validUntil: '2026-11-02T23:59:59Z',
     userId: 'u-b2b-001',
     items: [
-      { id: 'qi-4', productId: 'p-chaine-cable', variantId: 'v-cable-or', quantity: 30, unitPrice: 21.2, currency: 'EUR' },
-      { id: 'qi-5', productId: 'p-breloque', variantId: 'v-breloque-or', quantity: 40, unitPrice: 10.4, currency: 'EUR' }
+      { id: 'qi-4', productId: 'p-chaine-cable', variantId: 'v-cable-or', quantity: 30, unitPrice: 21.2, unitPriceMinor: 2120, catalogUnitPrice: 21.2, catalogUnitPriceMinor: 2120, proposedPrice: 21.2, proposedPriceMinor: 2120, lineTotal: 636.0, lineTotalMinor: 63600, currency: 'EUR' },
+      { id: 'qi-5', productId: 'p-breloque', variantId: 'v-breloque-or', quantity: 40, unitPrice: 10.4, unitPriceMinor: 1040, catalogUnitPrice: 10.4, catalogUnitPriceMinor: 1040, proposedPrice: 10.4, proposedPriceMinor: 1040, lineTotal: 416.0, lineTotalMinor: 41600, currency: 'EUR' }
     ]
   },
   {
@@ -598,13 +612,20 @@ const DEMO_QUOTES: QuoteDto[] = [
     userId: 'u-b2b-001',
     notes: 'Ouverture d’un second atelier : besoin de volumes sur l’outillage.',
     items: [
-      { id: 'qi-6', productId: 'p-kit-manucure', variantId: 'v-kit-manucure', quantity: 25, unitPrice: 31.4, currency: 'EUR' },
-      { id: 'qi-7', productId: 'p-ciseaux', variantId: 'v-ciseaux', quantity: 25, unitPrice: 22.4, currency: 'EUR' }
+      { id: 'qi-6', productId: 'p-kit-manucure', variantId: 'v-kit-manucure', quantity: 25, unitPrice: 31.4, unitPriceMinor: 3140, catalogUnitPrice: 31.4, catalogUnitPriceMinor: 3140, proposedPrice: 31.4, proposedPriceMinor: 3140, lineTotal: 785.0, lineTotalMinor: 78500, currency: 'EUR' },
+      { id: 'qi-7', productId: 'p-ciseaux', variantId: 'v-ciseaux', quantity: 25, unitPrice: 22.4, unitPriceMinor: 2240, catalogUnitPrice: 22.4, catalogUnitPriceMinor: 2240, proposedPrice: 22.4, proposedPriceMinor: 2240, lineTotal: 560.0, lineTotalMinor: 56000, currency: 'EUR' }
     ]
   }
-];
+] as const).map((quote) => demoResponse<QuoteDto>({
+  ...quote,
+  customerEmail: 'contact@atelier-lumiere.fr',
+  customerCompanyName: 'Atelier Lumière',
+  sentAt: '',
+  sentBy: ''
+}));
 
-const DEMO_ORDERS: OrderDto[] = [
+const DEMO_ORDERS: OrderDto[] = ([
+
   {
     id: 'o-2026-1042',
     status: 'DELIVERED',
@@ -630,9 +651,9 @@ const DEMO_ORDERS: OrderDto[] = [
     estimatedDeliveryStart: '2026-10-16T00:00:00Z',
     estimatedDeliveryEnd: '2026-10-18T00:00:00Z',
     items: [
-      { id: 'oi-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', productName: 'Fermoir magnétique 316L — finition or', quantity: 200, price: 0.74, total: 148 },
-      { id: 'oi-2', productId: 'p-chaine-forcat', variantId: 'v-forcat-or', productName: 'Chaîne forçat 316L — 2 mm', quantity: 50, price: 11.9, total: 59.5 },
-      { id: 'oi-3', productId: 'p-kit-manucure', variantId: 'v-kit-manucure', productName: 'Kit manucure inox — 8 pièces', quantity: 6, price: 34.15, total: 204.9 }
+      { id: 'oi-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', productName: 'Fermoir magnétique 316L — finition or', quantity: 200, price: 0.74, priceMinor: 74, total: 148, totalMinor: 14800, currency: 'EUR' },
+      { id: 'oi-2', productId: 'p-chaine-forcat', variantId: 'v-forcat-or', productName: 'Chaîne forçat 316L — 2 mm', quantity: 50, price: 11.9, priceMinor: 1190, total: 59.5, totalMinor: 5950, currency: 'EUR' },
+      { id: 'oi-3', productId: 'p-kit-manucure', variantId: 'v-kit-manucure', productName: 'Kit manucure inox — 8 pièces', quantity: 6, price: 34.15, priceMinor: 3415, total: 204.9, totalMinor: 20490, currency: 'EUR' }
     ]
   },
   {
@@ -659,9 +680,9 @@ const DEMO_ORDERS: OrderDto[] = [
     estimatedDeliveryStart: '2026-11-05T00:00:00Z',
     estimatedDeliveryEnd: '2026-11-06T00:00:00Z',
     items: [
-      { id: 'oi-4', productId: 'p-coton', variantId: 'v-coton', productName: 'Coton démaquillant bio — rouleau 500 g', quantity: 36, price: 5.9, total: 212.4 },
-      { id: 'oi-5', productId: 'p-gants', variantId: 'v-gants', productName: 'Gants nitrile noirs taille M — boîte 100', quantity: 40, price: 8.9, total: 356 },
-      { id: 'oi-6', productId: 'p-masque', variantId: 'v-masque', productName: 'Masque hydratant alginate — sachet 25 g', quantity: 60, price: 2.68, total: 160.8 }
+      { id: 'oi-4', productId: 'p-coton', variantId: 'v-coton', productName: 'Coton démaquillant bio — rouleau 500 g', quantity: 36, price: 5.9, priceMinor: 590, total: 212.4, totalMinor: 21240, currency: 'EUR' },
+      { id: 'oi-5', productId: 'p-gants', variantId: 'v-gants', productName: 'Gants nitrile noirs taille M — boîte 100', quantity: 40, price: 8.9, priceMinor: 890, total: 356, totalMinor: 35600, currency: 'EUR' },
+      { id: 'oi-6', productId: 'p-masque', variantId: 'v-masque', productName: 'Masque hydratant alginate — sachet 25 g', quantity: 60, price: 2.68, priceMinor: 268, total: 160.8, totalMinor: 16080, currency: 'EUR' }
     ]
   },
   {
@@ -686,23 +707,23 @@ const DEMO_ORDERS: OrderDto[] = [
     deliveryMode: 'HOME_DELIVERY',
     reverseChargeApplied: false,
     items: [
-      { id: 'oi-7', productId: 'p-kit-soin', variantId: 'v-kit-soin', productName: 'Coffret rituel cabine — 6 essentiels', quantity: 3, price: 45.4, total: 136.2 },
-      { id: 'oi-8', productId: 'p-pince', variantId: 'v-pince', productName: 'Pince précision inox satiné', quantity: 4, price: 12.7, total: 50.8 },
-      { id: 'oi-9', productId: 'p-serviette', variantId: 'v-serviette', productName: 'Serviettes microfibre noires — lot de 10', quantity: 4, price: 21.5, total: 86 }
+      { id: 'oi-7', productId: 'p-kit-soin', variantId: 'v-kit-soin', productName: 'Coffret rituel cabine — 6 essentiels', quantity: 3, price: 45.4, priceMinor: 4540, total: 136.2, totalMinor: 13620, currency: 'EUR' },
+      { id: 'oi-8', productId: 'p-pince', variantId: 'v-pince', productName: 'Pince précision inox satiné', quantity: 4, price: 12.7, priceMinor: 1270, total: 50.8, totalMinor: 5080, currency: 'EUR' },
+      { id: 'oi-9', productId: 'p-serviette', variantId: 'v-serviette', productName: 'Serviettes microfibre noires — lot de 10', quantity: 4, price: 21.5, priceMinor: 2150, total: 86, totalMinor: 8600, currency: 'EUR' }
     ]
   }
-];
+]).map((order) => demoResponse<OrderDto>(order));
 
 export const DEMO_NEGOTIATED_PRICES: NegotiatedPriceDto[] = [
-  { id: 'np-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', userId: 'u-b2b-001', price: 7.4, minQuantity: 50, currency: 'EUR', active: true, validUntil: '2026-12-31T23:59:59Z' },
-  { id: 'np-2', productId: 'p-chaine-forcat', userId: 'u-b2b-001', price: 11.9, minQuantity: 20, currency: 'EUR', active: true, validUntil: '2026-12-31T23:59:59Z' },
-  { id: 'np-3', productId: 'p-creole', variantId: 'v-creole-or', userId: 'u-b2b-001', price: 8.6, minQuantity: 50, currency: 'EUR', active: true }
+  { id: 'np-1', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-or', userId: 'u-b2b-001', price: 7.4, minQuantity: 50, currency: 'EUR', active: true, validUntil: '2026-12-31T23:59:59Z', priceMinor: 740, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+  { id: 'np-2', productId: 'p-chaine-forcat', variantId: '', userId: 'u-b2b-001', price: 11.9, minQuantity: 20, currency: 'EUR', active: true, validUntil: '2026-12-31T23:59:59Z', priceMinor: 1190, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+  { id: 'np-3', productId: 'p-creole', variantId: 'v-creole-or', userId: 'u-b2b-001', price: 8.6, minQuantity: 50, currency: 'EUR', active: true, priceMinor: 860, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', validUntil: '2026-12-31T23:59:59Z' }
 ];
 
 export const DEMO_GROUP_PRICES: CustomerGroupPriceDto[] = [
-  { id: 'gp-1', productId: 'p-coton', customerGroup: 'B2B', price: 5.9, minQuantity: 12, currency: 'EUR' },
-  { id: 'gp-2', productId: 'p-gants', customerGroup: 'WHOLESALE', price: 8.9, minQuantity: 20, currency: 'EUR' },
-  { id: 'gp-3', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-argent', customerGroup: 'B2B', price: 7.3, minQuantity: 20, currency: 'EUR' }
+  { id: 'gp-1', productId: 'p-coton', customerGroup: 'B2B', price: 5.9, minQuantity: 12, currency: 'EUR', priceMinor: 590, active: true, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', validUntil: '2026-12-31T23:59:59Z', variantId: '' },
+  { id: 'gp-2', productId: 'p-gants', customerGroup: 'WHOLESALE', price: 8.9, minQuantity: 20, currency: 'EUR', priceMinor: 890, active: true, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', validUntil: '2026-12-31T23:59:59Z', variantId: '' },
+  { id: 'gp-3', productId: 'p-fermoir-magnetique', variantId: 'v-fermoir-argent', customerGroup: 'B2B', price: 7.3, minQuantity: 20, currency: 'EUR', priceMinor: 730, active: true, createdBy: 'admin@holyeye.fr', updatedBy: 'admin@holyeye.fr', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', validUntil: '2026-12-31T23:59:59Z' }
 ];
 
 export function createEmptyDemoState(): DemoState {
@@ -723,9 +744,13 @@ export function createEmptyDemoState(): DemoState {
       currency: 'EUR',
       items: [],
       total: 0,
+      totalMinor: 0,
       totalIncludingTax: 0,
+      totalIncludingTaxMinor: 0,
       totalTax: 0,
-      reverseChargeApplied: false
+      totalTaxMinor: 0,
+      reverseChargeApplied: false,
+      reverseChargeNotice: ''
     }
   };
 }

@@ -22,7 +22,7 @@ export interface ProductDto {
   costPrice?: number;
 
   /**
-   * Product cost in the ISO currency's minor unit.
+   * Product cost in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   costPriceMinor?: number;
   createdAt?: string;
@@ -55,12 +55,12 @@ export interface ProductDto {
   priceIncludingTax?: number;
 
   /**
-   * Tax-inclusive product price in the ISO currency's minor unit.
+   * Tax-inclusive product price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   priceIncludingTaxMinor?: number;
 
   /**
-   * Product price in the ISO currency's minor unit.
+   * Product price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   priceMinor?: number;
   pricingMode?: 'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE';

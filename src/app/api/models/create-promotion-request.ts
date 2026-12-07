@@ -20,6 +20,10 @@ export interface CreatePromotionRequest {
    * @deprecated
    */
   minOrderAmount?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
   minOrderAmountMinor?: number;
   name: string;
   priority?: number;
@@ -30,5 +34,9 @@ export interface CreatePromotionRequest {
    * Percentage for PERCENTAGE promotions; legacy major-unit amount for FIXED_AMOUNT. Use valueMinor for fixed amounts.
    */
   value?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
   valueMinor?: number;
 }

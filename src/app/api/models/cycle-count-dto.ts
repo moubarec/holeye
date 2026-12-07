@@ -3,12 +3,12 @@
 
 import { CycleCountLineDto } from '../models/cycle-count-line-dto';
 export interface CycleCountDto {
-  completedAt?: string;
-  createdAt?: string;
-  id?: string;
-  lines?: Array<CycleCountLineDto>;
-  notes?: string;
-  reference?: string;
-  status?: 'OPEN' | 'COMPLETED' | 'CANCELLED';
-  warehouseId?: string;
+  completedAt?: (string | null);
+  createdAt?: (string | null);
+  id?: (string | null);
+  lines: Array<CycleCountLineDto>;
+  notes?: (string | null);
+  reference?: (string | null);
+  status?: ('OPEN' | 'COMPLETED' | 'CANCELLED' | null);
+  warehouseId?: (string | null);
 }

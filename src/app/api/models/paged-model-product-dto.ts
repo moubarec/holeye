@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { ProductDto } from '../models/product-dto';
 export interface PagedModelProductDto {
-  content?: Array<ProductDto>;
-  page?: PageMetadata;
+  content?: (Array<ProductDto> | null);
+  page?: (PageMetadata | null);
 }
