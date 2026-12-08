@@ -11,8 +11,8 @@ export interface OrderDto {
   buyerVatNumber?: (string | null);
   carrierExternalLabelId?: (string | null);
   carrierExternalShipmentId?: (string | null);
-  createdAt?: (string | null);
-  currency?: (string | null);
+  createdAt: string;
+  currency: string;
   customerPoNumber?: (string | null);
   deliveryMode?: ('HOME_DELIVERY' | 'RELAY_PICKUP' | null);
   estimatedDeliveryEnd?: (string | null);
@@ -23,7 +23,7 @@ export interface OrderDto {
   exchangeAdjustmentType?: ('NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE' | null);
   exchangeSourceOrderId?: (string | null);
   fraudScore?: (number | null);
-  id?: (string | null);
+  id: string;
   items: Array<OrderItemDto>;
   manualPaymentMethod?: ('WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER' | null);
   paymentMethod?: ('CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT' | null);
@@ -51,7 +51,7 @@ export interface OrderDto {
   shippingMethod?: (string | null);
   shippingMethodLabel?: (string | null);
   shippingServiceCode?: (string | null);
-  status?: ('CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED' | null);
+  status: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
 
   /**
    * Legacy major-unit amount; use subtotalMinor and currency.
@@ -75,6 +75,10 @@ export interface OrderDto {
    * @deprecated
    */
   total: number;
-  totalMinor?: (number | null);
+
+  /**
+   * Order total in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  totalMinor: number;
   trackingNumber?: (string | null);
 }

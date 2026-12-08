@@ -4,7 +4,7 @@
 export interface ShipmentPackageDto {
   externalPackageId?: (string | null);
   heightCm: number;
-  id?: (string | null);
+  id: string;
   labelUrl?: (string | null);
   lengthCm: number;
   packageIndex: number;

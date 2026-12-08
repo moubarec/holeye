@@ -6,8 +6,8 @@ export interface ExchangeRequestDto {
   adjustmentAmount?: (number | null);
   adjustmentSettledAt?: (string | null);
   adjustmentType?: ('NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE' | null);
-  createdAt?: (string | null);
-  id?: (string | null);
+  createdAt: string;
+  id: string;
   items: Array<ExchangeLineDto>;
   notes?: (string | null);
   orderId?: (string | null);
@@ -15,6 +15,6 @@ export interface ExchangeRequestDto {
   reason?: (string | null);
   replacementItemsAmount?: (number | null);
   replacementOrderId?: (string | null);
-  status?: ('REQUESTED' | 'APPROVED' | 'PROCESSING' | 'SHIPPED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | null);
+  status: 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'SHIPPED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
   updatedAt?: (string | null);
 }

@@ -172,17 +172,19 @@ Le reste à faire et les critères d'acceptation détaillés sont documentés da
 
 - `npm run api:generate` : OK (221 modèles, 60 services) depuis `openapi/api-docs.json`
   (contrat `1.0.0`, 334 chemins, 221 schémas).
-- Contrat V3 : `maxLength` limité aux chaînes sans `format`, bornes réelles par champ
-  (128 propriétés, 22 limites distinctes, 3 `4000` restants), `required` dérivé des DTO Java
-  (`OrderDto` : 8 champs requis au lieu de 50) et nullabilité explicite
-  (`anyOf` + `type: "null"`, 747 propriétés).
+- Contrat V3/V4 : `maxLength` limité aux chaînes sans `format`, bornes réelles par champ
+  (128 propriétés, 22 limites distinctes, 3 `4000` restants), `required` aligné sur les réponses
+  réelles (`AuthResponse`, `ErrorResponse`, `UserDto`, `OrderDto`, `CartDto`, `ProductDto`),
+  663 propriétés nullables et 70 schémas sans liste `required` (wrappers paginés et métriques).
+  `PartialRefundRequest` exige désormais `reason`/`reference` et documente l'alternative
+  `items`/`amountMinor`.
 - `ng build` et `ng build --configuration production` : OK, TypeScript strict, sans erreur ni warning.
 - `npm test` : OK (3 fichiers, 10 tests).
 - `npm start` : serveur de développement accessible sur `http://localhost:4200`.
 - Parcours démo disponible sans backend externe.
 - Backend local : `mvn test` OK (262 tests, 0 échec, 1 ignoré), webhooks non signés rejetés en `401`,
-  `/actuator/health` public, `/api/v1/health` réservé aux administrateurs, panier invité via
-  `X-Guest-Session-Id`.
+  `/actuator/health` public et minimal (`status` uniquement), `/api/v1/health` réservé aux
+  administrateurs, panier invité via `X-Guest-Session-Id`.
 
 Le backend de production `https://tooraan.ddns.net:8888` n'était pas joignable depuis la machine de
 développement ; les flux ont donc été validés contre le contrat OpenAPI régénéré depuis le backend

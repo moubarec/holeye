@@ -6,7 +6,7 @@ import { SeoMetadataDto } from '../models/seo-metadata-dto';
 export interface CategoryDto {
   description?: (string | null);
   displayOrder?: (number | null);
-  id?: (string | null);
+  id: string;
   name: string;
   seoMetadata?: (SeoMetadataDto | null);
   translations: Array<CategoryTranslationDto>;

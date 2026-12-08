@@ -3,12 +3,12 @@
 
 import { PurchaseOrderLineDto } from '../models/purchase-order-line-dto';
 export interface PurchaseOrderDto {
-  createdAt?: (string | null);
+  createdAt: string;
   expectedAt?: (string | null);
-  id?: (string | null);
+  id: string;
   lines: Array<PurchaseOrderLineDto>;
   receivedAt?: (string | null);
-  status?: ('DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED' | null);
+  status: 'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED';
   supplierName?: (string | null);
   supplierReference?: (string | null);
   updatedAt?: (string | null);

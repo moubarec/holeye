@@ -3,7 +3,7 @@
 
 export interface MultiPriceDto {
   currency: string;
-  id?: (string | null);
+  id: string;
 
   /**
    * Legacy major-unit amount; use priceMinor and currency.

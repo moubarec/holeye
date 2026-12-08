@@ -4,12 +4,12 @@
 export interface SupportTicketDto {
   assignedToId?: (string | null);
   assignedToName?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   description?: (string | null);
-  id?: (string | null);
+  id: string;
   orderId?: (string | null);
   priority?: ('LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' | null);
-  status?: ('OPEN' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED' | null);
+  status: 'OPEN' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED';
   subject?: (string | null);
   updatedAt?: (string | null);
   userId?: (string | null);

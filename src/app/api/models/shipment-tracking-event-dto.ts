@@ -3,7 +3,7 @@
 
 export interface ShipmentTrackingEventDto {
   description?: (string | null);
-  id?: (string | null);
+  id: string;
   location?: (string | null);
   occurredAt?: (string | null);
   status: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';

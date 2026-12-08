@@ -3,8 +3,8 @@
 
 export interface TicketMessageDto {
   content?: (string | null);
-  createdAt?: (string | null);
-  id?: (string | null);
+  createdAt: string;
+  id: string;
   internal: boolean;
   senderId?: (string | null);
   senderName?: (string | null);

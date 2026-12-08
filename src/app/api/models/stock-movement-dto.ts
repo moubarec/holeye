@@ -4,9 +4,9 @@
 import { StockDto } from '../models/stock-dto';
 import { UserDto } from '../models/user-dto';
 export interface StockMovementDto {
-  createdAt?: (string | null);
+  createdAt: string;
   createdBy?: (UserDto | null);
-  id?: (string | null);
+  id: string;
   movementType: 'PURCHASE' | 'SALE' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'DAMAGED';
   quantity: number;
   reason?: (string | null);

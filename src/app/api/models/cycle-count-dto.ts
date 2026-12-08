@@ -4,11 +4,11 @@
 import { CycleCountLineDto } from '../models/cycle-count-line-dto';
 export interface CycleCountDto {
   completedAt?: (string | null);
-  createdAt?: (string | null);
-  id?: (string | null);
+  createdAt: string;
+  id: string;
   lines: Array<CycleCountLineDto>;
   notes?: (string | null);
   reference?: (string | null);
-  status?: ('OPEN' | 'COMPLETED' | 'CANCELLED' | null);
+  status: 'OPEN' | 'COMPLETED' | 'CANCELLED';
   warehouseId?: (string | null);
 }

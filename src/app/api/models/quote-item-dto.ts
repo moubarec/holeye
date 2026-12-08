@@ -5,7 +5,7 @@ export interface QuoteItemDto {
   catalogUnitPrice?: (number | null);
   catalogUnitPriceMinor?: (number | null);
   currency?: (string | null);
-  id?: (string | null);
+  id: string;
   lineTotal?: (number | null);
   lineTotalMinor?: (number | null);
   productId?: (string | null);

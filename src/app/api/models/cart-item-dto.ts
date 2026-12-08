@@ -4,7 +4,7 @@
 import { ProductDto } from '../models/product-dto';
 export interface CartItemDto {
   currency?: (string | null);
-  id?: (string | null);
+  id: string;
   minOrderQuantity?: (number | null);
   name: string;
   price?: (number | null);

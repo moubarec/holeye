@@ -8,5 +8,5 @@ export interface QuickOrderItemResult {
   productVariantId?: (string | null);
   requestedQuantity?: (number | null);
   sku?: (string | null);
-  status?: ('OK' | 'ADJUSTED' | 'REJECTED' | null);
+  status: 'OK' | 'ADJUSTED' | 'REJECTED';
 }

@@ -182,7 +182,7 @@ interface QuoteDraftItem {
                   <span class="min-w-0 flex-1">
                     <span class="flex flex-wrap items-center gap-2">
                       <span class="font-mono text-xs font-bold text-ink-900">{{ quote.id }}</span>
-                      <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
+                      <app-status-badge kind="quote" [status]="quote.status" />
                     </span>
                     <span class="mt-0.5 block truncate text-[11px] text-ink-500">
                       {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items.length }} ligne(s) · {{ formatDate(quote.createdAt) }}
@@ -208,7 +208,7 @@ interface QuoteDraftItem {
                     <p class="section-title truncate text-sm">Devis {{ quote.id }}</p>
                     <p class="mt-0.5 text-[11px] text-ink-500">{{ customerLabel(quote.userId ?? undefined) }} · {{ formatDate(quote.createdAt) }}</p>
                   </div>
-                  <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
+                  <app-status-badge kind="quote" [status]="quote.status" />
                 </div>
 
                 <div class="space-y-3 p-4">
@@ -305,7 +305,7 @@ interface QuoteDraftItem {
                       <app-icon name="x" [size]="13" /> Décliné
                     </button>
                   </div>
-                  <p class="text-center text-[10px] text-ink-400">Statut courant : {{ statusLabel(quote.status ?? undefined) }}</p>
+                  <p class="text-center text-[10px] text-ink-400">Statut courant : {{ statusLabel(quote.status) }}</p>
                 </div>
               </div>
             } @else {

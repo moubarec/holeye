@@ -10,9 +10,9 @@ export interface UserDto {
   currency?: string;
   customerGroup?: 'WHOLESALE' | 'B2B';
   email: string;
-  enabled?: boolean;
+  enabled: boolean;
   firstName: string;
-  id?: string;
+  id: string;
   isMfaEnabled?: boolean;
   kybStatus?: string;
   language?: string;
@@ -20,7 +20,7 @@ export interface UserDto {
   lastName: string;
   name: string;
   phone?: string;
-  role?: 'ROLE_SUPER_ADMIN' | 'ROLE_ADMIN' | 'ROLE_MODERATOR' | 'ROLE_SUPPORT' | 'ROLE_BUSINESS';
+  role: 'ROLE_SUPER_ADMIN' | 'ROLE_ADMIN' | 'ROLE_MODERATOR' | 'ROLE_SUPPORT' | 'ROLE_BUSINESS';
   shippingAddress?: UserAddressDto;
   siret?: string;
   vatNumber?: string;

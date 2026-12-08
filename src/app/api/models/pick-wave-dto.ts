@@ -4,14 +4,14 @@
 import { PickWaveItemDto } from '../models/pick-wave-item-dto';
 export interface PickWaveDto {
   completedAt?: (string | null);
-  createdAt?: (string | null);
-  id?: (string | null);
+  createdAt: string;
+  id: string;
   items: Array<PickWaveItemDto>;
   notes?: (string | null);
   pickedItems: number;
   pickerId?: (string | null);
   pickerName?: (string | null);
-  status?: ('PENDING' | 'PICKING' | 'COMPLETED' | 'CANCELLED' | null);
+  status: 'PENDING' | 'PICKING' | 'COMPLETED' | 'CANCELLED';
   totalItems: number;
   updatedAt?: (string | null);
   warehouseId?: (string | null);

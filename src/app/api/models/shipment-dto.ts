@@ -14,7 +14,7 @@ export interface ShipmentDto {
   externalRateId?: (string | null);
   externalShipmentId?: (string | null);
   externalTrackingStatus?: (string | null);
-  id?: (string | null);
+  id: string;
   itemAllocations: Array<ShipmentItemAllocationDto>;
   lastTrackingSyncAt?: (string | null);
   packages: Array<ShipmentPackageDto>;
@@ -34,7 +34,7 @@ export interface ShipmentDto {
   shippingLabelUrl?: (string | null);
   shippingMethod?: (string | null);
   shippingMethodLabel?: (string | null);
-  status?: ('ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED' | null);
+  status: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
   trackingEvents: Array<ShipmentTrackingEventDto>;
   trackingNumber?: (string | null);
   trackingUrl?: (string | null);

@@ -8,7 +8,7 @@ export interface ShipmentTrackingDto {
   estimatedDeliveryEnd?: (string | null);
   estimatedDeliveryStart?: (string | null);
   externalTrackingStatus?: (string | null);
-  id?: (string | null);
+  id: string;
   lastTrackingSyncAt?: (string | null);
   serviceCode?: (string | null);
   shippedAt?: (string | null);

@@ -12,7 +12,7 @@ export interface PromotionDto {
   eligibleCustomerGroups: Array<'WHOLESALE' | 'B2B'>;
   endsAt?: (string | null);
   excludeDiscountedItems: boolean;
-  id?: (string | null);
+  id: string;
   maxUses?: (number | null);
   minOrderAmount?: (number | null);
   minOrderAmountMinor?: (number | null);

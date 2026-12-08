@@ -85,7 +85,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="font-mono text-xs font-bold text-ink-900">{{ order.id }}</p>
-                        <app-status-badge kind="order" [status]="order.status ?? undefined" />
+                        <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
                         {{ formatDate(order.createdAt) }} · {{ order.items.length }} article(s)
@@ -123,7 +123,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <p class="section-title text-sm">Commande {{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
-                    <app-status-badge kind="order" [status]="order.status ?? undefined" />
+                    <app-status-badge kind="order" [status]="order.status" />
                   </div>
                 </div>
 
@@ -163,7 +163,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   }
 
                   <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id ?? undefined)">
+                    <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
                       @if (orders.downloadingInvoiceId() === order.id) {
                         <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
                       } @else {

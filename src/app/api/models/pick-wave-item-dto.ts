@@ -3,11 +3,11 @@
 
 export interface PickWaveItemDto {
   allocatedQuantity?: (number | null);
-  id?: (string | null);
+  id: string;
   orderId?: (string | null);
   orderItemId?: (string | null);
   pickedQuantity?: (number | null);
   productName?: (string | null);
   productSku?: (string | null);
-  status?: ('PENDING' | 'PICKED' | 'SKIPPED' | null);
+  status: 'PENDING' | 'PICKED' | 'SKIPPED';
 }

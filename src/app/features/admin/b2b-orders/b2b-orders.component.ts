@@ -89,7 +89,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                         <p class="text-xs font-semibold text-ink-800">{{ order.buyerCompanyName || 'Client B2B' }}</p>
                         <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items.length }} ligne(s)</p>
                       </td>
-                      <td><app-status-badge kind="order" [status]="order.status ?? undefined" /></td>
+                      <td><app-status-badge kind="order" [status]="order.status" /></td>
                       <td>
                         <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                         <p class="mt-0.5 text-[10px] text-ink-400">{{ manualLabel(order) }}</p>
@@ -120,7 +120,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       <p class="section-title truncate text-sm">Commande {{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt, true) }}</p>
                     </div>
-                    <app-status-badge kind="order" [status]="order.status ?? undefined" />
+                    <app-status-badge kind="order" [status]="order.status" />
                   </div>
                 </div>
 

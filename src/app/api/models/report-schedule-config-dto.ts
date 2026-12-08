@@ -3,10 +3,10 @@
 
 export interface ReportScheduleConfigDto {
   active: boolean;
-  createdAt?: (string | null);
+  createdAt: string;
   format?: (string | null);
   frequency?: (string | null);
-  id?: (string | null);
+  id: string;
   lastSentAt?: (string | null);
   recipientEmail?: (string | null);
   reportType?: (string | null);

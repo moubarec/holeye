@@ -3,9 +3,9 @@
 
 export interface SlaConfigDto {
   active?: (boolean | null);
-  createdAt?: (string | null);
+  createdAt: string;
   escalationThresholdMinutes?: (number | null);
-  id?: (string | null);
+  id: string;
   name?: (string | null);
   orderStatus?: ('CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED' | null);
   priority?: ('CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | null);

@@ -110,7 +110,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               </p>
               <div class="mt-4 flex flex-wrap gap-2">
                 <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
-                <app-status-badge kind="order" [status]="order.status ?? undefined" />
+                <app-status-badge kind="order" [status]="order.status" />
               </div>
               @if (order.customerPoNumber) {
                 <p class="mt-3 text-xs text-ink-300">Référence commande (PO) : <span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>
@@ -136,7 +136,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               </div>
               <div class="flex flex-wrap gap-2">
                 <a routerLink="/account/orders" class="btn-primary">Voir mes commandes</a>
-                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id ?? undefined)">
+                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
                   <app-icon name="download" [size]="15" /> Facture PDF
                 </button>
                 <a routerLink="/catalog" class="btn-ghost">Continuer mes achats</a>

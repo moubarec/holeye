@@ -82,7 +82,7 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="font-mono text-xs font-bold text-ink-900">{{ quote.id }}</p>
-                        <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
+                        <app-status-badge kind="quote" [status]="quote.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
                         Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items.length }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
@@ -115,7 +115,7 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                     <p class="section-title text-sm">Devis {{ quote.id }}</p>
                     <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(quote.createdAt) }}</p>
                   </div>
-                  <app-status-badge kind="quote" [status]="quote.status ?? undefined" />
+                  <app-status-badge kind="quote" [status]="quote.status" />
                 </div>
 
                 <div class="p-4">

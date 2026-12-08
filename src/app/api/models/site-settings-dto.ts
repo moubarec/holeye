@@ -3,7 +3,7 @@
 
 export interface SiteSettingsDto {
   faviconUrl?: (string | null);
-  id?: (string | null);
+  id: string;
   legalName?: (string | null);
   logoUrl?: (string | null);
   siteName?: (string | null);

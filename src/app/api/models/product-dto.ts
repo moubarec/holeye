@@ -33,7 +33,7 @@ export interface ProductDto {
   documents?: Array<ProductDocumentDto>;
   featured?: boolean;
   heightCm?: number;
-  id?: string;
+  id: string;
   minOrderQuantity?: number;
   name: string;
   newArrival?: boolean;
@@ -70,7 +70,7 @@ export interface ProductDto {
   scheduledPublishAt?: string;
   scheduledUnpublishAt?: string;
   sku?: string;
-  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   stock?: number;
   tagIds?: Array<string>;
   tags?: Array<string>;

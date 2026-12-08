@@ -4,7 +4,7 @@
 import { OrderDto } from '../models/order-dto';
 export interface StockReservationDto {
   expiresAt: string;
-  id?: (string | null);
+  id: string;
   movementType?: ('ACTIVE' | 'RESERVED' | 'RELEASED' | 'CONSUMED' | 'EXPIRED' | null);
   order?: (OrderDto | null);
   quantity: number;

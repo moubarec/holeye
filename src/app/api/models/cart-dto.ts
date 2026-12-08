@@ -4,7 +4,7 @@
 import { CartItemDto } from '../models/cart-item-dto';
 export interface CartDto {
   currency?: (string | null);
-  id?: (string | null);
+  id: string;
   items: Array<CartItemDto>;
   reverseChargeApplied?: (boolean | null);
   reverseChargeNotice?: (string | null);

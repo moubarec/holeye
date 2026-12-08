@@ -3,16 +3,16 @@
 
 import { QuoteItemDto } from '../models/quote-item-dto';
 export interface QuoteDto {
-  createdAt?: (string | null);
+  createdAt: string;
   currency?: (string | null);
   customerCompanyName?: (string | null);
   customerEmail?: (string | null);
-  id?: (string | null);
+  id: string;
   items: Array<QuoteItemDto>;
   notes?: (string | null);
   sentAt?: (string | null);
   sentBy?: (string | null);
-  status?: ('DRAFT' | 'REQUESTED' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'CONVERTED' | null);
+  status: 'DRAFT' | 'REQUESTED' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'CONVERTED';
   subtotal?: (number | null);
   subtotalMinor?: (number | null);
   taxAmount?: (number | null);

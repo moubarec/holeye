@@ -5,5 +5,5 @@ export interface DependencyHealth {
   latencyMs?: (number | null);
   message?: (string | null);
   name?: (string | null);
-  status?: (string | null);
+  status: string;
 }

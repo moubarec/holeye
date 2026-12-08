@@ -5,9 +5,9 @@ import { MediaAssetDto } from '../models/media-asset-dto';
 export interface CategoryMediaDto {
   caption?: (string | null);
   categoryId?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   displayOrder?: (number | null);
-  id?: (string | null);
+  id: string;
   isPrimary?: (boolean | null);
   mediaAsset?: (MediaAssetDto | null);
 }

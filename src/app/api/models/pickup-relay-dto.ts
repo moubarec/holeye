@@ -7,9 +7,9 @@ export interface PickupRelayDto {
   city?: (string | null);
   code?: (string | null);
   countryCode?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   currency?: (string | null);
-  id?: (string | null);
+  id: string;
   isActive?: (boolean | null);
   latitude?: (number | null);
   longitude?: (number | null);

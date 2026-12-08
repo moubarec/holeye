@@ -7,7 +7,7 @@ import { StockReservationDto } from '../models/stock-reservation-dto';
 import { WarehouseDto } from '../models/warehouse-dto';
 export interface StockDto {
   availableQuantity: number;
-  id?: (string | null);
+  id: string;
   lastCountedAt?: (string | null);
   lastReconciledAt?: (string | null);
   movements: Array<StockMovementDto>;

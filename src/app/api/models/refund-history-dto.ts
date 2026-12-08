@@ -5,7 +5,7 @@ export interface RefundHistoryDto {
   amount?: (number | null);
   amountMinor?: (number | null);
   currency?: (string | null);
-  id?: (string | null);
+  id: string;
   orderId?: (string | null);
   providerRefundId?: (string | null);
   reason?: (string | null);
@@ -13,5 +13,5 @@ export interface RefundHistoryDto {
   refundedAmount?: (number | null);
   refundedAmountMinor?: (number | null);
   refundedAt?: (string | null);
-  status?: ('PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON' | null);
+  status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON';
 }

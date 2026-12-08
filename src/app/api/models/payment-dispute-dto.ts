@@ -12,17 +12,17 @@ export interface PaymentDisputeDto {
   amountMinor?: (number | null);
   chargeId?: (string | null);
   closedAt?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   currency: string;
   dueBy?: (string | null);
   evidenceStatus?: (string | null);
-  id?: (string | null);
+  id: string;
   orderId?: (string | null);
   paymentId?: (string | null);
   provider: string;
   providerDisputeId: string;
   providerPaymentId?: (string | null);
   reason?: (string | null);
-  status?: ('OPEN' | 'NEEDS_RESPONSE' | 'UNDER_REVIEW' | 'WON' | 'LOST' | 'CLOSED' | 'UNKNOWN' | null);
+  status: 'OPEN' | 'NEEDS_RESPONSE' | 'UNDER_REVIEW' | 'WON' | 'LOST' | 'CLOSED' | 'UNKNOWN';
   updatedAt?: (string | null);
 }

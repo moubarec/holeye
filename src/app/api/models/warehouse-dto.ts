@@ -4,13 +4,13 @@
 import { StockDto } from '../models/stock-dto';
 export interface WarehouseDto {
   countryCode: string;
-  createdAt?: (string | null);
-  id?: (string | null);
+  createdAt: string;
+  id: string;
   location: string;
   name: string;
   slaPriority: number;
   stateCode?: (string | null);
-  status?: ('ACTIVE' | 'INACTIVE' | 'CLOSED' | null);
+  status: 'ACTIVE' | 'INACTIVE' | 'CLOSED';
   stocks: Array<StockDto>;
   supportsExpress?: (boolean | null);
   warehouseType: 'PRIMARY' | 'DISTRIBUTION' | 'FULFILLMENT';

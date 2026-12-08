@@ -205,7 +205,7 @@ export class AuthService {
     }
     if (payload.email || payload.userId) {
       const user: UserDto = {
-        id: payload.userId,
+        id: payload.userId ?? this.user()?.id ?? '',
         email: payload.email ?? this.user()?.email ?? '',
         firstName: payload.firstName ?? this.user()?.firstName ?? '',
         lastName: payload.lastName ?? this.user()?.lastName ?? '',
@@ -214,7 +214,8 @@ export class AuthService {
           [payload.firstName, payload.lastName].filter(Boolean).join(' ') ??
           payload.email ??
           '',
-        role: (payload.role as UserDto['role']) ?? this.user()?.role,
+        role: (payload.role as UserDto['role'] | undefined) ?? this.user()?.role ?? 'ROLE_BUSINESS',
+        enabled: this.user()?.enabled ?? true,
         language: payload.language ?? this.user()?.language,
         currency: payload.currency ?? this.user()?.currency,
         authProvider: payload.authProvider ?? this.user()?.authProvider

@@ -5,13 +5,13 @@ import { UserAddressDto } from '../models/user-address-dto';
 export interface CheckoutSessionView {
   billingAddress?: (UserAddressDto | null);
   couponCode?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   currency?: (string | null);
   customerPoNumber?: (string | null);
   deliveryMode?: ('HOME_DELIVERY' | 'RELAY_PICKUP' | null);
   email?: (string | null);
   expiresAt?: (string | null);
-  id?: (string | null);
+  id: string;
   manualPaymentMethod?: (string | null);
   notes?: (string | null);
   paymentMethod?: (string | null);

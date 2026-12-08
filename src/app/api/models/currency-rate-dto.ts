@@ -4,7 +4,7 @@
 export interface CurrencyRateDto {
   active: boolean;
   baseCurrency?: (string | null);
-  id?: (string | null);
+  id: string;
   rate?: (number | null);
   targetCurrency?: (string | null);
   updatedAt?: (string | null);

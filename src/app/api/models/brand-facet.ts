@@ -3,6 +3,6 @@
 
 export interface BrandFacet {
   count?: (number | null);
-  id?: (string | null);
+  id: string;
   name?: (string | null);
 }

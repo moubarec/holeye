@@ -9,10 +9,10 @@ export interface PaymentDto {
   cardExpYear?: (number | null);
   cardLast4?: (string | null);
   chargeId?: (string | null);
-  createdAt?: (string | null);
+  createdAt: string;
   currency?: (string | null);
   failureMessage?: (string | null);
-  id?: (string | null);
+  id: string;
   lastWebhookEventId?: (string | null);
   manualPaymentMethod?: (string | null);
   orderId?: (string | null);
@@ -29,7 +29,7 @@ export interface PaymentDto {
   refundedAmount?: (number | null);
   refundedAmountMinor?: (number | null);
   refundedAt?: (string | null);
-  status?: ('PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON' | null);
+  status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON';
   updatedAt?: (string | null);
   walletType?: (string | null);
 }

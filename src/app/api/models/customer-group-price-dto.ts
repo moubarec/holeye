@@ -3,11 +3,11 @@
 
 export interface CustomerGroupPriceDto {
   active: boolean;
-  createdAt?: (string | null);
+  createdAt: string;
   createdBy?: (string | null);
   currency?: (string | null);
   customerGroup?: ('WHOLESALE' | 'B2B' | null);
-  id?: (string | null);
+  id: string;
   minQuantity?: (number | null);
   price?: (number | null);
   priceMinor?: (number | null);
