@@ -21,7 +21,7 @@ Items marked "test" cannot be verified from the spec and need to be run against 
 - [x] **`PartialRefundRequest` has no required field**, unlike `RefundRequest` (`reason`, `reference`). Require `reason` and `reference`, and at least `items` or `amountMinor` (document the either/or in the description).
   - Done: `reason`/`reference` now carry `@NotBlank` and are required; the schema description documents that either `items` or `amountMinor` must be supplied.
 - [x] **Regenerate the Angular client** from the corrected spec and run `tsc --strict` against real responses (an unshipped order, an empty cart, a product without variants, an error response). Check that the `anyOf [T, null]` unions do not turn into `any` or empty classes with your generator; if they do, switch generator or its OpenAPI 3.1 option.
-  - Done: regenerated (221 models, 60 services). `anyOf [T, null]` becomes `prop?: (T | null)` (verified on `OrderDto.pickupRelay`, `trackingNumber`, `buyerSiret`). `npm run build`, `npm run build:prod` and `npm test` pass, without warnings.
+  - Done: regenerated (221 models, 61 services). `anyOf [T, null]` becomes `prop?: (T | null)` (verified on `OrderDto.pickupRelay`, `trackingNumber`, `buyerSiret`). `npm run build`, `npm run build:prod` and `npm test` pass, without warnings.
 
 ## Priority 2 — Security and reliability (tests)
 

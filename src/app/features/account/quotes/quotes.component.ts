@@ -85,7 +85,7 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                         <app-status-badge kind="quote" [status]="quote.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items.length }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
+                        Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items?.length ?? 0 }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
                       </p>
                     </div>
                   </div>

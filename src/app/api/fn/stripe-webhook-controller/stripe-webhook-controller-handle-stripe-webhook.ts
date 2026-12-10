@@ -13,7 +13,8 @@ export interface StripeWebhookControllerHandleStripeWebhook$Params {
       body: string
 }
 
-export function stripeWebhookControllerHandleStripeWebhook(http: HttpClient, rootUrl: string, params: StripeWebhookControllerHandleStripeWebhook$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
+export function stripeWebhookControllerHandleStripeWebhook(http: HttpClient, rootUrl: string, params: StripeWebhookControllerHandleStripeWebhook$Params, context?: HttpContext): Observable<StrictHttpResponse<{
+}>> {
   const rb = new RequestBuilder(rootUrl, stripeWebhookControllerHandleStripeWebhook.PATH, 'post');
   if (params) {
     rb.header('Stripe-Signature', params['Stripe-Signature'], {});
@@ -25,7 +26,8 @@ export function stripeWebhookControllerHandleStripeWebhook(http: HttpClient, roo
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<string>;
+      return r as StrictHttpResponse<{
+      }>;
     })
   );
 }

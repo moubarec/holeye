@@ -5,5 +5,5 @@ export interface ApiResponseVoid {
   code?: (string | null);
   data?: (any | null);
   message?: (string | null);
-  success?: (boolean | null);
+  success: boolean;
 }

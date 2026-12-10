@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { B2BCompanyProfileDto } from '../../models/b-2-b-company-profile-dto';
+import { B2BCompanyProfileDtoRequest } from '../../models/b-2-b-company-profile-dto-request';
 
 export interface B2BCompanyProfileControllerCreate$Params {
-      body: B2BCompanyProfileDto
+      body: B2BCompanyProfileDtoRequest
 }
 
 export function b2BCompanyProfileControllerCreate(http: HttpClient, rootUrl: string, params: B2BCompanyProfileControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<B2BCompanyProfileDto>> {

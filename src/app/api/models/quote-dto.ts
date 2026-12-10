@@ -8,7 +8,7 @@ export interface QuoteDto {
   customerCompanyName?: (string | null);
   customerEmail?: (string | null);
   id: string;
-  items: Array<QuoteItemDto>;
+  items?: (Array<QuoteItemDto> | null);
   notes?: (string | null);
   sentAt?: (string | null);
   sentBy?: (string | null);

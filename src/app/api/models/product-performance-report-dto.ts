@@ -4,9 +4,9 @@
 import { CategoryPerformanceDto } from '../models/category-performance-dto';
 import { ProductTopSellerDto } from '../models/product-top-seller-dto';
 export interface ProductPerformanceReportDto {
-  byCategory: Array<CategoryPerformanceDto>;
+  byCategory?: (Array<CategoryPerformanceDto> | null);
   generatedAt?: (string | null);
   periodEnd?: (string | null);
   periodStart?: (string | null);
-  topSellers: Array<ProductTopSellerDto>;
+  topSellers?: (Array<ProductTopSellerDto> | null);
 }

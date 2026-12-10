@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { UserDto } from '../../models/user-dto';
+import { UserDtoRequest } from '../../models/user-dto-request';
 
 export interface UserControllerUpdateUser$Params {
-      body: UserDto
+      body: UserDtoRequest
 }
 
 export function userControllerUpdateUser(http: HttpClient, rootUrl: string, params: UserControllerUpdateUser$Params, context?: HttpContext): Observable<StrictHttpResponse<UserDto>> {

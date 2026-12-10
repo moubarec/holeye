@@ -15,22 +15,12 @@ export interface CheckoutPricingPreviewDto {
   shippingTaxMinor?: (number | null);
   subtotal?: (number | null);
   subtotalMinor?: (number | null);
-
-  /**
-   * Legacy major-unit amounts; use taxBreakdownMinor and currency.
-   *
-   * @deprecated
-   */
-  taxBreakdown: {
+  taxBreakdown?: ({
 [key: string]: number;
-};
-
-  /**
-   * Tax breakdown in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
-   */
-  taxBreakdownMinor: {
+} | null);
+  taxBreakdownMinor?: ({
 [key: string]: number;
-};
+} | null);
   total?: (number | null);
   totalMinor?: (number | null);
   totalTax?: (number | null);

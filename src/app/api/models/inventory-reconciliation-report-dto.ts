@@ -4,7 +4,7 @@
 import { InventoryReconciliationLineDto } from '../models/inventory-reconciliation-line-dto';
 export interface InventoryReconciliationReportDto {
   generatedAt?: (string | null);
-  lines: Array<InventoryReconciliationLineDto>;
+  lines?: (Array<InventoryReconciliationLineDto> | null);
   stocksBelowSafetyStock?: (number | null);
   stocksWithReservationDiscrepancy?: (number | null);
   totalStocks?: (number | null);

@@ -8,10 +8,11 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { ProductVariantDto } from '../../models/product-variant-dto';
+import { ProductVariantDtoRequest } from '../../models/product-variant-dto-request';
 
 export interface ProductVariantControllerCreate$Params {
   productId: string;
-      body: ProductVariantDto
+      body: ProductVariantDtoRequest
 }
 
 export function productVariantControllerCreate(http: HttpClient, rootUrl: string, params: ProductVariantControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductVariantDto>> {

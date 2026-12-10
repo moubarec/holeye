@@ -101,7 +101,7 @@ export class CatalogService {
           urlSlug: category.id ?? ''
         },
         translations: category.translations ?? []
-      }))),
+      } as unknown as CategoryDto))),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Catégories indisponibles.'))
     });
     this.api.invoke(getAll, {}).subscribe({

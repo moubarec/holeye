@@ -185,12 +185,12 @@ interface QuoteDraftItem {
                       <app-status-badge kind="quote" [status]="quote.status" />
                     </span>
                     <span class="mt-0.5 block truncate text-[11px] text-ink-500">
-                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items.length }} ligne(s) · {{ formatDate(quote.createdAt) }}
+                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items?.length ?? 0 }} ligne(s) · {{ formatDate(quote.createdAt) }}
                     </span>
                   </span>
                   <span class="text-right">
                     <span class="block font-display text-sm font-black tabular-nums text-ink-900">{{ money(displayTotal(quote)) }}</span>
-                    <span class="block text-[10px] text-ink-400">{{ numberFr(quote.items.reduce(sumQuantity, 0)) }} unités</span>
+                    <span class="block text-[10px] text-ink-400">{{ numberFr((quote.items ?? []).reduce(sumQuantity, 0)) }} unités</span>
                   </span>
                   <app-icon name="chevron-right" [size]="13" class="shrink-0 text-ink-300" />
                 </button>

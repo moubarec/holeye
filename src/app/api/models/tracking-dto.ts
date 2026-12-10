@@ -4,5 +4,5 @@
 import { ShipmentTrackingDto } from '../models/shipment-tracking-dto';
 export interface TrackingDto {
   orderId?: (string | null);
-  shipments: Array<ShipmentTrackingDto>;
+  shipments?: (Array<ShipmentTrackingDto> | null);
 }

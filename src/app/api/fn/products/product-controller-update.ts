@@ -8,10 +8,11 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { ProductDto } from '../../models/product-dto';
+import { ProductDtoRequest } from '../../models/product-dto-request';
 
 export interface ProductControllerUpdate$Params {
   id: string;
-      body: ProductDto
+      body: ProductDtoRequest
 }
 
 export function productControllerUpdate(http: HttpClient, rootUrl: string, params: ProductControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductDto>> {

@@ -3,8 +3,8 @@
 
 export interface CartValidationResult {
   currentTotal?: (number | null);
-  errors: Array<string>;
+  errors?: (Array<string> | null);
   itemCount: number;
   valid: boolean;
-  warnings: Array<string>;
+  warnings?: (Array<string> | null);
 }

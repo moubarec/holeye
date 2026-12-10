@@ -5,5 +5,5 @@ import { UserAddressDto } from '../models/user-address-dto';
 export interface AddressOperation {
   address?: UserAddressDto;
   id?: string;
-  type?: 'CREATE' | 'UPDATE' | 'DELETE';
+  type: 'CREATE' | 'UPDATE' | 'DELETE';
 }

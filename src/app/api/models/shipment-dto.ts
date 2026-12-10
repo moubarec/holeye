@@ -5,8 +5,8 @@ import { ShipmentItemAllocationDto } from '../models/shipment-item-allocation-dt
 import { ShipmentPackageDto } from '../models/shipment-package-dto';
 import { ShipmentTrackingEventDto } from '../models/shipment-tracking-event-dto';
 export interface ShipmentDto {
-  carrier: string;
-  currency: string;
+  carrier?: (string | null);
+  currency?: (string | null);
   deliveredAt?: (string | null);
   estimatedDeliveryEnd?: (string | null);
   estimatedDeliveryStart?: (string | null);
@@ -15,27 +15,21 @@ export interface ShipmentDto {
   externalShipmentId?: (string | null);
   externalTrackingStatus?: (string | null);
   id: string;
-  itemAllocations: Array<ShipmentItemAllocationDto>;
+  itemAllocations?: (Array<ShipmentItemAllocationDto> | null);
   lastTrackingSyncAt?: (string | null);
-  packages: Array<ShipmentPackageDto>;
-  provider: string;
-  serviceCode: string;
+  packages?: (Array<ShipmentPackageDto> | null);
+  provider?: (string | null);
+  serviceCode?: (string | null);
   serviceName?: (string | null);
   shippedAt?: (string | null);
-
-  /**
-   * Legacy major-unit amount; use shippingCostMinor and currency.
-   *
-   * @deprecated
-   */
-  shippingCost: number;
+  shippingCost?: (number | null);
   shippingCostMinor?: (number | null);
   shippingLabelReference?: (string | null);
   shippingLabelUrl?: (string | null);
   shippingMethod?: (string | null);
   shippingMethodLabel?: (string | null);
   status: 'ALLOCATED' | 'LABEL_PURCHASED' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'EXCEPTION' | 'VOIDED' | 'CANCELLED';
-  trackingEvents: Array<ShipmentTrackingEventDto>;
+  trackingEvents?: (Array<ShipmentTrackingEventDto> | null);
   trackingNumber?: (string | null);
   trackingUrl?: (string | null);
   warehouseId?: (string | null);

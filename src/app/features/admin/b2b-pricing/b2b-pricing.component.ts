@@ -464,7 +464,7 @@ export class B2bPricingComponent {
     } else {
       const request = {
         productId: this.productId(),
-        productSku: product?.sku,
+        productSku: product?.sku ?? undefined,
         productReferenceValid: Boolean(product),
         variantId: this.variantId() || undefined,
         customerGroup: this.customerGroup(),

@@ -3,7 +3,7 @@
 
 import { PickWaveDto } from '../models/pick-wave-dto';
 export interface WarehouseDashboardDto {
-  activeWaves: Array<PickWaveDto>;
+  activeWaves?: (Array<PickWaveDto> | null);
   itemsPendingPick: number;
   itemsPickedToday: number;
   openWaves: number;

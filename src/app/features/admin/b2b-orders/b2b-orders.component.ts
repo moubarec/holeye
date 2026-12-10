@@ -87,7 +87,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       </td>
                       <td>
                         <p class="text-xs font-semibold text-ink-800">{{ order.buyerCompanyName || 'Client B2B' }}</p>
-                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items.length }} ligne(s)</p>
+                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items?.length ?? 0 }} ligne(s)</p>
                       </td>
                       <td><app-status-badge kind="order" [status]="order.status" /></td>
                       <td>

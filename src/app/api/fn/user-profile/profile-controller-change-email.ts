@@ -7,14 +7,14 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { ApiResponse } from '../../models/api-response';
 import { EmailChangeRequest } from '../../models/email-change-request';
 
 export interface ProfileControllerChangeEmail$Params {
       body: EmailChangeRequest
 }
 
-export function profileControllerChangeEmail(http: HttpClient, rootUrl: string, params: ProfileControllerChangeEmail$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-}>> {
+export function profileControllerChangeEmail(http: HttpClient, rootUrl: string, params: ProfileControllerChangeEmail$Params, context?: HttpContext): Observable<StrictHttpResponse<ApiResponse>> {
   const rb = new RequestBuilder(rootUrl, profileControllerChangeEmail.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
@@ -25,8 +25,7 @@ export function profileControllerChangeEmail(http: HttpClient, rootUrl: string, 
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<{
-      }>;
+      return r as StrictHttpResponse<ApiResponse>;
     })
   );
 }

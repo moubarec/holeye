@@ -6,14 +6,14 @@ export interface CartItemDto {
   currency?: (string | null);
   id: string;
   minOrderQuantity?: (number | null);
-  name: string;
+  name?: (string | null);
   price?: (number | null);
   priceIncludingTax?: (number | null);
   priceIncludingTaxMinor?: (number | null);
   priceMinor?: (number | null);
   product?: (ProductDto | null);
   productVariantId?: (string | null);
-  quantity: number;
+  quantity?: (number | null);
   quantityStep?: (number | null);
   subtotal?: (number | null);
   subtotalIncludingTax?: (number | null);

@@ -21,7 +21,7 @@ export interface ProductControllerSearchPublished$Params {
   page?: number;
 
 /**
- * Number of items per page (maximum 100)
+ * Number of items per page (values above 100 are clamped to 100)
  */
   size?: number;
 

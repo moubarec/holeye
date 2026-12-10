@@ -88,7 +88,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                         <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        {{ formatDate(order.createdAt) }} · {{ order.items.length }} article(s)
+                        {{ formatDate(order.createdAt) }} · {{ order.items?.length ?? 0 }} article(s)
                         @if (order.customerPoNumber) { · PO {{ order.customerPoNumber }} }
                       </p>
                     </div>
@@ -183,10 +183,10 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
                   <!-- Suivi -->
                   @if (orders.tracking(); as tracking) {
-                    @if (tracking.shipments.length > 0) {
+                    @if ((tracking.shipments?.length ?? 0) > 0) {
                       <div class="border-t border-ink-200 pt-3">
                         <p class="label">Suivi d’expédition</p>
-                        @for (shipment of tracking.shipments; track shipment.id) {
+                        @for (shipment of tracking.shipments ?? []; track shipment.id) {
                           <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
                             <div class="flex flex-wrap items-center justify-between gap-1">
                               <span class="font-semibold text-ink-800">{{ shipment.carrier || 'Transporteur' }}</span>
@@ -347,7 +347,7 @@ export class OrdersComponent {
         next: (media) => {
           this.mediaApi.download(document.mediaId as string).subscribe({
             next: (blob) => {
-              const extension = this.fileExtension(media.mimeType, media.fileName);
+              const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
               downloadBlob(blob, `${document.code ?? document.title ?? 'document'}${extension}`);
             },
             error: (error: unknown) =>

@@ -721,8 +721,6 @@ export type { CartControllerRemoveItem$Params as CartControllerRemoveItem$Params
 export { cartControllerRemoveItem as cartControllerRemoveItem } from './fn/cart/cart-controller-remove-item';
 export type { CartControllerRemoveItemGuest$Params as CartControllerRemoveItemGuest$Params } from './fn/cart/cart-controller-remove-item-guest';
 export { cartControllerRemoveItemGuest as cartControllerRemoveItemGuest } from './fn/cart/cart-controller-remove-item-guest';
-export type { AuthControllerVerifyEmail$Params as AuthControllerVerifyEmail$Params } from './fn/auth-controller/auth-controller-verify-email';
-export { authControllerVerifyEmail as authControllerVerifyEmail } from './fn/auth-controller/auth-controller-verify-email';
 export type { AuthControllerConfirmEmail$Params as AuthControllerConfirmEmail$Params } from './fn/auth-controller/auth-controller-confirm-email';
 export { authControllerConfirmEmail as authControllerConfirmEmail } from './fn/auth-controller/auth-controller-confirm-email';
 export type { AuthControllerRequestEmailVerification$Params as AuthControllerRequestEmailVerification$Params } from './fn/auth-controller/auth-controller-request-email-verification';

@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { CategoryHierarchyDto } from '../../models/category-hierarchy-dto';
+import { CategoryHierarchyDtoRequest } from '../../models/category-hierarchy-dto-request';
 
 export interface CategoryHierarchyControllerCreateRootCategory$Params {
-      body: CategoryHierarchyDto
+      body: CategoryHierarchyDtoRequest
 }
 
 export function categoryHierarchyControllerCreateRootCategory(http: HttpClient, rootUrl: string, params: CategoryHierarchyControllerCreateRootCategory$Params, context?: HttpContext): Observable<StrictHttpResponse<CategoryHierarchyDto>> {

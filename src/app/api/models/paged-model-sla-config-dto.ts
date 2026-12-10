@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { SlaConfigDto } from '../models/sla-config-dto';
 export interface PagedModelSlaConfigDto {
-  content?: (Array<SlaConfigDto> | null);
+  content: Array<SlaConfigDto>;
   page?: (PageMetadata | null);
 }

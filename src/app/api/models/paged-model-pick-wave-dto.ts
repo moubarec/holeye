@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { PickWaveDto } from '../models/pick-wave-dto';
 export interface PagedModelPickWaveDto {
-  content?: (Array<PickWaveDto> | null);
+  content: Array<PickWaveDto>;
   page?: (PageMetadata | null);
 }

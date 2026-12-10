@@ -475,7 +475,7 @@ export class ProductDetailComponent {
           next: (media) => {
             this.mediaApi.download(document.mediaId as string).subscribe({
               next: (blob) => {
-                const extension = this.fileExtension(media.mimeType, media.fileName);
+                const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
                 const baseName = document.code ?? document.title ?? 'document';
                 downloadBlob(blob, `${baseName}${extension}`);
               },

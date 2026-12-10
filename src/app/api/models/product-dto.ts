@@ -7,38 +7,28 @@ import { ProductMediaDto } from '../models/product-media-dto';
 import { ProductTranslationDto } from '../models/product-translation-dto';
 import { ProductVariantDto } from '../models/product-variant-dto';
 export interface ProductDto {
-  attributeSetId?: string;
-  attributeValues?: Array<ProductAttributeValueDto>;
-  bestSeller?: boolean;
-  brandId?: string;
-  brandName?: string;
-  categoryIds?: Array<string>;
-
-  /**
-   * Legacy major-unit amount; use costPriceMinor and currency.
-   *
-   * @deprecated
-   */
-  costPrice?: number;
-
-  /**
-   * Product cost in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
-   */
-  costPriceMinor?: number;
-  createdAt?: string;
-  currency?: string;
-  depthCm?: number;
-  description?: string;
-  displayOrder?: number;
-  documents?: Array<ProductDocumentDto>;
-  featured?: boolean;
-  heightCm?: number;
+  attributeSetId?: (string | null);
+  attributeValues?: (Array<ProductAttributeValueDto> | null);
+  bestSeller?: (boolean | null);
+  brandId?: (string | null);
+  brandName?: (string | null);
+  categoryIds?: (Array<string> | null);
+  costPrice?: (number | null);
+  costPriceMinor?: (number | null);
+  createdAt: string;
+  currency?: (string | null);
+  depthCm?: (number | null);
+  description?: (string | null);
+  displayOrder?: (number | null);
+  documents?: (Array<ProductDocumentDto> | null);
+  featured?: (boolean | null);
+  heightCm?: (number | null);
   id: string;
-  minOrderQuantity?: number;
+  minOrderQuantity?: (number | null);
   name: string;
-  newArrival?: boolean;
-  packagingLabel?: string;
-  packagingUnit?: string;
+  newArrival?: (boolean | null);
+  packagingLabel?: (string | null);
+  packagingUnit?: (string | null);
 
   /**
    * Legacy major-unit amount; use priceMinor and currency.
@@ -46,40 +36,26 @@ export interface ProductDto {
    * @deprecated
    */
   price: number;
-
-  /**
-   * Legacy major-unit amount; use priceIncludingTaxMinor and currency.
-   *
-   * @deprecated
-   */
-  priceIncludingTax?: number;
-
-  /**
-   * Tax-inclusive product price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
-   */
-  priceIncludingTaxMinor?: number;
-
-  /**
-   * Product price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
-   */
-  priceMinor?: number;
-  pricingMode?: 'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE';
-  productMedia?: Array<ProductMediaDto>;
-  publishedAt?: string;
-  quantityStep?: number;
-  scheduledPublishAt?: string;
-  scheduledUnpublishAt?: string;
-  sku?: string;
+  priceIncludingTax?: (number | null);
+  priceIncludingTaxMinor?: (number | null);
+  priceMinor?: (number | null);
+  pricingMode?: ('TAX_EXCLUSIVE' | 'TAX_INCLUSIVE' | null);
+  productMedia?: (Array<ProductMediaDto> | null);
+  publishedAt?: (string | null);
+  quantityStep?: (number | null);
+  scheduledPublishAt?: (string | null);
+  scheduledUnpublishAt?: (string | null);
+  sku?: (string | null);
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-  stock?: number;
-  tagIds?: Array<string>;
-  tags?: Array<string>;
-  taxCode?: string;
-  taxRate?: number;
-  translations?: Array<ProductTranslationDto>;
-  unitsPerPackaging?: number;
-  updatedAt?: string;
-  variants?: Array<ProductVariantDto>;
-  weightKg?: number;
-  widthCm?: number;
+  stock?: (number | null);
+  tagIds?: (Array<string> | null);
+  tags?: (Array<string> | null);
+  taxCode?: (string | null);
+  taxRate?: (number | null);
+  translations?: (Array<ProductTranslationDto> | null);
+  unitsPerPackaging?: (number | null);
+  updatedAt?: (string | null);
+  variants?: (Array<ProductVariantDto> | null);
+  weightKg?: (number | null);
+  widthCm?: (number | null);
 }

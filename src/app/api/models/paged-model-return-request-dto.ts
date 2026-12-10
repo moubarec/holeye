@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { ReturnRequestDto } from '../models/return-request-dto';
 export interface PagedModelReturnRequestDto {
-  content?: (Array<ReturnRequestDto> | null);
+  content: Array<ReturnRequestDto>;
   page?: (PageMetadata | null);
 }

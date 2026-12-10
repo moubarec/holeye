@@ -16,7 +16,7 @@ export interface EmailUnsubscribeControllerUnsubscribe$Params {
 }
 }
 
-export function emailUnsubscribeControllerUnsubscribe(http: HttpClient, rootUrl: string, params?: EmailUnsubscribeControllerUnsubscribe$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
+export function emailUnsubscribeControllerUnsubscribe(http: HttpClient, rootUrl: string, params?: EmailUnsubscribeControllerUnsubscribe$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
   const rb = new RequestBuilder(rootUrl, emailUnsubscribeControllerUnsubscribe.PATH, 'post');
   if (params) {
     rb.header('Accept-Language', params['Accept-Language'], {});
@@ -24,11 +24,11 @@ export function emailUnsubscribeControllerUnsubscribe(http: HttpClient, rootUrl:
   }
 
   return http.request(
-    rb.build({ responseType: 'text', accept: 'text/html', context })
+    rb.build({ responseType: 'text', accept: '*/*', context })
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<string>;
+      return (r as HttpResponse<any>).clone({ body: undefined }) as StrictHttpResponse<void>;
     })
   );
 }

@@ -8,10 +8,11 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { AttributeOptionDto } from '../../models/attribute-option-dto';
+import { AttributeOptionDtoRequest } from '../../models/attribute-option-dto-request';
 
 export interface AttributeOptionControllerUpdate$Params {
   id: string;
-      body: AttributeOptionDto
+      body: AttributeOptionDtoRequest
 }
 
 export function attributeOptionControllerUpdate(http: HttpClient, rootUrl: string, params: AttributeOptionControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<AttributeOptionDto>> {

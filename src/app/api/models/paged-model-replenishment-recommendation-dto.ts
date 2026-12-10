@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { ReplenishmentRecommendationDto } from '../models/replenishment-recommendation-dto';
 export interface PagedModelReplenishmentRecommendationDto {
-  content?: (Array<ReplenishmentRecommendationDto> | null);
+  content: Array<ReplenishmentRecommendationDto>;
   page?: (PageMetadata | null);
 }

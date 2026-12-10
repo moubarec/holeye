@@ -10,10 +10,10 @@ import { RequestBuilder } from '../../request-builder';
 import { CartValidationResult } from '../../models/cart-validation-result';
 
 export interface CartControllerValidateGuestCart$Params {
-  'X-Guest-Session-Id'?: string;
+  'X-Guest-Session-Id': string;
 }
 
-export function cartControllerValidateGuestCart(http: HttpClient, rootUrl: string, params?: CartControllerValidateGuestCart$Params, context?: HttpContext): Observable<StrictHttpResponse<CartValidationResult>> {
+export function cartControllerValidateGuestCart(http: HttpClient, rootUrl: string, params: CartControllerValidateGuestCart$Params, context?: HttpContext): Observable<StrictHttpResponse<CartValidationResult>> {
   const rb = new RequestBuilder(rootUrl, cartControllerValidateGuestCart.PATH, 'post');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});

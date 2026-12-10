@@ -4,36 +4,26 @@
 import { ProductAttributeDto } from '../models/product-attribute-dto';
 import { ProductDocumentDto } from '../models/product-document-dto';
 export interface ProductVariantDto {
-  attributeValues?: Array<ProductAttributeDto>;
-  barcode?: string;
-  createdAt?: string;
-  currency?: string;
-  depthCm?: number;
-  displayOrder?: number;
-  documents?: Array<ProductDocumentDto>;
-  heightCm?: number;
-  id?: string;
-  isActive?: boolean;
-  minOrderQuantity?: number;
-  packagingLabel?: string;
-  packagingUnit?: string;
-
-  /**
-   * Legacy major-unit amount; use priceMinor and currency.
-   *
-   * @deprecated
-   */
-  price?: number;
-
-  /**
-   * Variant price override in the product currency's minor unit. Amount in the ISO 4217 currency's minor unit.
-   */
-  priceMinor?: number;
-  quantityStep?: number;
+  attributeValues?: (Array<ProductAttributeDto> | null);
+  barcode?: (string | null);
+  createdAt: string;
+  currency?: (string | null);
+  depthCm?: (number | null);
+  displayOrder?: (number | null);
+  documents?: (Array<ProductDocumentDto> | null);
+  heightCm?: (number | null);
+  id: string;
+  isActive?: (boolean | null);
+  minOrderQuantity?: (number | null);
+  packagingLabel?: (string | null);
+  packagingUnit?: (string | null);
+  price?: (number | null);
+  priceMinor?: (number | null);
+  quantityStep?: (number | null);
   sku: string;
-  stock?: number;
-  unitsPerPackaging?: number;
-  updatedAt?: string;
-  weightKg?: number;
-  widthCm?: number;
+  stock?: (number | null);
+  unitsPerPackaging?: (number | null);
+  updatedAt?: (string | null);
+  weightKg?: (number | null);
+  widthCm?: (number | null);
 }

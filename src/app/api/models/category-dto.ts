@@ -7,7 +7,7 @@ export interface CategoryDto {
   description?: (string | null);
   displayOrder?: (number | null);
   id: string;
-  name: string;
+  name?: (string | null);
   seoMetadata?: (SeoMetadataDto | null);
-  translations: Array<CategoryTranslationDto>;
+  translations?: (Array<CategoryTranslationDto> | null);
 }

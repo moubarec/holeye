@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { TaxDto } from '../../models/tax-dto';
+import { TaxDtoRequest } from '../../models/tax-dto-request';
 
 export interface TaxAdminControllerCreate$Params {
-      body: TaxDto
+      body: TaxDtoRequest
 }
 
 export function taxAdminControllerCreate(http: HttpClient, rootUrl: string, params: TaxAdminControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<TaxDto>> {

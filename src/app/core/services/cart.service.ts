@@ -35,7 +35,7 @@ export class CartService {
   private readonly variantConstraints = signal<Record<string, { minOrderQuantity: number; quantityStep: number }>>({});
 
   readonly itemCount = computed(() =>
-    (this.cart()?.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
+    (this.cart()?.items ?? []).reduce((sum, item) => sum + (item.quantity ?? 0), 0)
   );
   readonly lineCount = computed(() => (this.cart()?.items ?? []).length);
   readonly isEmpty = computed(() => this.lineCount() === 0);
@@ -58,14 +58,14 @@ export class CartService {
       variantId: item.productVariantId ?? undefined,
       name: item.name ?? item.product?.name ?? '',
       sku: item.product?.sku ?? '',
-      quantity: item.quantity,
+      quantity: item.quantity ?? 0,
       unitPrice: minorToMajor(item.priceMinor, item.currency ?? undefined) ?? item.price ?? 0,
       unitPriceIncludingTax:
         minorToMajor(item.priceIncludingTaxMinor, item.currency ?? undefined) ?? item.priceIncludingTax ?? 0,
       subtotal:
         minorToMajor(item.subtotalMinor, item.currency ?? undefined)
           ?? item.subtotal
-          ?? (item.price ?? 0) * item.quantity,
+          ?? (item.price ?? 0) * (item.quantity ?? 0),
       subtotalIncludingTax:
         minorToMajor(item.subtotalIncludingTaxMinor, item.currency ?? undefined) ?? item.subtotalIncludingTax ?? 0,
       taxRate: item.taxRate ?? item.product?.taxRate ?? 20,

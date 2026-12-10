@@ -895,7 +895,7 @@ export class CheckoutComponent {
   }
 
   private initialDraft(): CheckoutDraft {
-    const empty: UserAddressDto = {
+    const empty = {
       addressName: '',
       firstName: '',
       lastName: '',
@@ -904,7 +904,7 @@ export class CheckoutComponent {
       city: '',
       country: 'France',
       countryCode: 'FR'
-    };
+    } as unknown as UserAddressDto;
     return {
       email: '',
       shippingAddress: { ...empty },

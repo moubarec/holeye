@@ -6,7 +6,7 @@ export interface CycleCountDto {
   completedAt?: (string | null);
   createdAt: string;
   id: string;
-  lines: Array<CycleCountLineDto>;
+  lines?: (Array<CycleCountLineDto> | null);
   notes?: (string | null);
   reference?: (string | null);
   status: 'OPEN' | 'COMPLETED' | 'CANCELLED';

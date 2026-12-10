@@ -55,6 +55,8 @@ function variant(
     packagingLabel: 'Sachet de 5',
     packagingUnit: 'sachet',
     unitsPerPackaging: 5,
+    createdAt: '2025-09-12T09:00:00Z',
+    documents: [],
     attributeValues: [{ id: `attr-${finish}`, attributeId: 'finition', attributeValue: finish, createdAt: '2025-09-12T09:00:00Z' }]
   };
 }
@@ -79,14 +81,19 @@ function product(input: Partial<ProductDto> & Pick<ProductDto, 'id' | 'name' | '
     brandId: input.brandId,
     brandName: input.brandName,
     categoryIds: input.categoryIds ?? [],
+    tagIds: input.tagIds ?? [],
     tags: input.tags ?? [],
+    translations: input.translations ?? [],
+    documents: input.documents ?? [],
+    productMedia: input.productMedia ?? [],
+    attributeValues: input.attributeValues ?? [],
     featured: input.featured ?? false,
     bestSeller: input.bestSeller ?? false,
     newArrival: input.newArrival ?? false,
     packagingLabel: input.packagingLabel ?? 'Unité',
     packagingUnit: input.packagingUnit ?? 'pièce',
     unitsPerPackaging: input.unitsPerPackaging ?? 1,
-    variants: input.variants,
+    variants: input.variants ?? [],
     createdAt: '2025-09-12T09:00:00Z',
     updatedAt: '2026-11-02T16:20:00Z'
   };
@@ -103,6 +110,8 @@ export const DEMO_CATEGORIES: CategoryDto[] = [
   ...category,
   displayOrder: index,
   seoMetadata: {
+    id: `seo-${category.id}`,
+    createdAt: '2025-09-12T09:00:00Z',
     entityId: category.id,
     entityType: 'CATEGORY' as const,
     urlSlug: category.id.replace(/^c-/, '')
@@ -111,11 +120,11 @@ export const DEMO_CATEGORIES: CategoryDto[] = [
 }));
 
 export const DEMO_BRANDS: BrandDto[] = [
-  { id: 'b-holyeye', name: 'Holyeye Atelier', slug: 'holyeye-atelier', active: true, description: 'La maison Holyeye, apprêts et fournitures.' },
-  { id: 'b-fermor', name: 'Fermor 316L', slug: 'fermor-316l', active: true, description: 'Fermoirs et attaches techniques.' },
-  { id: 'b-inoxpro', name: 'InoxPro', slug: 'inoxpro', active: true, description: 'Outillage inox pour les métiers de la beauté.' },
-  { id: 'b-lumiere', name: 'Lumière Institut', slug: 'lumiere-institut', active: true, description: 'Consommables et soins professionnels.' },
-  { id: 'b-ateliernord', name: 'Atelier Nord', slug: 'atelier-nord', active: true, description: 'Kits et coffrets pour la cabine.' }
+  { id: 'b-holyeye', name: 'Holyeye Atelier', slug: 'holyeye-atelier', active: true, createdAt: '2025-09-12T09:00:00Z', description: 'La maison Holyeye, apprêts et fournitures.' },
+  { id: 'b-fermor', name: 'Fermor 316L', slug: 'fermor-316l', active: true, createdAt: '2025-09-12T09:00:00Z', description: 'Fermoirs et attaches techniques.' },
+  { id: 'b-inoxpro', name: 'InoxPro', slug: 'inoxpro', active: true, createdAt: '2025-09-12T09:00:00Z', description: 'Outillage inox pour les métiers de la beauté.' },
+  { id: 'b-lumiere', name: 'Lumière Institut', slug: 'lumiere-institut', active: true, createdAt: '2025-09-12T09:00:00Z', description: 'Consommables et soins professionnels.' },
+  { id: 'b-ateliernord', name: 'Atelier Nord', slug: 'atelier-nord', active: true, createdAt: '2025-09-12T09:00:00Z', description: 'Kits et coffrets pour la cabine.' }
 ];
 
 export const DEMO_PRODUCTS: ProductDto[] = [
@@ -507,6 +516,7 @@ const DEMO_ADDRESSES: UserAddressDto[] = [
 const DEMO_USERS: UserDto[] = [
   {
     id: 'u-b2b-001',
+    createdAt: '2025-09-12T09:00:00Z',
     email: 'contact@atelier-lumiere.fr',
     firstName: 'Camille',
     lastName: 'Dubois',
@@ -522,6 +532,7 @@ const DEMO_USERS: UserDto[] = [
   },
   {
     id: 'u-admin-001',
+    createdAt: '2025-09-12T09:00:00Z',
     email: 'admin@holyeye.fr',
     firstName: 'Sophie',
     lastName: 'Martin',
@@ -536,6 +547,7 @@ const DEMO_USERS: UserDto[] = [
   },
   {
     id: 'u-b2b-002',
+    createdAt: '2025-09-12T09:00:00Z',
     email: 'achats@maison-nera.fr',
     firstName: 'Julien',
     lastName: 'Nera',
@@ -548,6 +560,7 @@ const DEMO_USERS: UserDto[] = [
   },
   {
     id: 'u-b2b-003',
+    createdAt: '2025-09-12T09:00:00Z',
     email: 'studio@lespins.fr',
     firstName: 'Alice',
     lastName: 'Pins',
@@ -560,6 +573,7 @@ const DEMO_USERS: UserDto[] = [
   },
   {
     id: 'u-b2b-004',
+    createdAt: '2025-09-12T09:00:00Z',
     email: 'contact@atelier-brume.fr',
     firstName: 'Nadia',
     lastName: 'Brume',
@@ -823,7 +837,7 @@ export function recalculateCart(): CartDto {
   let totalIncludingTax = 0;
   for (const item of demoState.cart.items ?? []) {
     const product = findProduct(item.product?.id);
-    const lineHt = (item.price ?? 0) * item.quantity;
+    const lineHt = (item.price ?? 0) * (item.quantity ?? 0);
     const rate = product?.taxRate ?? 20;
     const lineTax = Math.round(lineHt * (rate / 100) * 100) / 100;
     item.subtotal = Math.round(lineHt * 100) / 100;

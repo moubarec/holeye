@@ -7,7 +7,7 @@ export interface DashboardReportDto {
   abandonmentRate: number;
   activeProducts: number;
   avgOrderValue?: (number | null);
-  byCurrency: Array<ReportByCurrencyDto>;
+  byCurrency?: (Array<ReportByCurrencyDto> | null);
   generatedAt?: (string | null);
   grossMarginPercent?: (number | null);
   netRevenue?: (number | null);

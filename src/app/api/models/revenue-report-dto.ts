@@ -6,9 +6,9 @@ import { RevenueByPeriodDto } from '../models/revenue-by-period-dto';
 import { RevenueByStatusDto } from '../models/revenue-by-status-dto';
 export interface RevenueReportDto {
   avgOrderValue?: (number | null);
-  byCurrency: Array<RevenueByCurrencyDto>;
-  byDay: Array<RevenueByPeriodDto>;
-  byStatus: Array<RevenueByStatusDto>;
+  byCurrency?: (Array<RevenueByCurrencyDto> | null);
+  byDay?: (Array<RevenueByPeriodDto> | null);
+  byStatus?: (Array<RevenueByStatusDto> | null);
   generatedAt?: (string | null);
   grossMarginPercent?: (number | null);
   netRevenue?: (number | null);

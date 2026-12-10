@@ -4,7 +4,7 @@
 export interface PayoutByProviderDto {
   captured?: (number | null);
   capturedMinor?: (number | null);
-  count?: (number | null);
+  count: number;
   currency?: (string | null);
   provider?: (string | null);
   refunded?: (number | null);

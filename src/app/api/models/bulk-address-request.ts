@@ -3,5 +3,5 @@
 
 import { AddressOperation } from '../models/address-operation';
 export interface BulkAddressRequest {
-  operations?: Array<AddressOperation>;
+  operations: Array<AddressOperation>;
 }

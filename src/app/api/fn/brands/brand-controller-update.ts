@@ -8,10 +8,11 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { BrandDto } from '../../models/brand-dto';
+import { BrandDtoRequest } from '../../models/brand-dto-request';
 
 export interface BrandControllerUpdate$Params {
   id: string;
-      body: BrandDto
+      body: BrandDtoRequest
 }
 
 export function brandControllerUpdate(http: HttpClient, rootUrl: string, params: BrandControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<BrandDto>> {

@@ -11,7 +11,7 @@ import { AddCartItemRequest } from '../../models/add-cart-item-request';
 import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerAddItemGuest$Params {
-  'X-Guest-Session-Id'?: string;
+  'X-Guest-Session-Id': string;
   currency?: string;
       body: AddCartItemRequest
 }

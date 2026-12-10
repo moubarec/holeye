@@ -4,6 +4,6 @@
 import { MultiPriceDto } from '../models/multi-price-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelMultiPriceDto {
-  content?: (Array<MultiPriceDto> | null);
+  content: Array<MultiPriceDto>;
   page?: (PageMetadata | null);
 }

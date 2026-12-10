@@ -9,8 +9,8 @@ import { RequestBuilder } from '../../request-builder';
 
 
 export interface ReportControllerExport$VndOpenxmlformatsOfficedocumentSpreadsheetmlSheet$Params {
-  type: string;
-  format?: string;
+  type: 'dashboard' | 'products' | 'promotions' | 'abandoned_carts';
+  format?: 'csv' | 'xlsx';
   periodStart?: string;
   periodEnd?: string;
 }

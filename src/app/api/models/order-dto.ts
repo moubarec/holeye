@@ -24,7 +24,7 @@ export interface OrderDto {
   exchangeSourceOrderId?: (string | null);
   fraudScore?: (number | null);
   id: string;
-  items: Array<OrderItemDto>;
+  items?: (Array<OrderItemDto> | null);
   manualPaymentMethod?: ('WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER' | null);
   paymentMethod?: ('CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT' | null);
   paymentStatus?: ('PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON' | null);
@@ -32,19 +32,13 @@ export interface OrderDto {
   providerReceiptUrl?: (string | null);
   refundedAmount?: (number | null);
   refundedAmountMinor?: (number | null);
-  replacementOrderIds: Array<string>;
+  replacementOrderIds?: (Array<string> | null);
   reverseChargeApplied: boolean;
   reverseChargeNotice?: (string | null);
   riskLevel?: (string | null);
-  shipments: Array<ShipmentDto>;
+  shipments?: (Array<ShipmentDto> | null);
   shippingCarrier?: (string | null);
-
-  /**
-   * Legacy major-unit amount; use shippingCostMinor and currency.
-   *
-   * @deprecated
-   */
-  shippingCost: number;
+  shippingCost?: (number | null);
   shippingCostMinor?: (number | null);
   shippingLabelReference?: (string | null);
   shippingLabelUrl?: (string | null);
@@ -52,29 +46,11 @@ export interface OrderDto {
   shippingMethodLabel?: (string | null);
   shippingServiceCode?: (string | null);
   status: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
-
-  /**
-   * Legacy major-unit amount; use subtotalMinor and currency.
-   *
-   * @deprecated
-   */
-  subtotal: number;
+  subtotal?: (number | null);
   subtotalMinor?: (number | null);
-
-  /**
-   * Legacy major-unit amount; use taxAmountMinor and currency.
-   *
-   * @deprecated
-   */
-  taxAmount: number;
+  taxAmount?: (number | null);
   taxAmountMinor?: (number | null);
-
-  /**
-   * Legacy major-unit amount; use totalMinor and currency.
-   *
-   * @deprecated
-   */
-  total: number;
+  total?: (number | null);
 
   /**
    * Order total in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.

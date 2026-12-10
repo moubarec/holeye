@@ -10,11 +10,11 @@ import { RequestBuilder } from '../../request-builder';
 import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerEmptyItemsGuest$Params {
-  'X-Guest-Session-Id'?: string;
+  'X-Guest-Session-Id': string;
   currency?: string;
 }
 
-export function cartControllerEmptyItemsGuest(http: HttpClient, rootUrl: string, params?: CartControllerEmptyItemsGuest$Params, context?: HttpContext): Observable<StrictHttpResponse<CartDto>> {
+export function cartControllerEmptyItemsGuest(http: HttpClient, rootUrl: string, params: CartControllerEmptyItemsGuest$Params, context?: HttpContext): Observable<StrictHttpResponse<CartDto>> {
   const rb = new RequestBuilder(rootUrl, cartControllerEmptyItemsGuest.PATH, 'delete');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});

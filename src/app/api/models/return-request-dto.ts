@@ -5,7 +5,7 @@ import { OrderItemOperationRequest } from '../models/order-item-operation-reques
 export interface ReturnRequestDto {
   createdAt: string;
   id: string;
-  items: Array<OrderItemOperationRequest>;
+  items?: (Array<OrderItemOperationRequest> | null);
   notes?: (string | null);
   orderId?: (string | null);
   reason?: (string | null);

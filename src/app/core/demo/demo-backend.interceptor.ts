@@ -204,7 +204,7 @@ function addToCart(productId: string, variantId: string | undefined, quantity: n
     (item) => item.product?.id === productId && item.productVariantId === variant?.id
   );
   if (existing) {
-    existing.quantity += applied;
+    existing.quantity = (existing.quantity ?? 0) + applied;
     existing.price = demoEffectivePrice(productId, variant?.id, existing.quantity).price;
   } else {
     demoState.cart.items = [...(demoState.cart.items ?? []), cartItemFor(product, variant?.id, applied)];
@@ -259,11 +259,11 @@ function createOrderFromCart(input: {
       productId: item.product?.id ?? '',
       variantId: item.productVariantId ?? '',
       productName: item.name,
-      quantity: item.quantity,
+      quantity: item.quantity ?? 0,
       price: item.price ?? 0,
       priceMinor: Math.round((item.price ?? 0) * 100),
-      total: Math.round((item.price ?? 0) * item.quantity * 100) / 100,
-      totalMinor: Math.round((item.price ?? 0) * item.quantity * 100),
+      total: Math.round((item.price ?? 0) * (item.quantity ?? 0) * 100) / 100,
+      totalMinor: Math.round((item.price ?? 0) * (item.quantity ?? 0) * 100),
       currency: item.currency ?? 'EUR'
     }))
   });
@@ -554,7 +554,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         (entry) => entry.product?.id === input.productId && entry.productVariantId === input.productVariantId
       );
       if (item) {
-        item.quantity -= Math.abs(input.quantity);
+        item.quantity = (item.quantity ?? 0) - Math.abs(input.quantity);
         if (item.quantity <= 0) {
           demoState.cart.items = (demoState.cart.items ?? []).filter((entry) => entry !== item);
         }
@@ -629,7 +629,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
     if (path === '/api/v1/cart/validate' && method === 'POST') {
       const cart = recalculateCart();
-      const itemCount = (cart.items ?? []).reduce((sum, item) => sum + item.quantity, 0);
+      const itemCount = (cart.items ?? []).reduce((sum, item) => sum + (item.quantity ?? 0), 0);
       return of(
         ok({
           valid: (cart.items ?? []).length > 0,
@@ -652,7 +652,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (path === '/api/v1/quotes' && method === 'POST') {
       const input = bodyOf<{ items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>; notes?: string; validUntil?: string }>(request);
       const items: QuoteItemDto[] = input.items.map((item, index) => {
-        const effective = demoEffectivePrice(item.productId, item.variantId, item.quantity);
+        const effective = demoEffectivePrice(item.productId, item.variantId ?? undefined, item.quantity);
         const unitPrice = item.proposedPrice ?? effective.price;
         return {
           id: `qi-${Date.now()}-${index}`,
@@ -746,13 +746,13 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
           warnings.push(`${item.productName} n’est plus disponible.`);
           continue;
         }
-        const variant = findVariant(item.productId, item.variantId);
+        const variant = findVariant(item.productId, item.variantId ?? undefined);
         if (!variant?.isActive) {
           warnings.push(`${product.name} : la variante n’est plus active.`);
           continue;
         }
-        addToCart(item.productId, item.variantId, item.quantity);
-        const effective = demoEffectivePrice(item.productId, item.variantId, item.quantity);
+        addToCart(item.productId, item.variantId ?? undefined, item.quantity);
+        const effective = demoEffectivePrice(item.productId, item.variantId ?? undefined, item.quantity);
         if (Math.abs(effective.price - item.price) > 0.001) {
           warnings.push(`${product.name} : prix actualisé de ${item.price.toFixed(2)} à ${effective.price.toFixed(2)} €.`);
         }

@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { BrandDto } from '../../models/brand-dto';
+import { BrandDtoRequest } from '../../models/brand-dto-request';
 
 export interface BrandControllerCreate$Params {
-      body: BrandDto
+      body: BrandDtoRequest
 }
 
 export function brandControllerCreate(http: HttpClient, rootUrl: string, params: BrandControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<BrandDto>> {

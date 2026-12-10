@@ -7,14 +7,14 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { AuthResponse } from '../../models/auth-response';
 import { MfaVerifyRequest } from '../../models/mfa-verify-request';
 
 export interface AuthControllerVerifyMfa$Params {
       body: MfaVerifyRequest
 }
 
-export function authControllerVerifyMfa(http: HttpClient, rootUrl: string, params: AuthControllerVerifyMfa$Params, context?: HttpContext): Observable<StrictHttpResponse<AuthResponse>> {
+export function authControllerVerifyMfa(http: HttpClient, rootUrl: string, params: AuthControllerVerifyMfa$Params, context?: HttpContext): Observable<StrictHttpResponse<{
+}>> {
   const rb = new RequestBuilder(rootUrl, authControllerVerifyMfa.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
@@ -25,7 +25,8 @@ export function authControllerVerifyMfa(http: HttpClient, rootUrl: string, param
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<AuthResponse>;
+      return r as StrictHttpResponse<{
+      }>;
     })
   );
 }

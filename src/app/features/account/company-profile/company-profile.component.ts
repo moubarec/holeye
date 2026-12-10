@@ -462,6 +462,6 @@ export class CompanyProfileComponent {
       phone: this.auth.user()?.phone ?? '',
       isDefaultShipping: this.company.addresses().length === 0,
       isDefaultBilling: this.company.addresses().length === 0
-    };
+    } as unknown as UserAddressDto;
   }
 }

@@ -170,8 +170,8 @@ Le reste à faire et les critères d'acceptation détaillés sont documentés da
 
 ## Validation effectuée
 
-- `npm run api:generate` : OK (221 modèles, 60 services) depuis `openapi/api-docs.json`
-  (contrat `1.0.0`, 334 chemins, 221 schémas).
+- `npm run api:generate` : OK (221 modèles, 61 services) depuis `openapi/api-docs.json`
+  (contrat `1.0.0`, 335 chemins, 221 schémas).
 - Contrat V3/V4 : `maxLength` limité aux chaînes sans `format`, bornes réelles par champ
   (128 propriétés, 22 limites distinctes, 3 `4000` restants), `required` aligné sur les réponses
   réelles (`AuthResponse`, `ErrorResponse`, `UserDto`, `OrderDto`, `CartDto`, `ProductDto`),

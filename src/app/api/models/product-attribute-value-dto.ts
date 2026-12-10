@@ -3,7 +3,7 @@
 
 export interface ProductAttributeValueDto {
   attributeId: string;
-  createdAt?: string;
-  id?: string;
+  createdAt: string;
+  id: string;
   value: string;
 }

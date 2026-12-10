@@ -8,7 +8,7 @@ export interface ExchangeRequestDto {
   adjustmentType?: ('NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE' | null);
   createdAt: string;
   id: string;
-  items: Array<ExchangeLineDto>;
+  items?: (Array<ExchangeLineDto> | null);
   notes?: (string | null);
   orderId?: (string | null);
   originalItemsAmount?: (number | null);
