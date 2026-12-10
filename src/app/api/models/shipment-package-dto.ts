@@ -3,12 +3,12 @@
 
 export interface ShipmentPackageDto {
   externalPackageId?: (string | null);
-  heightCm: number;
+  heightCm?: (number | null);
   id: string;
   labelUrl?: (string | null);
-  lengthCm: number;
-  packageIndex: number;
+  lengthCm?: (number | null);
+  packageIndex?: (number | null);
   trackingNumber?: (string | null);
-  weightKg: number;
-  widthCm: number;
+  weightKg?: (number | null);
+  widthCm?: (number | null);
 }

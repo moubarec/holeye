@@ -1,6 +1,6 @@
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 
-function formatter(currency: string): Intl.NumberFormat {
+function formatter(currency: string | null): Intl.NumberFormat {
   const key = currency || 'EUR';
   let found = numberFormatters.get(key);
   if (!found) {
@@ -15,17 +15,17 @@ function formatter(currency: string): Intl.NumberFormat {
   return found;
 }
 
-export function money(value: number | null | undefined, currency = 'EUR'): string {
+export function money(value: number | null | undefined, currency: string | null = 'EUR'): string {
   if (value == null || Number.isNaN(value)) return '—';
   return formatter(currency).format(value);
 }
 
-export function minorToMajor(value: number | null | undefined, currency = 'EUR'): number | null {
+export function minorToMajor(value: number | null | undefined, currency: string | null = 'EUR'): number | null {
   if (value == null || !Number.isFinite(value)) return null;
   try {
     const fractionDigits = Intl.NumberFormat('fr-FR', {
       style: 'currency',
-      currency
+      currency: currency ?? 'EUR'
     }).resolvedOptions().maximumFractionDigits ?? 2;
     return value / Math.pow(10, fractionDigits);
   } catch {
@@ -33,9 +33,22 @@ export function minorToMajor(value: number | null | undefined, currency = 'EUR')
   }
 }
 
+export function majorToMinor(value: number | null | undefined, currency: string | null = 'EUR'): number | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  try {
+    const fractionDigits = Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: currency ?? 'EUR'
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+    return Math.round(value * Math.pow(10, fractionDigits));
+  } catch {
+    return Math.round(value * 100);
+  }
+}
+
 export function moneyMinor(
   minorValue: number | null | undefined,
-  currency = 'EUR',
+  currency: string | null = 'EUR',
   legacyMajorValue?: number | null
 ): string {
   const major = minorValue == null

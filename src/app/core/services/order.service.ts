@@ -6,7 +6,7 @@ import { orderPaymentControllerCancel as cancel } from '../../api/fn/orders/orde
 import { orderControllerGetComplianceDocuments as getComplianceDocuments } from '../../api/fn/orders/order-controller-get-compliance-documents';
 import { orderControllerGetOrder as getOrder } from '../../api/fn/orders/order-controller-get-order';
 import { orderControllerGetTracking as getTracking } from '../../api/fn/orders/order-controller-get-tracking';
-import { orderControllerMyOrders as myOrders } from '../../api/fn/orders/order-controller-my-orders';
+import { orderControllerMyOrdersPage as myOrders } from '../../api/fn/orders/order-controller-my-orders-page';
 import { orderControllerReorder as reorder3 } from '../../api/fn/orders/order-controller-reorder';
 import { invoiceControllerOrderInvoicePdf as orderInvoicePdf } from '../../api/fn/invoices/invoice-controller-order-invoice-pdf';
 import { apiErrorMessage } from '../utils/api-error';
@@ -45,10 +45,10 @@ export class OrderService {
     this.loading.set(true);
     this.error.set(null);
     this.api
-      .invoke(myOrders, { currency: 'EUR' })
+      .invoke(myOrders, { currency: 'EUR', page: 0, size: 100, sort: ['createdAt,desc'] })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (orders) => this.orders.set(orders ?? []),
+        next: (result) => this.orders.set(result.content ?? []),
         error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Vos commandes sont indisponibles.'))
       });
   }

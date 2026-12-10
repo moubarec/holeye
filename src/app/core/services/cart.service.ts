@@ -35,19 +35,18 @@ export class CartService {
   private readonly variantConstraints = signal<Record<string, { minOrderQuantity: number; quantityStep: number }>>({});
 
   readonly itemCount = computed(() =>
-    (this.cart()?.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
+    (this.cart()?.items ?? []).reduce((sum, item) => sum + (item.quantity ?? 0), 0)
   );
   readonly lineCount = computed(() => (this.cart()?.items ?? []).length);
   readonly isEmpty = computed(() => this.lineCount() === 0);
   readonly totalHt = computed(() =>
-    minorToMajor(this.cart()?.totalMinor, this.cart()?.currency ?? undefined) ?? this.cart()?.total ?? 0
+    minorToMajor(this.cart()?.totalMinor, this.cart()?.currency ?? undefined) ?? 0
   );
   readonly totalTtc = computed(() =>
-    minorToMajor(this.cart()?.totalIncludingTaxMinor, this.cart()?.currency ?? undefined)
-      ?? this.cart()?.totalIncludingTax ?? 0
+    minorToMajor(this.cart()?.totalIncludingTaxMinor, this.cart()?.currency ?? undefined) ?? 0
   );
   readonly totalTax = computed(() =>
-    minorToMajor(this.cart()?.totalTaxMinor, this.cart()?.currency ?? undefined) ?? this.cart()?.totalTax ?? 0
+    minorToMajor(this.cart()?.totalTaxMinor, this.cart()?.currency ?? undefined) ?? 0
   );
   readonly reverseCharge = computed(() => Boolean(this.cart()?.reverseChargeApplied));
   readonly reverseChargeNotice = computed(() => this.cart()?.reverseChargeNotice ?? '');
@@ -58,16 +57,13 @@ export class CartService {
       variantId: item.productVariantId ?? undefined,
       name: item.name ?? item.product?.name ?? '',
       sku: item.product?.sku ?? '',
-      quantity: item.quantity,
-      unitPrice: minorToMajor(item.priceMinor, item.currency ?? undefined) ?? item.price ?? 0,
+      quantity: item.quantity ?? 0,
+      unitPrice: minorToMajor(item.priceMinor, item.currency ?? undefined) ?? 0,
       unitPriceIncludingTax:
-        minorToMajor(item.priceIncludingTaxMinor, item.currency ?? undefined) ?? item.priceIncludingTax ?? 0,
-      subtotal:
-        minorToMajor(item.subtotalMinor, item.currency ?? undefined)
-          ?? item.subtotal
-          ?? (item.price ?? 0) * item.quantity,
+        minorToMajor(item.priceIncludingTaxMinor, item.currency ?? undefined) ?? 0,
+      subtotal: minorToMajor(item.subtotalMinor, item.currency ?? undefined) ?? 0,
       subtotalIncludingTax:
-        minorToMajor(item.subtotalIncludingTaxMinor, item.currency ?? undefined) ?? item.subtotalIncludingTax ?? 0,
+        minorToMajor(item.subtotalIncludingTaxMinor, item.currency ?? undefined) ?? 0,
       taxRate: item.taxRate ?? item.product?.taxRate ?? 20,
       minOrderQuantity: item.productVariantId
         ? item.minOrderQuantity ?? this.variantConstraints()[item.productVariantId]?.minOrderQuantity ?? item.product?.minOrderQuantity ?? 1
@@ -229,10 +225,7 @@ export class CartService {
 function normalizeCart(cart: CartDto): CartDto {
   return {
     ...cart,
-    items: cart.items ?? [],
-    total: cart.total ?? 0,
-    totalTax: cart.totalTax ?? 0,
-    totalIncludingTax: cart.totalIncludingTax ?? 0
+    items: cart.items ?? []
   };
 }
 

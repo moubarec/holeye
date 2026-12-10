@@ -7,5 +7,5 @@ import { PriceRange } from '../models/price-range';
 export interface ProductSearchFacets {
   brands: Array<BrandFacet>;
   categories: Array<CategoryFacet>;
-  priceRange?: (PriceRange | null);
+  priceRange: PriceRange;
 }

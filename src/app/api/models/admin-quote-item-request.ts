@@ -5,6 +5,10 @@ export interface AdminQuoteItemRequest {
   id?: string;
   productId?: string;
   quantity: number;
-  unitPrice: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
+  unitPriceMinor: number;
   variantId?: string;
 }

@@ -7,8 +7,8 @@ export interface StockMovementDto {
   createdAt: string;
   createdBy?: (UserDto | null);
   id: string;
-  movementType: 'PURCHASE' | 'SALE' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'DAMAGED';
-  quantity: number;
+  movementType?: ('PURCHASE' | 'SALE' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'DAMAGED' | null);
+  quantity?: (number | null);
   reason?: (string | null);
   referenceId?: (string | null);
   referenceType?: (string | null);

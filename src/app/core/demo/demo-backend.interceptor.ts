@@ -17,6 +17,7 @@ import {
   PagedModelOrderDto,
   PagedModelQuoteDto,
   PagedModelUserDto,
+  PickupRelayDto,
   ProductDocumentDto,
   ProductDto,
   ProductSearchFacets,
@@ -129,7 +130,7 @@ function facets(): ProductSearchFacets {
       categoryMap.set(categoryId, entry);
     }
   }
-  const prices = demoState.products.map((item) => item.price);
+  const prices = demoState.products.map((item) => (item.priceMinor ?? 0) / 100);
   return {
     brands: [...brandMap.values()].sort((a, b) => a.name.localeCompare(b.name)),
     categories: [...categoryMap.values()].sort((a, b) => a.name.localeCompare(b.name)),
@@ -149,13 +150,13 @@ function searchProducts(params: URLSearchParams): ProductDto[] {
     if (query && !haystack.includes(query)) return false;
     if (categoryIds.length > 0 && !(product.categoryIds ?? []).some((id) => categoryIds.includes(id))) return false;
     if (brandId && product.brandId !== brandId) return false;
-    if (product.price < minPrice || product.price > maxPrice) return false;
+    if ((product.priceMinor ?? 0) / 100 < minPrice || (product.priceMinor ?? 0) / 100 > maxPrice) return false;
     if (featured === 'true' && !product.featured) return false;
     return true;
   });
   const sort = params.get('sort') ?? '';
   if (sort.startsWith('price')) {
-    items = [...items].sort((a, b) => (sort.includes('desc') ? b.price - a.price : a.price - b.price));
+    items = [...items].sort((a, b) => (sort.includes('desc') ? (b.priceMinor ?? 0) - (a.priceMinor ?? 0) : (a.priceMinor ?? 0) - (b.priceMinor ?? 0)));
   } else if (sort.startsWith('name')) {
     items = [...items].sort((a, b) => (sort.includes('desc') ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name)));
   } else {
@@ -168,25 +169,21 @@ function cartItemFor(product: ProductDto, variantId: string | undefined, quantit
   const variant = findVariant(product.id, variantId);
   const effective = demoEffectivePrice(product.id ?? '', variant?.id, quantity);
   const taxRate = product.taxRate ?? 20;
-  const price = effective.price;
-  const subtotal = Math.round(price * quantity * 100) / 100;
-  const priceIncludingTax = Math.round(price * (1 + taxRate / 100) * 100) / 100;
-  const subtotalIncludingTax = Math.round(subtotal * (1 + taxRate / 100) * 100) / 100;
+  const priceMinor = effective.priceMinor;
+  const subtotalMinor = priceMinor * quantity;
+  const priceIncludingTaxMinor = Math.round(priceMinor * (1 + taxRate / 100));
+  const subtotalIncludingTaxMinor = Math.round(subtotalMinor * (1 + taxRate / 100));
   return {
     id: `ci-${product.id}-${variant?.id ?? 'base'}`,
     name: product.name,
     product,
     productVariantId: variant?.id ?? '',
     quantity,
-    price,
-    priceMinor: Math.round(price * 100),
-    priceIncludingTax,
-    priceIncludingTaxMinor: Math.round(priceIncludingTax * 100),
+    priceMinor,
+    priceIncludingTaxMinor,
     taxRate,
-    subtotal,
-    subtotalMinor: Math.round(subtotal * 100),
-    subtotalIncludingTax,
-    subtotalIncludingTaxMinor: Math.round(subtotalIncludingTax * 100),
+    subtotalMinor,
+    subtotalIncludingTaxMinor,
     currency: product.currency ?? 'EUR',
     minOrderQuantity: variant?.minOrderQuantity ?? product.minOrderQuantity ?? 1,
     quantityStep: variant?.quantityStep ?? product.quantityStep ?? 1,
@@ -204,16 +201,12 @@ function addToCart(productId: string, variantId: string | undefined, quantity: n
     (item) => item.product?.id === productId && item.productVariantId === variant?.id
   );
   if (existing) {
-    existing.quantity += applied;
-    existing.price = demoEffectivePrice(productId, variant?.id, existing.quantity).price;
+    existing.quantity = (existing.quantity ?? 0) + applied;
+    existing.priceMinor = demoEffectivePrice(productId, variant?.id, existing.quantity).priceMinor;
   } else {
     demoState.cart.items = [...(demoState.cart.items ?? []), cartItemFor(product, variant?.id, applied)];
   }
   return recalculateCart();
-}
-
-function quoteTotal(quote: QuoteDto): number {
-  return (quote.items ?? []).reduce((sum, item) => sum + (item.unitPrice ?? 0) * (item.quantity ?? 0), 0);
 }
 
 function createOrderFromCart(input: {
@@ -227,9 +220,9 @@ function createOrderFromCart(input: {
 }): OrderDto {
   const cart = demoState.cart;
   if (!cart.items || cart.items.length === 0) fail(422, 'Le panier est vide.');
-  const subtotal = cart.total ?? 0;
-  const tax = cart.totalTax ?? 0;
-  const shippingCost = 12.5;
+  const subtotalMinor = cart.totalMinor ?? 0;
+  const taxMinor = cart.totalTaxMinor ?? 0;
+  const shippingCostMinor = 1250;
   const order: OrderDto = demoResponse<OrderDto>({
     id: `o-${new Date().getFullYear()}-${1200 + demoState.orders.length + 1}`,
     status: 'PENDING_PAYMENT',
@@ -238,10 +231,10 @@ function createOrderFromCart(input: {
     manualPaymentMethod: input.manualPaymentMethod ?? 'WIRE_TRANSFER',
     currency: 'EUR',
     createdAt: new Date().toISOString(),
-    subtotal,
-    taxAmount: tax,
-    shippingCost,
-    total: Math.round((subtotal + tax + shippingCost) * 100) / 100,
+    subtotalMinor,
+    taxAmountMinor: taxMinor,
+    shippingCostMinor,
+    totalMinor: subtotalMinor + taxMinor + shippingCostMinor,
     customerPoNumber: input.customerPoNumber ?? '',
     buyerCompanyName: demoState.company.companyName,
     buyerSiret: demoState.company.siret ?? '',
@@ -259,11 +252,9 @@ function createOrderFromCart(input: {
       productId: item.product?.id ?? '',
       variantId: item.productVariantId ?? '',
       productName: item.name,
-      quantity: item.quantity,
-      price: item.price ?? 0,
-      priceMinor: Math.round((item.price ?? 0) * 100),
-      total: Math.round((item.price ?? 0) * item.quantity * 100) / 100,
-      totalMinor: Math.round((item.price ?? 0) * item.quantity * 100),
+      quantity: item.quantity ?? 0,
+      priceMinor: item.priceMinor ?? 0,
+      totalMinor: (item.priceMinor ?? 0) * (item.quantity ?? 0),
       currency: item.currency ?? 'EUR'
     }))
   });
@@ -294,16 +285,16 @@ function invoicePdf(order: OrderDto): Blob {
   ];
   for (const item of order.items ?? []) {
     lines.push({
-      text: `${item.productName.slice(0, 48).padEnd(50)} ${String(item.quantity).padStart(4)}  ${(item.price ?? 0).toFixed(2).padStart(10)}  ${(item.total ?? 0).toFixed(2).padStart(10)}`,
+      text: `${item.productName.slice(0, 48).padEnd(50)} ${String(item.quantity).padStart(4)}  ${((item.priceMinor ?? 0) / 100).toFixed(2).padStart(10)}  ${((item.totalMinor ?? 0) / 100).toFixed(2).padStart(10)}`,
       size: 8,
       gap: 12
     });
   }
   lines.push({ text: '', size: 8, gap: 10 });
-  lines.push({ text: `Total HT : ${(order.subtotal ?? 0).toFixed(2)} EUR`, size: 10, bold: true, gap: 14 });
-  lines.push({ text: `TVA : ${(order.taxAmount ?? 0).toFixed(2)} EUR`, size: 10, gap: 14 });
-  lines.push({ text: `Frais de port : ${(order.shippingCost ?? 0).toFixed(2)} EUR`, size: 10, gap: 14 });
-  lines.push({ text: `Total TTC : ${(order.total ?? 0).toFixed(2)} EUR`, size: 12, bold: true, gap: 24 });
+  lines.push({ text: `Total HT : ${((order.subtotalMinor ?? 0) / 100).toFixed(2)} EUR`, size: 10, bold: true, gap: 14 });
+  lines.push({ text: `TVA : ${((order.taxAmountMinor ?? 0) / 100).toFixed(2)} EUR`, size: 10, gap: 14 });
+  lines.push({ text: `Frais de port : ${((order.shippingCostMinor ?? 0) / 100).toFixed(2)} EUR`, size: 10, gap: 14 });
+  lines.push({ text: `Total TTC : ${((order.totalMinor ?? 0) / 100).toFixed(2)} EUR`, size: 12, bold: true, gap: 24 });
   if (order.reverseChargeApplied && order.reverseChargeNotice) {
     lines.push({ text: order.reverseChargeNotice, size: 8, gap: 12 });
   }
@@ -521,7 +512,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const quantity = Number(params.get('quantity') ?? '1');
       const variantId = params.get('variantId') ?? undefined;
       const result = demoEffectivePrice(effectiveMatch[1], variantId, quantity);
-      return of(ok({ price: result.price, currency: result.currency, priceSource: result.source }));
+      return of(ok({ priceMinor: result.priceMinor, currency: result.currency, priceSource: result.source }));
     }
     const variantsMatch = path.match(/^\/api\/v1\/products\/([^/]+)\/variants\/(?:active)?$/);
     if (variantsMatch && method === 'GET') {
@@ -535,6 +526,13 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
     const variantDocumentsMatch = path.match(/^\/api\/v1\/product-variants\/([^/]+)\/documents$/);
     if (variantDocumentsMatch && method === 'GET') return of(ok(demoState.documents.slice(0, 3)));
+    const variantMatch = path.match(/^\/api\/v1\/variants\/([^/]+)$/);
+    if (variantMatch && method === 'GET') {
+      const variant = demoState.products
+        .flatMap((product) => product.variants ?? [])
+        .find((entry) => entry.id === variantMatch[1]);
+      return variant ? of(ok(variant)) : throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Variante introuvable.' } }));
+    }
     const productMatch = path.match(/^\/api\/v1\/products\/([^/]+)$/);
     if (productMatch && method === 'GET') {
       const product = findProduct(productMatch[1]) ?? fail(404, 'Produit introuvable.');
@@ -543,18 +541,25 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
 
     // ---------- Panier ----------
     if (path === '/api/v1/cart' && method === 'GET') return of(ok(recalculateCart()));
-    if (path === '/api/v1/cart/add' && method === 'POST') {
+    if (path === '/api/v1/cart/items' && method === 'POST') {
       const input = bodyOf<{ productId: string; quantity: number; productVariantId?: string }>(request);
       const cart = addToCart(input.productId, input.productVariantId, input.quantity);
       return of(ok(cart));
     }
-    if (path === '/api/v1/cart/remove-product' && method === 'POST') {
-      const input = bodyOf<{ productId: string; quantity: number; productVariantId?: string }>(request);
+    if (path === '/api/v1/cart/items' && method === 'DELETE') {
+      demoState.cart.items = [];
+      return of(ok(recalculateCart()));
+    }
+    const cartItemMatch = path.match(/^\/api\/v1\/cart\/items\/([^/]+)$/);
+    if (cartItemMatch && method === 'DELETE') {
+      const productId = decodeURIComponent(cartItemMatch[1]);
+      const variantId = params.get('productVariantId') ?? undefined;
+      const quantity = Math.abs(Number(params.get('quantity') ?? '0'));
       const item = (demoState.cart.items ?? []).find(
-        (entry) => entry.product?.id === input.productId && entry.productVariantId === input.productVariantId
+        (entry) => entry.product?.id === productId && entry.productVariantId === variantId
       );
       if (item) {
-        item.quantity -= Math.abs(input.quantity);
+        item.quantity = (item.quantity ?? 0) - quantity;
         if (item.quantity <= 0) {
           demoState.cart.items = (demoState.cart.items ?? []).filter((entry) => entry !== item);
         }
@@ -601,40 +606,35 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
     if (path === '/api/v1/cart/pricing-preview' && method === 'POST') {
       const cart = recalculateCart();
-      const shippingCost = 12.5;
+      const shippingCostMinor = 1250;
       const reverseCharge = cart.reverseChargeApplied ?? false;
-      const tax = reverseCharge ? 0 : cart.totalTax ?? 0;
+      const taxMinor = reverseCharge ? 0 : cart.totalTaxMinor ?? 0;
+      const subtotalMinor = cart.totalMinor ?? 0;
       const preview: CheckoutPricingPreviewDto = {
         currency: 'EUR',
         pricingMode: 'TAX_EXCLUSIVE',
-        subtotal: cart.total ?? 0,
-        subtotalMinor: Math.round((cart.total ?? 0) * 100),
-        shippingCost,
-        shippingCostMinor: Math.round(shippingCost * 100),
-        shippingTax: 0,
+        subtotalMinor,
+        shippingCostMinor,
         shippingTaxMinor: 0,
-        taxBreakdown: reverseCharge ? {} : { '20': tax },
-        taxBreakdownMinor: reverseCharge ? {} : { '20': Math.round(tax * 100) },
-        totalTax: tax,
-        totalTaxMinor: Math.round(tax * 100),
-        total: Math.round(((cart.total ?? 0) + tax + shippingCost) * 100) / 100,
-        totalMinor: Math.round(((cart.total ?? 0) + tax + shippingCost) * 100),
+        taxBreakdownMinor: reverseCharge ? {} : { '20': taxMinor },
+        totalTaxMinor: taxMinor,
+        totalMinor: subtotalMinor + taxMinor + shippingCostMinor,
         reverseChargeApplied: reverseCharge,
         reverseChargeNotice: cart.reverseChargeNotice ?? '',
         promotionCode: '',
-        promotionDiscountAmount: 0,
         promotionDiscountAmountMinor: 0
       };
       return of(ok(preview));
     }
     if (path === '/api/v1/cart/validate' && method === 'POST') {
       const cart = recalculateCart();
-      const itemCount = (cart.items ?? []).reduce((sum, item) => sum + item.quantity, 0);
+      const itemCount = (cart.items ?? []).reduce((sum, item) => sum + (item.quantity ?? 0), 0);
       return of(
         ok({
           valid: (cart.items ?? []).length > 0,
           itemCount,
-          currentTotal: cart.total,
+          currentTotalMinor: cart.totalMinor ?? 0,
+          currency: cart.currency ?? 'EUR',
           errors: (cart.items ?? []).length === 0 ? ['Le panier est vide.'] : [],
           warnings: []
         })
@@ -644,29 +644,24 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       demoState.cart.items = [];
       return of(ok(recalculateCart()));
     }
-
     // ---------- Devis ----------
     if (path === '/api/v1/quotes' && method === 'GET') {
       return of(ok(demoState.quotes.filter((quote) => quote.userId === 'u-b2b-001')));
     }
     if (path === '/api/v1/quotes' && method === 'POST') {
-      const input = bodyOf<{ items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>; notes?: string; validUntil?: string }>(request);
+      const input = bodyOf<{ items: Array<{ productId: string; variantId?: string; quantity: number; proposedPriceMinor?: number }>; notes?: string; validUntil?: string }>(request);
       const items: QuoteItemDto[] = input.items.map((item, index) => {
-        const effective = demoEffectivePrice(item.productId, item.variantId, item.quantity);
-        const unitPrice = item.proposedPrice ?? effective.price;
+        const effective = demoEffectivePrice(item.productId, item.variantId ?? undefined, item.quantity);
+        const unitPriceMinor = item.proposedPriceMinor ?? effective.priceMinor;
         return {
           id: `qi-${Date.now()}-${index}`,
           productId: item.productId,
           variantId: item.variantId ?? '',
           quantity: item.quantity,
-          unitPrice,
-          unitPriceMinor: Math.round(unitPrice * 100),
-          catalogUnitPrice: effective.price,
-          catalogUnitPriceMinor: Math.round(effective.price * 100),
-          proposedPrice: item.proposedPrice ?? unitPrice,
-          proposedPriceMinor: Math.round((item.proposedPrice ?? unitPrice) * 100),
-          lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
-          lineTotalMinor: Math.round(unitPrice * item.quantity * 100),
+          unitPriceMinor,
+          catalogUnitPriceMinor: effective.priceMinor,
+          proposedPriceMinor: item.proposedPriceMinor ?? unitPriceMinor,
+          lineTotalMinor: unitPriceMinor * item.quantity,
           currency: 'EUR'
         };
       });
@@ -683,11 +678,8 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         customerCompanyName: '',
         sentAt: '',
         sentBy: '',
-        subtotal: 0,
         subtotalMinor: 0,
-        taxAmount: 0,
         taxAmountMinor: 0,
-        total: 0,
         totalMinor: 0,
         items
       };
@@ -707,18 +699,20 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const quote = demoState.quotes.find((item) => item.id === convertQuoteMatch[1]) ?? fail(404, 'Devis introuvable.');
       demoState.cart.items = (quote.items ?? []).map((item) => {
         const product = findProduct(item.productId ?? undefined);
-        const price = item.unitPrice ?? product?.price ?? 0;
+        const priceMinor = item.unitPriceMinor ?? product?.priceMinor ?? 0;
         const quantity = item.quantity ?? 1;
+        const taxRate = product?.taxRate ?? 20;
         return demoResponse<CartItemDto>({
           id: `ci-${item.id}`,
           name: productLabel(item.productId ?? '', item.variantId ?? undefined),
           product,
           productVariantId: item.variantId ?? '',
           quantity,
-          price,
-          priceMinor: Math.round(price * 100),
-          subtotal: Math.round(price * quantity * 100) / 100,
-          subtotalMinor: Math.round(price * quantity * 100),
+          priceMinor,
+          priceIncludingTaxMinor: Math.round(priceMinor * (1 + taxRate / 100)),
+          taxRate,
+          subtotalMinor: priceMinor * quantity,
+          subtotalIncludingTaxMinor: Math.round(priceMinor * quantity * (1 + taxRate / 100)),
           currency: item.currency ?? 'EUR'
         });
       });
@@ -735,7 +729,11 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
 
     // ---------- Commandes ----------
-    if (path === '/api/v1/orders/my' && method === 'GET') return of(ok(demoState.orders));
+    if (path === '/api/v1/orders/my/page' && method === 'GET') {
+      const pageIndex = Number(params.get('page') ?? '0');
+      const size = Number(params.get('size') ?? '20');
+      return of(ok(page(demoState.orders, pageIndex, size)));
+    }
     const reorderMatch = path.match(/^\/api\/v1\/orders\/([^/]+)\/reorder$/);
     if (reorderMatch && method === 'POST') {
       const order = demoState.orders.find((item) => item.id === reorderMatch[1]) ?? fail(404, 'Commande introuvable.');
@@ -746,15 +744,15 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
           warnings.push(`${item.productName} n’est plus disponible.`);
           continue;
         }
-        const variant = findVariant(item.productId, item.variantId);
+        const variant = findVariant(item.productId, item.variantId ?? undefined);
         if (!variant?.isActive) {
           warnings.push(`${product.name} : la variante n’est plus active.`);
           continue;
         }
-        addToCart(item.productId, item.variantId, item.quantity);
-        const effective = demoEffectivePrice(item.productId, item.variantId, item.quantity);
-        if (Math.abs(effective.price - item.price) > 0.001) {
-          warnings.push(`${product.name} : prix actualisé de ${item.price.toFixed(2)} à ${effective.price.toFixed(2)} €.`);
+        addToCart(item.productId, item.variantId ?? undefined, item.quantity);
+        const effective = demoEffectivePrice(item.productId, item.variantId ?? undefined, item.quantity);
+        if (Math.abs(effective.priceMinor - (item.priceMinor ?? 0)) > 0) {
+          warnings.push(`${product.name} : prix actualisé de ${((item.priceMinor ?? 0) / 100).toFixed(2)} à ${(effective.priceMinor / 100).toFixed(2)} €.`);
         }
       }
       const result: ReorderResult = { cart: recalculateCart(), warnings };
@@ -790,6 +788,34 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
 
     // ---------- Checkout ----------
+    if (path === '/api/v1/shipping/relays' && method === 'GET') {
+      const postalCode = params.get('postalCode') ?? '75011';
+      return of(
+        ok(
+          demoResponse<PickupRelayDto[]>([
+            {
+              id: 'relay-demo-1',
+              code: 'RELAY-75011-01',
+              name: 'Point relais Holyeye — Paris 11',
+              addressLine1: '24 rue de la Roquette',
+              addressLine2: '',
+              postalCode,
+              city: 'Paris',
+              countryCode: params.get('countryCode') ?? 'FR',
+              latitude: 48.8566,
+              longitude: 2.3522,
+              phone: '01 23 45 67 89',
+              provider: 'DEMO',
+              pickupFeeMinor: 0,
+              currency: 'EUR',
+              isActive: true,
+              createdAt: '2026-01-01T00:00:00Z',
+              updatedAt: '2026-01-01T00:00:00Z'
+            }
+          ])
+        )
+      );
+    }
     if (path === '/api/v1/checkout/session' && method === 'POST') {
       const input = bodyOf<CreateCheckoutSessionRequest>(request);
       checkoutSession = {
@@ -815,6 +841,10 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         customerPoNumber: input.customerPoNumber ?? ''
       };
       return of(ok(checkoutSession));
+    }
+    const checkoutSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)$/);
+    if (checkoutSessionMatch && method === 'GET') {
+      return of(ok(checkoutSession ?? demoResponse<DemoCheckoutSession>({ id: checkoutSessionMatch[1], step: 'SHIPPING' })));
     }
     const shippingSessionMatch = path.match(/^\/api\/v1\/checkout\/session\/([^/]+)\/shipping$/);
     if (shippingSessionMatch && method === 'PUT') {
@@ -846,6 +876,11 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     }
 
     // ---------- Administration B2B ----------
+    if (path === '/api/v1/admin/pricing/negotiated-prices/page' && method === 'GET') {
+      const pageIndex = Number(params.get('page') ?? '0');
+      const size = Number(params.get('size') ?? '20');
+      return of(ok(page(demoState.negotiatedPrices, pageIndex, size)));
+    }
     if (path === '/api/v1/admin/pricing/negotiated-prices' && method === 'GET') {
       return of(ok(demoState.negotiatedPrices));
     }
@@ -871,6 +906,11 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       };
       demoState.negotiatedPrices[index] = updated;
       return of(ok(updated));
+    }
+    if (path === '/api/v1/admin/pricing/customer-group-prices/page' && method === 'GET') {
+      const pageIndex = Number(params.get('page') ?? '0');
+      const size = Number(params.get('size') ?? '20');
+      return of(ok(page(demoState.groupPrices, pageIndex, size)));
     }
     if (path === '/api/v1/admin/pricing/customer-group-prices' && method === 'GET') {
       return of(ok(demoState.groupPrices));
@@ -904,6 +944,13 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       user.enabled = !user.enabled;
       return of(ok(user));
     }
+    if (path === '/api/v1/admin/users' && method === 'GET') {
+      const pageIndex = Number(params.get('page') ?? '0');
+      const size = Number(params.get('size') ?? '20');
+      const paged = page(demoState.users, pageIndex, size);
+      const result: PagedModelUserDto = { content: paged.content, page: paged.page };
+      return of(ok(result));
+    }
     if (path === '/api/v1/admin/users/roles' && method === 'GET') {
       const pageIndex = Number(params.get('page') ?? '0');
       const size = Number(params.get('size') ?? '20');
@@ -922,24 +969,21 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const input = bodyOf<AdminQuoteCreateRequest>(request);
       const items: QuoteItemDto[] = input.items.map((item) => {
         const product = findProduct(item.productId ?? undefined);
+        const unitPriceMinor = item.unitPriceMinor ?? product?.priceMinor ?? 0;
         return {
           id: `qi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           productId: item.productId,
           variantId: item.variantId ?? '',
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          unitPriceMinor: Math.round(item.unitPrice * 100),
-          catalogUnitPrice: product?.price ?? item.unitPrice,
-          catalogUnitPriceMinor: Math.round((product?.price ?? item.unitPrice) * 100),
-          proposedPrice: item.unitPrice,
-          proposedPriceMinor: Math.round(item.unitPrice * 100),
+          unitPriceMinor,
+          catalogUnitPriceMinor: product?.priceMinor ?? unitPriceMinor,
+          proposedPriceMinor: unitPriceMinor,
           currency: input.currency ?? 'EUR',
-          lineTotal: item.unitPrice * item.quantity,
-          lineTotalMinor: Math.round(item.unitPrice * item.quantity * 100)
+          lineTotalMinor: unitPriceMinor * item.quantity
         };
       });
-      const subtotal = items.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
-      const taxAmount = Math.round(subtotal * 0.2 * 100) / 100;
+      const subtotalMinor = items.reduce((sum, item) => sum + (item.lineTotalMinor ?? 0), 0);
+      const taxAmountMinor = Math.round(subtotalMinor * 0.2);
       const user = demoState.users.find((entry) => entry.id === input.userId);
       const quote: QuoteDto = {
         id: `q-${new Date().getFullYear()}-${String(demoState.quotes.length + 1).padStart(3, '0')}`,
@@ -953,12 +997,9 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         validUntil: input.validUntil ?? new Date(Date.now() + 30 * 86400000).toISOString(),
         sentAt: '',
         sentBy: '',
-        subtotal,
-        subtotalMinor: Math.round(subtotal * 100),
-        taxAmount,
-        taxAmountMinor: Math.round(taxAmount * 100),
-        total: subtotal + taxAmount,
-        totalMinor: Math.round((subtotal + taxAmount) * 100),
+        subtotalMinor,
+        taxAmountMinor,
+        totalMinor: subtotalMinor + taxAmountMinor,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -977,31 +1018,28 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
       const items: QuoteItemDto[] = input.items.map((line) => {
         const existing = quote.items?.find((item) => item.id === line.id);
         const product = findProduct(line.productId ?? existing?.productId ?? undefined);
+        const unitPriceMinor = line.unitPriceMinor ?? existing?.unitPriceMinor ?? product?.priceMinor ?? 0;
         return {
           ...existing,
           id: line.id ?? existing?.id ?? `qi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           productId: line.productId ?? existing?.productId ?? '',
           variantId: line.variantId ?? existing?.variantId ?? '',
           quantity: line.quantity,
-          unitPrice: line.unitPrice,
-          unitPriceMinor: Math.round(line.unitPrice * 100),
-          catalogUnitPrice: existing?.catalogUnitPrice ?? product?.price ?? line.unitPrice,
-          catalogUnitPriceMinor: Math.round((existing?.catalogUnitPrice ?? product?.price ?? line.unitPrice) * 100),
-          proposedPrice: existing?.proposedPrice ?? line.unitPrice,
-          proposedPriceMinor: Math.round((existing?.proposedPrice ?? line.unitPrice) * 100),
+          unitPriceMinor,
+          catalogUnitPriceMinor: existing?.catalogUnitPriceMinor ?? product?.priceMinor ?? unitPriceMinor,
+          proposedPriceMinor: existing?.proposedPriceMinor ?? unitPriceMinor,
           currency: existing?.currency ?? quote.currency ?? 'EUR',
-          lineTotal: line.unitPrice * line.quantity,
-          lineTotalMinor: Math.round(line.unitPrice * line.quantity * 100)
+          lineTotalMinor: unitPriceMinor * line.quantity
         };
       });
-      const subtotal = items.reduce((sum, item) => sum + (item.lineTotal ?? 0), 0);
-      const taxAmount = Math.round(subtotal * 0.2 * 100) / 100;
+      const subtotalMinor = items.reduce((sum, item) => sum + (item.lineTotalMinor ?? 0), 0);
+      const taxAmountMinor = Math.round(subtotalMinor * 0.2);
       quote.items = items;
       quote.notes = input.notes ?? quote.notes;
       quote.validUntil = input.validUntil ?? quote.validUntil;
-      quote.subtotal = subtotal;
-      quote.taxAmount = taxAmount;
-      quote.total = subtotal + taxAmount;
+      quote.subtotalMinor = subtotalMinor;
+      quote.taxAmountMinor = taxAmountMinor;
+      quote.totalMinor = subtotalMinor + taxAmountMinor;
       quote.updatedAt = new Date().toISOString();
       return of(ok(quote));
     }

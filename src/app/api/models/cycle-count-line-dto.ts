@@ -3,8 +3,8 @@
 
 export interface CycleCountLineDto {
   countedQuantity?: (number | null);
-  expectedQuantity?: (number | null);
+  expectedQuantity: number;
   notes?: (string | null);
-  stockId?: (string | null);
+  stockId: string;
   variance?: (number | null);
 }

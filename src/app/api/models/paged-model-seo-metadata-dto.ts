@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { SeoMetadataDto } from '../models/seo-metadata-dto';
 export interface PagedModelSeoMetadataDto {
-  content?: (Array<SeoMetadataDto> | null);
+  content: Array<SeoMetadataDto>;
   page?: (PageMetadata | null);
 }

@@ -17,7 +17,10 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import {
   downloadBlob,
   formatDate,
+  majorToMinor,
+  minorToMajor,
   money,
+  moneyMinor,
   numberFr,
   quoteStatusLabel
 } from '../../../core/utils/format';
@@ -185,12 +188,12 @@ interface QuoteDraftItem {
                       <app-status-badge kind="quote" [status]="quote.status" />
                     </span>
                     <span class="mt-0.5 block truncate text-[11px] text-ink-500">
-                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items.length }} ligne(s) · {{ formatDate(quote.createdAt) }}
+                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items?.length ?? 0 }} ligne(s) · {{ formatDate(quote.createdAt) }}
                     </span>
                   </span>
                   <span class="text-right">
                     <span class="block font-display text-sm font-black tabular-nums text-ink-900">{{ money(displayTotal(quote)) }}</span>
-                    <span class="block text-[10px] text-ink-400">{{ numberFr(quote.items.reduce(sumQuantity, 0)) }} unités</span>
+                    <span class="block text-[10px] text-ink-400">{{ numberFr((quote.items ?? []).reduce(sumQuantity, 0)) }} unités</span>
                   </span>
                   <app-icon name="chevron-right" [size]="13" class="shrink-0 text-ink-300" />
                 </button>
@@ -231,7 +234,7 @@ interface QuoteDraftItem {
                             <div class="min-w-0">
                               <p class="truncate text-xs font-semibold text-ink-900">{{ itemLabel(item) }}</p>
                               <p class="mt-0.5 text-[10px] text-ink-500">
-                                {{ numberFr(quantityFor(item)) }} unité(s) · référence {{ money(item.unitPrice) }} HT
+                                {{ numberFr(quantityFor(item)) }} unité(s) · référence {{ money(unitPriceFor(item)) }} HT
                                 @if (item.variantId) { · variante }
                               </p>
                             </div>
@@ -456,7 +459,7 @@ export class B2bQuotesComponent {
     this.patchCreateItem(key, {
       productId,
       variantId: '',
-      unitPrice: product?.price ?? 0
+      unitPrice: minorToMajor(product?.priceMinor, product?.currency) ?? 0
     });
     if (productId) this.loadVariants(productId);
   }
@@ -467,9 +470,10 @@ export class B2bQuotesComponent {
       ? this.variantsFor(item.productId).find((option) => option.id === variantId)
       : undefined;
     const product = this.products().find((entry) => entry.id === item?.productId);
+    const variantMinor = variant?.priceMinor ?? product?.priceMinor;
     this.patchCreateItem(key, {
       variantId,
-      unitPrice: variant?.price ?? product?.price ?? 0
+      unitPrice: minorToMajor(variantMinor, variant?.currency ?? product?.currency) ?? 0
     });
   }
 
@@ -503,7 +507,7 @@ export class B2bQuotesComponent {
         productId: item.productId,
         variantId: item.variantId || undefined,
         quantity: item.quantity,
-        unitPrice: item.unitPrice
+        unitPriceMinor: majorToMinor(item.unitPrice, 'EUR') ?? 0
       }))
     };
     this.admin.createQuote(request).subscribe({
@@ -537,7 +541,11 @@ export class B2bQuotesComponent {
 
   unitPriceFor(item: QuoteItemDto): number {
     const key = item.id ?? item.productId ?? '';
-    return this.linePrices()[key] ?? item.unitPrice ?? 0;
+    return (
+      this.linePrices()[key] ??
+      minorToMajor(item.unitPriceMinor ?? item.proposedPriceMinor, item.currency ?? undefined) ??
+      0
+    );
   }
 
   quantityFor(item: QuoteItemDto): number {
@@ -583,7 +591,10 @@ export class B2bQuotesComponent {
 
   displayDelta(quote: QuoteDto): number {
     const catalog = (quote.items ?? []).reduce(
-      (sum, item) => sum + (item.unitPrice ?? 0) * this.quantityFor(item),
+      (sum, item) =>
+        sum +
+        (minorToMajor(item.unitPriceMinor ?? item.proposedPriceMinor, item.currency ?? quote.currency ?? undefined) ?? 0) *
+          this.quantityFor(item),
       0
     );
     return Math.round((this.displayTotal(quote) - catalog) * 100) / 100;
@@ -617,7 +628,7 @@ export class B2bQuotesComponent {
         productId: item.productId ?? undefined,
         variantId: item.variantId ?? undefined,
         quantity: this.quantityFor(item),
-        unitPrice: this.unitPriceFor(item)
+        unitPriceMinor: majorToMinor(this.unitPriceFor(item), quote.currency ?? 'EUR') ?? 0
       }))
     };
     this.admin.updateQuoteItems(quote.id, request).subscribe({

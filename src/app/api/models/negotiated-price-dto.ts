@@ -8,7 +8,6 @@ export interface NegotiatedPriceDto {
   currency?: (string | null);
   id: string;
   minQuantity?: (number | null);
-  price?: (number | null);
   priceMinor?: (number | null);
   productId?: (string | null);
   updatedAt?: (string | null);

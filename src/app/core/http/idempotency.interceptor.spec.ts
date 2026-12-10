@@ -9,7 +9,7 @@ describe('idempotencyInterceptor', () => {
     vi.stubGlobal('crypto', {
       randomUUID: vi.fn(() => '00000000-0000-4000-8000-000000000001')
     });
-    const request = new HttpRequest('POST', '/api/v1/orders');
+    const request = new HttpRequest<Record<string, never>>('POST', '/api/v1/orders', {});
     const next = vi.fn<HttpHandlerFn>(() => of(new HttpResponse({ status: 200 })));
 
     idempotencyInterceptor(request, next);

@@ -16,7 +16,8 @@ export interface FraudWebhookControllerHandleFraudWebhook$Params {
       body: string
 }
 
-export function fraudWebhookControllerHandleFraudWebhook(http: HttpClient, rootUrl: string, params: FraudWebhookControllerHandleFraudWebhook$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {
+export function fraudWebhookControllerHandleFraudWebhook(http: HttpClient, rootUrl: string, params: FraudWebhookControllerHandleFraudWebhook$Params, context?: HttpContext): Observable<StrictHttpResponse<{
+}>> {
   const rb = new RequestBuilder(rootUrl, fraudWebhookControllerHandleFraudWebhook.PATH, 'post');
   if (params) {
     rb.path('orderId', params.orderId, {});
@@ -31,7 +32,8 @@ export function fraudWebhookControllerHandleFraudWebhook(http: HttpClient, rootU
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<string>;
+      return r as StrictHttpResponse<{
+      }>;
     })
   );
 }

@@ -8,7 +8,7 @@ import { quoteControllerCreateQuote as createQuote } from '../../api/fn/quotes/q
 import { quoteControllerGetQuote as getQuote } from '../../api/fn/quotes/quote-controller-get-quote';
 import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
 import { apiErrorMessage } from '../utils/api-error';
-import { minorToMajor } from '../utils/format';
+import { minorToMajor, majorToMinor } from '../utils/format';
 import { QuoteLineView } from '../models/ui.models';
 
 @Injectable({ providedIn: 'root' })
@@ -63,7 +63,7 @@ export class QuoteService {
             productId: item.productId,
             variantId: item.variantId ?? undefined,
             quantity: item.quantity,
-            proposedPrice: item.proposedPrice
+            proposedPriceMinor: majorToMinor(item.proposedPrice, 'EUR') ?? undefined
           })),
           validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString()
         }
@@ -94,23 +94,25 @@ export class QuoteService {
   }
 
   linesOf(quote: QuoteDto): QuoteLineView[] {
-    return (quote.items ?? []).map((item) => ({
-      productId: item.productId ?? '',
-      variantId: item.variantId ?? undefined,
-      name: item.productId ?? 'Ligne',
-      sku: '',
-      quantity: item.quantity ?? 0,
-      unitPrice:
-        minorToMajor(item.unitPriceMinor, item.currency ?? undefined)
-          ?? minorToMajor(item.proposedPriceMinor, item.currency ?? undefined)
-          ?? item.unitPrice
-          ?? item.proposedPrice
-          ?? 0,
-      total: minorToMajor(item.lineTotalMinor, item.currency ?? undefined) ?? (item.unitPrice ?? 0) * (item.quantity ?? 0)
-    }));
+    return (quote.items ?? []).map((item) => {
+      const currency = item.currency ?? quote.currency ?? undefined;
+      return {
+        productId: item.productId ?? '',
+        variantId: item.variantId ?? undefined,
+        name: item.productId ?? 'Ligne',
+        sku: '',
+        quantity: item.quantity ?? 0,
+        unitPrice:
+          minorToMajor(item.unitPriceMinor ?? item.proposedPriceMinor, currency) ?? 0,
+        total: minorToMajor(item.lineTotalMinor, currency) ?? 0
+      };
+    });
   }
 
   totalOf(quote: QuoteDto): number {
-    return (quote.items ?? []).reduce((sum, item) => sum + (item.unitPrice ?? 0) * (item.quantity ?? 0), 0);
+    const totalMinor =
+      quote.subtotalMinor ??
+      (quote.items ?? []).reduce((sum, item) => sum + (item.lineTotalMinor ?? 0), 0);
+    return minorToMajor(totalMinor, quote.currency ?? undefined) ?? 0;
   }
 }

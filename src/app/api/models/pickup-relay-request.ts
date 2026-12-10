@@ -15,14 +15,7 @@ export interface PickupRelayRequest {
   phone?: string;
 
   /**
-   * Legacy major-unit amount; use pickupFeeMinor and currency.
-   *
-   * @deprecated
-   */
-  pickupFee?: number;
-
-  /**
-   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   * Pickup fee in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   pickupFeeMinor?: number;
   postalCode?: string;

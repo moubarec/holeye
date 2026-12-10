@@ -3,26 +3,26 @@
 
 import { UserAddressDto } from '../models/user-address-dto';
 export interface UserDto {
-  authProvider?: string;
-  billingAddress?: UserAddressDto;
-  companyName?: string;
-  createdAt?: string;
-  currency?: string;
-  customerGroup?: 'WHOLESALE' | 'B2B';
+  authProvider?: (string | null);
+  billingAddress?: (UserAddressDto | null);
+  companyName?: (string | null);
+  createdAt: string;
+  currency?: (string | null);
+  customerGroup?: ('WHOLESALE' | 'B2B' | null);
   email: string;
   enabled: boolean;
   firstName: string;
   id: string;
-  isMfaEnabled?: boolean;
-  kybStatus?: string;
-  language?: string;
-  lastLoginAt?: string;
+  isMfaEnabled?: (boolean | null);
+  kybStatus?: (string | null);
+  language?: (string | null);
+  lastLoginAt?: (string | null);
   lastName: string;
   name: string;
-  phone?: string;
+  phone?: (string | null);
   role: 'ROLE_SUPER_ADMIN' | 'ROLE_ADMIN' | 'ROLE_MODERATOR' | 'ROLE_SUPPORT' | 'ROLE_BUSINESS';
-  shippingAddress?: UserAddressDto;
-  siret?: string;
-  vatNumber?: string;
-  vatValidated?: boolean;
+  shippingAddress?: (UserAddressDto | null);
+  siret?: (string | null);
+  vatNumber?: (string | null);
+  vatValidated?: (boolean | null);
 }

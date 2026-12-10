@@ -3,7 +3,7 @@
 
 import { ExchangeRequestItemDto } from '../models/exchange-request-item-dto';
 export interface ExchangeRequestCreateDto {
-  items?: Array<ExchangeRequestItemDto>;
+  items: Array<ExchangeRequestItemDto>;
   notes?: string;
   reason?: string;
 }

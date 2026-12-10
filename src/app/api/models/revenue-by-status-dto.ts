@@ -3,7 +3,11 @@
 
 export interface RevenueByStatusDto {
   count: number;
-  currency?: (string | null);
+  currency: string;
   status: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
-  total?: (number | null);
+
+  /**
+   * Total revenue for this status in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  totalMinor: number;
 }

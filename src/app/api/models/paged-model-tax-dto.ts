@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { TaxDto } from '../models/tax-dto';
 export interface PagedModelTaxDto {
-  content?: (Array<TaxDto> | null);
+  content: Array<TaxDto>;
   page?: (PageMetadata | null);
 }

@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { ShippingConfigDto } from '../../models/shipping-config-dto';
+import { ShippingConfigDtoRequest } from '../../models/shipping-config-dto-request';
 
 export interface ShippingConfigControllerUpsert$Params {
-      body: Array<ShippingConfigDto>
+      body: Array<ShippingConfigDtoRequest>
 }
 
 export function shippingConfigControllerUpsert(http: HttpClient, rootUrl: string, params: ShippingConfigControllerUpsert$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ShippingConfigDto>>> {

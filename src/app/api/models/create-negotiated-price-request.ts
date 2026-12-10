@@ -7,13 +7,6 @@ export interface CreateNegotiatedPriceRequest {
   minQuantity?: number;
 
   /**
-   * Legacy major-unit amount; use priceMinor and currency.
-   *
-   * @deprecated
-   */
-  price?: number;
-
-  /**
    * Amount in the ISO 4217 currency's minor unit (for example cents).
    */
   priceMinor?: number;

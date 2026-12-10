@@ -4,19 +4,16 @@
 export interface ShippingRateQuoteDto {
 
   /**
-   * Legacy major-unit amount; use amountMinor and currency.
-   *
-   * @deprecated
+   * Shipping rate in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
-  amount: number;
-  amountMinor?: (number | null);
-  carrier: string;
-  currency: string;
+  amountMinor: number;
+  carrier?: (string | null);
+  currency?: (string | null);
   estimatedDeliveryEnd?: (string | null);
   estimatedDeliveryStart?: (string | null);
   externalRateId?: (string | null);
-  provider: string;
-  serviceCode: string;
+  provider?: (string | null);
+  serviceCode?: (string | null);
   serviceName?: (string | null);
   splitShipment: boolean;
   warehouseId?: (string | null);

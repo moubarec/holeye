@@ -5,13 +5,10 @@ import { CartItemDto } from '../models/cart-item-dto';
 export interface CartDto {
   currency?: (string | null);
   id: string;
-  items: Array<CartItemDto>;
+  items?: (Array<CartItemDto> | null);
   reverseChargeApplied?: (boolean | null);
   reverseChargeNotice?: (string | null);
-  total?: (number | null);
-  totalIncludingTax?: (number | null);
   totalIncludingTaxMinor?: (number | null);
   totalMinor?: (number | null);
-  totalTax?: (number | null);
   totalTaxMinor?: (number | null);
 }

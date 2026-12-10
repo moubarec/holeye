@@ -6,7 +6,7 @@ export interface PurchaseOrderDto {
   createdAt: string;
   expectedAt?: (string | null);
   id: string;
-  lines: Array<PurchaseOrderLineDto>;
+  lines?: (Array<PurchaseOrderLineDto> | null);
   receivedAt?: (string | null);
   status: 'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED';
   supplierName?: (string | null);

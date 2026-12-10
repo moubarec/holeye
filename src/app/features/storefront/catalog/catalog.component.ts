@@ -15,7 +15,7 @@ import { UniverseService } from '../../../core/services/universe.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { numberFr } from '../../../core/utils/format';
+import { minorToMajor, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
@@ -311,8 +311,8 @@ import { ProductDto } from '../../../api/models';
 
                     <div class="mt-3 flex items-end justify-between gap-2">
                       <app-price-display
-                        [amount]="product.price"
-                        [amountTtc]="product.priceIncludingTax"
+                        [amount]="minorToMajor(product.priceMinor, product.currency) ?? 0"
+                        [amountTtc]="minorToMajor(product.priceIncludingTaxMinor, product.currency) ?? 0"
                         size="md"
                         [caption]="'MOQ ' + (product.minOrderQuantity ?? 1) + ' · pas ' + (product.quantityStep ?? 1)"
                       />
@@ -365,6 +365,7 @@ import { ProductDto } from '../../../api/models';
 })
 export class CatalogComponent {
   readonly catalog = inject(CatalogService);
+  readonly minorToMajor = minorToMajor;
   readonly universe = inject(UniverseService);
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);

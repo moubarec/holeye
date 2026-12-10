@@ -4,6 +4,6 @@
 import { ExchangeRequestDto } from '../models/exchange-request-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelExchangeRequestDto {
-  content?: (Array<ExchangeRequestDto> | null);
+  content: Array<ExchangeRequestDto>;
   page?: (PageMetadata | null);
 }

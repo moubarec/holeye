@@ -3,7 +3,7 @@
 
 import { OrderItemOperationRequest } from '../models/order-item-operation-request';
 export interface ReturnRequestCreateDto {
-  items?: Array<OrderItemOperationRequest>;
+  items: Array<OrderItemOperationRequest>;
   notes?: string;
   reason?: string;
 }

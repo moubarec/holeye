@@ -18,6 +18,7 @@ import { checkoutSessionControllerUpdatePayment as updatePayment } from '../../a
 import { checkoutSessionControllerUpdateShipping as updateShipping } from '../../api/fn/checkout-session/checkout-session-controller-update-shipping';
 import { shippingControllerGetRelays as getRelays } from '../../api/fn/shipping/shipping-controller-get-relays';
 import { apiErrorMessage } from '../utils/api-error';
+import { minorToMajor } from '../utils/format';
 import { ShippingOption } from '../models/ui.models';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
@@ -184,7 +185,7 @@ export class CheckoutService {
             label: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Livraison express' : 'Livraison standard',
             description: 'Offre tarifaire calculée côté serveur selon l’adresse et le colis.',
             estimated: relay ? 'Selon le point relais' : body.shippingMethod === 'express' ? '24 à 48 h' : '2 à 5 jours',
-            price: preview.shippingCost ?? 0,
+            price: minorToMajor(preview.shippingCostMinor, preview.currency ?? undefined) ?? 0,
             relay
           };
         });

@@ -15,7 +15,6 @@ export interface PickupRelayDto {
   longitude?: (number | null);
   name?: (string | null);
   phone?: (string | null);
-  pickupFee?: (number | null);
   pickupFeeMinor?: (number | null);
   postalCode?: (string | null);
   provider?: (string | null);

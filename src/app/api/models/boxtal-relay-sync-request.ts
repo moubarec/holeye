@@ -3,7 +3,7 @@
 
 export interface BoxtalRelaySyncRequest {
   city?: string;
-  countryCode?: string;
+  countryCode: string;
   networks?: Array<string>;
   postalCode?: string;
 }

@@ -13,7 +13,7 @@ import {
 import { productSearchControllerSearch as search1 } from '../../../api/fn/product-search/product-search-controller-search';
 import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../../api/fn/product-variants/product-variant-controller-get-active-variants';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { formatDate, money, numberFr } from '../../../core/utils/format';
+import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
@@ -264,6 +264,7 @@ export class B2bPricingComponent {
 
   readonly formatDate = formatDate;
   readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly mode = signal<PriceMode>('NEGOTIATED');
@@ -320,7 +321,7 @@ export class B2bPricingComponent {
           productId: price.productId ?? undefined,
           variantId: price.variantId ?? undefined,
           userId: price.userId ?? undefined,
-          price: price.price ?? undefined,
+          price: minorToMajor(price.priceMinor, price.currency ?? undefined) ?? undefined,
           minQuantity: price.minQuantity ?? undefined,
           currency: price.currency ?? undefined,
           validUntil: price.validUntil ?? undefined,
@@ -337,7 +338,7 @@ export class B2bPricingComponent {
           productId: price.productId ?? undefined,
           variantId: price.variantId ?? undefined,
           customerGroup: price.customerGroup ?? undefined,
-          price: price.price ?? undefined,
+          price: minorToMajor(price.priceMinor, price.currency ?? undefined) ?? undefined,
           minQuantity: price.minQuantity ?? undefined,
           currency: price.currency ?? undefined,
           validUntil: price.validUntil ?? undefined,
@@ -440,7 +441,7 @@ export class B2bPricingComponent {
         productId: this.productId(),
         variantId: this.variantId() || undefined,
         userId: this.userId(),
-        price: this.price(),
+        priceMinor: majorToMinor(this.price(), 'EUR') ?? 0,
         minQuantity: this.minQuantity(),
         currency: 'EUR',
         active: this.active(),
@@ -454,7 +455,7 @@ export class B2bPricingComponent {
         next: (saved) => {
           this.toast.success(
             editing ? 'Tarif négocié mis à jour' : 'Tarif négocié créé',
-            `${this.productLabel(saved.productId ?? undefined)} — ${money(saved.price)} HT`
+            `${this.productLabel(saved.productId ?? undefined)} — ${moneyMinor(saved.priceMinor, saved.currency ?? undefined)} HT`
           );
           this.resetForm();
         },
@@ -464,11 +465,11 @@ export class B2bPricingComponent {
     } else {
       const request = {
         productId: this.productId(),
-        productSku: product?.sku,
+        productSku: product?.sku ?? undefined,
         productReferenceValid: Boolean(product),
         variantId: this.variantId() || undefined,
         customerGroup: this.customerGroup(),
-        price: this.price(),
+        priceMinor: majorToMinor(this.price(), 'EUR') ?? 0,
         minQuantity: this.minQuantity(),
         currency: 'EUR',
         active: this.active(),
@@ -482,7 +483,7 @@ export class B2bPricingComponent {
         next: (saved) => {
           this.toast.success(
             editing ? 'Prix de groupe mis à jour' : 'Prix de groupe créé',
-            `${this.productLabel(saved.productId ?? undefined)} — ${money(saved.price)} HT`
+            `${this.productLabel(saved.productId ?? undefined)} — ${moneyMinor(saved.priceMinor, saved.currency ?? undefined)} HT`
           );
           this.resetForm();
         },

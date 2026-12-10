@@ -3,11 +3,11 @@
 
 import { TagDto } from '../models/tag-dto';
 export interface TagGroupDto {
-  createdAt?: string;
-  displayOrder?: number;
-  id?: string;
+  createdAt: string;
+  displayOrder?: (number | null);
+  id: string;
   name: string;
   slug: string;
-  tags?: Array<TagDto>;
-  updatedAt?: string;
+  tags?: (Array<TagDto> | null);
+  updatedAt?: (string | null);
 }

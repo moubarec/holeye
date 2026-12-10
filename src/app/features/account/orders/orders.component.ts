@@ -6,7 +6,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { downloadBlob, formatDate, money, numberFr, orderStatusLabel } from '../../../core/utils/format';
+import { downloadBlob, formatDate, moneyMinor, numberFr, orderStatusLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -88,14 +88,14 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                         <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        {{ formatDate(order.createdAt) }} · {{ order.items.length }} article(s)
+                        {{ formatDate(order.createdAt) }} · {{ order.items?.length ?? 0 }} article(s)
                         @if (order.customerPoNumber) { · PO {{ order.customerPoNumber }} }
                       </p>
                     </div>
                   </div>
                   <div class="text-right">
-                    <p class="font-display text-base font-black tabular-nums text-ink-900">{{ money(order.total) }} <span class="text-[10px] font-bold uppercase text-ink-400">TTC</span></p>
-                    <p class="text-[10px] text-ink-500">{{ money(order.subtotal) }} HT</p>
+                    <p class="font-display text-base font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }} <span class="text-[10px] font-bold uppercase text-ink-400">TTC</span></p>
+                    <p class="text-[10px] text-ink-500">{{ moneyMinor(order.subtotalMinor, order.currency) }} HT</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/50 px-4 py-2 text-[10px] text-ink-500">
@@ -144,18 +144,18 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
-                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ money(item.price) }} HT</p>
+                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
                         </div>
-                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(item.total) }}</span>
+                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                       </div>
                     }
                   </div>
 
                   <div class="space-y-1 border-t border-ink-200 pt-2.5 text-xs">
-                    <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.subtotal) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.taxAmount) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.shippingCost) }}</span></div>
-                    <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(order.total) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                   </div>
 
                   @if (order.reverseChargeApplied) {
@@ -249,7 +249,7 @@ export class OrdersComponent {
   private readonly router = inject(Router);
 
   readonly formatDate = formatDate;
-  readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly filter = signal<OrderFilter>('ALL');
@@ -347,7 +347,7 @@ export class OrdersComponent {
         next: (media) => {
           this.mediaApi.download(document.mediaId as string).subscribe({
             next: (blob) => {
-              const extension = this.fileExtension(media.mimeType, media.fileName);
+              const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
               downloadBlob(blob, `${document.code ?? document.title ?? 'document'}${extension}`);
             },
             error: (error: unknown) =>

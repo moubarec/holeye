@@ -4,12 +4,10 @@
 import { PromotionUsageRowDto } from '../models/promotion-usage-row-dto';
 import { ReportByCurrencyDto } from '../models/report-by-currency-dto';
 export interface PromotionUsageReportDto {
-  byCurrency: Array<ReportByCurrencyDto>;
+  byCurrency?: (Array<ReportByCurrencyDto> | null);
   generatedAt?: (string | null);
   periodEnd?: (string | null);
   periodStart?: (string | null);
-  promotions: Array<PromotionUsageRowDto>;
-  totalDiscountAmount?: (number | null);
+  promotions?: (Array<PromotionUsageRowDto> | null);
   totalRedemptions: number;
-  totalRevenueImpact?: (number | null);
 }

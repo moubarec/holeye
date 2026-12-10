@@ -5,26 +5,10 @@ import { RevenueByCurrencyDto } from '../models/revenue-by-currency-dto';
 import { RevenueByPeriodDto } from '../models/revenue-by-period-dto';
 import { RevenueByStatusDto } from '../models/revenue-by-status-dto';
 export interface RevenueReportDto {
-  avgOrderValue?: (number | null);
   byCurrency: Array<RevenueByCurrencyDto>;
-  byDay: Array<RevenueByPeriodDto>;
-  byStatus: Array<RevenueByStatusDto>;
-  generatedAt?: (string | null);
-  grossMarginPercent?: (number | null);
-  netRevenue?: (number | null);
-
-  /**
-   * Legacy cross-currency order count; use byCurrency.
-   *
-   * @deprecated
-   */
-  orderCount: number;
-  periodEnd?: (string | null);
-  periodStart?: (string | null);
-  totalCost?: (number | null);
-  totalProfit?: (number | null);
-  totalRefunded?: (number | null);
-  totalRevenue?: (number | null);
-  totalShipping?: (number | null);
-  totalTax?: (number | null);
+  byDay?: (Array<RevenueByPeriodDto> | null);
+  byStatus?: (Array<RevenueByStatusDto> | null);
+  generatedAt: string;
+  periodEnd: string;
+  periodStart: string;
 }

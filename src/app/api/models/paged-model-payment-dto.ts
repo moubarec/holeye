@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { PaymentDto } from '../models/payment-dto';
 export interface PagedModelPaymentDto {
-  content?: (Array<PaymentDto> | null);
+  content: Array<PaymentDto>;
   page?: (PageMetadata | null);
 }

@@ -21,6 +21,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import {
   clampQuantity,
   downloadBlob,
+  minorToMajor,
   money,
   numberFr,
   priceSourceLabel
@@ -305,7 +306,7 @@ export class ProductDetailComponent {
 
   readonly quantity = signal(1);
   readonly selectedVariantId = signal('');
-  readonly effective = signal<{ price?: number | null; priceSource?: string | null; currency?: string | null } | null>(null);
+  readonly effective = signal<{ priceMinor?: number | null; priceSource?: string | null; currency?: string | null } | null>(null);
   readonly adding = signal(false);
   readonly requestingQuote = signal(false);
 
@@ -322,13 +323,15 @@ export class ProductDetailComponent {
     this.variants().find((variant) => variant.id === this.selectedVariantId())
   );
 
-  readonly unitPrice = computed(
-    () =>
-      this.effective()?.price ??
-      this.selectedVariant()?.price ??
-      this.catalog.product()?.price ??
-      0
-  );
+  readonly unitPrice = computed(() => {
+    const currency =
+      this.effective()?.currency ?? this.catalog.product()?.currency ?? 'EUR';
+    const minor =
+      this.effective()?.priceMinor ??
+      this.selectedVariant()?.priceMinor ??
+      this.catalog.product()?.priceMinor;
+    return minorToMajor(minor, currency) ?? 0;
+  });
 
   readonly unitTtc = computed(() => {
     const rate = this.catalog.product()?.taxRate ?? 20;
@@ -475,7 +478,7 @@ export class ProductDetailComponent {
           next: (media) => {
             this.mediaApi.download(document.mediaId as string).subscribe({
               next: (blob) => {
-                const extension = this.fileExtension(media.mimeType, media.fileName);
+                const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
                 const baseName = document.code ?? document.title ?? 'document';
                 downloadBlob(blob, `${baseName}${extension}`);
               },

@@ -3,7 +3,11 @@
 
 export interface QuoteItemRequest {
   productId: string;
-  proposedPrice?: number;
+
+  /**
+   * Amount in the ISO 4217 currency's minor unit (for example cents).
+   */
+  proposedPriceMinor?: number;
   quantity: number;
   variantId?: string;
 }

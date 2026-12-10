@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { money, numberFr } from '../../../core/utils/format';
+import { money, moneyMinor, numberFr } from '../../../core/utils/format';
 import {
   CheckoutDraft,
   ManualPaymentOption,
@@ -123,11 +123,11 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="rounded-xl border border-ink-200 p-3">
                   <p class="label mb-1">Total HT</p>
-                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ money(order.subtotal) }}</p>
+                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 p-3">
                   <p class="label mb-1">Total TTC</p>
-                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ money(order.total) }}</p>
+                  <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</p>
                 </div>
               </div>
               <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
@@ -151,16 +151,16 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                   <div class="min-w-0">
                     <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
-                    <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ money(item.price) }} HT</p>
+                    <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
                   </div>
-                  <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(item.total) }}</span>
+                  <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                 </div>
               }
             </div>
             <div class="mt-3 space-y-1.5 border-t border-ink-200 pt-3 text-xs">
-              <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold text-ink-900">{{ money(order.shippingCost) }}</span></div>
-              <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold text-ink-900">{{ money(order.taxAmount) }}</span></div>
-              <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black text-ink-900">{{ money(order.total) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+              <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
             </div>
           </aside>
         </div>
@@ -499,10 +499,10 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   }
 
                   <div class="rounded-xl bg-ink-50 p-3 text-xs">
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.subtotal ?? cart.totalHt()) }}</span></div>
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Livraison HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.shippingCost ?? selectedShipping().price) }}</span></div>
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(preview()?.totalTax ?? cart.totalTax()) }}</span></div>
-                    <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(preview()?.total ?? (cart.totalTtc() + selectedShipping().price)) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.subtotalMinor != null ? moneyMinor(preview()!.subtotalMinor, preview()?.currency) : money(cart.totalHt()) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Livraison HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.shippingCostMinor != null ? moneyMinor(preview()!.shippingCostMinor, preview()?.currency) : money(selectedShipping().price) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.totalTaxMinor != null ? moneyMinor(preview()!.totalTaxMinor, preview()?.currency) : money(cart.totalTax()) }}</span></div>
+                    <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ preview()?.totalMinor != null ? moneyMinor(preview()!.totalMinor, preview()?.currency) : money(cart.totalTtc() + selectedShipping().price) }}</span></div>
                   </div>
 
                   <div class="rounded-xl border border-ink-200 p-3 text-xs">
@@ -579,6 +579,7 @@ export class CheckoutComponent {
   readonly paymentOptions = PAYMENT_OPTIONS;
   readonly manualOptions = MANUAL_OPTIONS;
   readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly draft = signal<CheckoutDraft>(this.initialDraft());
@@ -895,7 +896,7 @@ export class CheckoutComponent {
   }
 
   private initialDraft(): CheckoutDraft {
-    const empty: UserAddressDto = {
+    const empty = {
       addressName: '',
       firstName: '',
       lastName: '',
@@ -904,7 +905,7 @@ export class CheckoutComponent {
       city: '',
       country: 'France',
       countryCode: 'FR'
-    };
+    } as unknown as UserAddressDto;
     return {
       email: '',
       shippingAddress: { ...empty },

@@ -3,11 +3,11 @@
 
 import { AttributeOptionDto } from '../models/attribute-option-dto';
 export interface AttributeDto {
-  createdAt?: string;
-  displayOrder?: number;
-  id?: string;
+  createdAt: string;
+  displayOrder?: (number | null);
+  id: string;
   name: string;
-  options?: Array<AttributeOptionDto>;
+  options?: (Array<AttributeOptionDto> | null);
   type: 'DROPDOWN' | 'FREETEXT' | 'COLOR' | 'SIZE' | 'NUMERIC';
-  updatedAt?: string;
+  updatedAt?: (string | null);
 }

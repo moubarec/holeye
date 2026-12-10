@@ -4,23 +4,20 @@
 export interface PaymentDisputeDto {
 
   /**
-   * Legacy major-unit amount; use amountMinor and currency.
-   *
-   * @deprecated
+   * Disputed amount in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
-  amount: number;
-  amountMinor?: (number | null);
+  amountMinor: number;
   chargeId?: (string | null);
   closedAt?: (string | null);
   createdAt: string;
-  currency: string;
+  currency?: (string | null);
   dueBy?: (string | null);
   evidenceStatus?: (string | null);
   id: string;
   orderId?: (string | null);
   paymentId?: (string | null);
-  provider: string;
-  providerDisputeId: string;
+  provider?: (string | null);
+  providerDisputeId?: (string | null);
   providerPaymentId?: (string | null);
   reason?: (string | null);
   status: 'OPEN' | 'NEEDS_RESPONSE' | 'UNDER_REVIEW' | 'WON' | 'LOST' | 'CLOSED' | 'UNKNOWN';

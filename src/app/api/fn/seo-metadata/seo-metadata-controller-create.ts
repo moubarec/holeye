@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { SeoMetadataDto } from '../../models/seo-metadata-dto';
+import { SeoMetadataDtoRequest } from '../../models/seo-metadata-dto-request';
 
 export interface SeoMetadataControllerCreate$Params {
-      body: SeoMetadataDto
+      body: SeoMetadataDtoRequest
 }
 
 export function seoMetadataControllerCreate(http: HttpClient, rootUrl: string, params: SeoMetadataControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<SeoMetadataDto>> {

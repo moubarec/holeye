@@ -8,16 +8,13 @@ export interface QuoteDto {
   customerCompanyName?: (string | null);
   customerEmail?: (string | null);
   id: string;
-  items: Array<QuoteItemDto>;
+  items?: (Array<QuoteItemDto> | null);
   notes?: (string | null);
   sentAt?: (string | null);
   sentBy?: (string | null);
   status: 'DRAFT' | 'REQUESTED' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'CONVERTED';
-  subtotal?: (number | null);
   subtotalMinor?: (number | null);
-  taxAmount?: (number | null);
   taxAmountMinor?: (number | null);
-  total?: (number | null);
   totalMinor?: (number | null);
   updatedAt?: (string | null);
   userId?: (string | null);

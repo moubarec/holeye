@@ -11,12 +11,18 @@ import { ReturnRequestDto } from '../../models/return-request-dto';
 
 export interface OrderAdminControllerRefundReturn$Params {
   id: string;
+
+/**
+ * Unique UUID for one logical operation. Duplicate requests using it are rejected.
+ */
+  'Idempotency-Key': string;
 }
 
 export function orderAdminControllerRefundReturn(http: HttpClient, rootUrl: string, params: OrderAdminControllerRefundReturn$Params, context?: HttpContext): Observable<StrictHttpResponse<ReturnRequestDto>> {
   const rb = new RequestBuilder(rootUrl, orderAdminControllerRefundReturn.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('Idempotency-Key', params['Idempotency-Key'], {});
   }
 
   return http.request(

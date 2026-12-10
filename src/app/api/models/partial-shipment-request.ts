@@ -4,6 +4,6 @@
 import { OrderItemOperationRequest } from '../models/order-item-operation-request';
 import { ShipOrderRequest } from '../models/ship-order-request';
 export interface PartialShipmentRequest {
-  items?: Array<OrderItemOperationRequest>;
-  shipping?: ShipOrderRequest;
+  items: Array<OrderItemOperationRequest>;
+  shipping: ShipOrderRequest;
 }

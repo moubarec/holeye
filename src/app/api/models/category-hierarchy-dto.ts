@@ -3,13 +3,13 @@
 
 import { CategoryTranslationDto } from '../models/category-translation-dto';
 export interface CategoryHierarchyDto {
-  children?: Array<CategoryHierarchyDto>;
-  createdAt?: string;
-  description?: string;
-  displayOrder?: number;
-  id?: string;
+  children?: (Array<CategoryHierarchyDto> | null);
+  createdAt: string;
+  description?: (string | null);
+  displayOrder?: (number | null);
+  id: string;
   name: string;
-  parentId?: string;
-  translations?: Array<CategoryTranslationDto>;
-  updatedAt?: string;
+  parentId?: (string | null);
+  translations?: (Array<CategoryTranslationDto> | null);
+  updatedAt?: (string | null);
 }

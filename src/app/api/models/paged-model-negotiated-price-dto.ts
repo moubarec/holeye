@@ -4,6 +4,6 @@
 import { NegotiatedPriceDto } from '../models/negotiated-price-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelNegotiatedPriceDto {
-  content?: (Array<NegotiatedPriceDto> | null);
+  content: Array<NegotiatedPriceDto>;
   page?: (PageMetadata | null);
 }

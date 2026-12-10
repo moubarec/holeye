@@ -16,7 +16,6 @@ export interface ShippingWebhookControllerHandleTracking$Params {
 }
 
 export function shippingWebhookControllerHandleTracking(http: HttpClient, rootUrl: string, params: ShippingWebhookControllerHandleTracking$Params, context?: HttpContext): Observable<StrictHttpResponse<{
-[key: string]: any;
 }>> {
   const rb = new RequestBuilder(rootUrl, shippingWebhookControllerHandleTracking.PATH, 'post');
   if (params) {
@@ -32,7 +31,6 @@ export function shippingWebhookControllerHandleTracking(http: HttpClient, rootUr
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<{
-      [key: string]: any;
       }>;
     })
   );

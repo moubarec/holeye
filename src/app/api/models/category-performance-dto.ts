@@ -4,10 +4,22 @@
 export interface CategoryPerformanceDto {
   categoryId?: (string | null);
   categoryName?: (string | null);
-  cost?: (number | null);
-  currency?: (string | null);
+
+  /**
+   * Category cost in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  costMinor: number;
+  currency: string;
   marginPercent?: (number | null);
   productsSold: number;
-  profit?: (number | null);
-  revenue?: (number | null);
+
+  /**
+   * Category profit in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  profitMinor: number;
+
+  /**
+   * Category revenue in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  revenueMinor: number;
 }

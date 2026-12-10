@@ -6,8 +6,7 @@ export interface AbandonedCartReportDto {
   abandonedCarts: number;
   abandonmentRate: number;
   cartsWithOrders: number;
-  estimatedRecoveredRevenue?: (number | null);
-  estimatedRecoveredRevenueByCurrency: Array<ReportByCurrencyDto>;
+  estimatedRecoveredRevenueByCurrency?: (Array<ReportByCurrencyDto> | null);
   generatedAt?: (string | null);
   periodEnd?: (string | null);
   periodStart?: (string | null);

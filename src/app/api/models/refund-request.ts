@@ -5,13 +5,6 @@ import { OrderItemOperationRequest } from '../models/order-item-operation-reques
 export interface RefundRequest {
 
   /**
-   * Legacy major-unit amount; use amountMinor and currency.
-   *
-   * @deprecated
-   */
-  amount?: number;
-
-  /**
    * Amount in the ISO 4217 currency's minor unit (for example cents).
    */
   amountMinor?: number;

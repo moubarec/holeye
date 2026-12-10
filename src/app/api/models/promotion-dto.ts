@@ -4,17 +4,16 @@
 export interface PromotionDto {
   active: boolean;
   allowStacking: boolean;
-  applicableCategoryIds: Array<string>;
-  applicableProductIds: Array<string>;
+  applicableCategoryIds?: (Array<string> | null);
+  applicableProductIds?: (Array<string> | null);
   autoApply: boolean;
   code?: (string | null);
   currency?: (string | null);
-  eligibleCustomerGroups: Array<'WHOLESALE' | 'B2B'>;
+  eligibleCustomerGroups?: (Array<'WHOLESALE' | 'B2B'> | null);
   endsAt?: (string | null);
   excludeDiscountedItems: boolean;
   id: string;
   maxUses?: (number | null);
-  minOrderAmount?: (number | null);
   minOrderAmountMinor?: (number | null);
   name?: (string | null);
   priority?: (number | null);

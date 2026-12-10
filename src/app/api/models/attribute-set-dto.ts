@@ -4,9 +4,9 @@
 import { AttributeDto } from '../models/attribute-dto';
 export interface AttributeSetDto {
   attributes: Array<AttributeDto>;
-  createdAt?: string;
-  description?: string;
-  id?: string;
+  createdAt: string;
+  description?: (string | null);
+  id: string;
   name: string;
-  updatedAt?: string;
+  updatedAt?: (string | null);
 }

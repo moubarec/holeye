@@ -4,6 +4,6 @@
 import { CycleCountDto } from '../models/cycle-count-dto';
 import { PageMetadata } from '../models/page-metadata';
 export interface PagedModelCycleCountDto {
-  content?: (Array<CycleCountDto> | null);
+  content: Array<CycleCountDto>;
   page?: (PageMetadata | null);
 }

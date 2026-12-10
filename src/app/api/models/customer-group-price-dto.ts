@@ -9,7 +9,6 @@ export interface CustomerGroupPriceDto {
   customerGroup?: ('WHOLESALE' | 'B2B' | null);
   id: string;
   minQuantity?: (number | null);
-  price?: (number | null);
   priceMinor?: (number | null);
   productId?: (string | null);
   updatedAt?: (string | null);

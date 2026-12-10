@@ -6,7 +6,7 @@ export interface PickWaveDto {
   completedAt?: (string | null);
   createdAt: string;
   id: string;
-  items: Array<PickWaveItemDto>;
+  items?: (Array<PickWaveItemDto> | null);
   notes?: (string | null);
   pickedItems: number;
   pickerId?: (string | null);

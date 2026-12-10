@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminB2bService } from '../../../core/services/admin-b2b.service';
 import { OrderService } from '../../../core/services/order.service';
 import { OrderDto } from '../../../api/models';
-import { formatDate, money, numberFr, paymentMethodLabel } from '../../../core/utils/format';
+import { formatDate, minorToMajor, money, moneyMinor, numberFr, paymentMethodLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -87,7 +87,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       </td>
                       <td>
                         <p class="text-xs font-semibold text-ink-800">{{ order.buyerCompanyName || 'Client B2B' }}</p>
-                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items.length }} ligne(s)</p>
+                        <p class="mt-0.5 text-[10px] text-ink-400">{{ order.items?.length ?? 0 }} ligne(s)</p>
                       </td>
                       <td><app-status-badge kind="order" [status]="order.status" /></td>
                       <td>
@@ -95,7 +95,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                         <p class="mt-0.5 text-[10px] text-ink-400">{{ manualLabel(order) }}</p>
                       </td>
                       <td class="text-right">
-                        <p class="text-xs font-bold tabular-nums text-ink-900">{{ money(order.total) }}</p>
+                        <p class="text-xs font-bold tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</p>
                         <p class="text-[10px] text-ink-400">TTC</p>
                       </td>
                     </tr>
@@ -143,18 +143,18 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
-                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ money(item.price) }} HT</p>
+                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
                         </div>
-                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(item.total) }}</span>
+                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                       </div>
                     }
                   </div>
 
                   <div class="space-y-1 border-t border-ink-200 pt-2.5 text-xs">
-                    <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.subtotal) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.taxAmount) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">Livraison</span><span class="font-semibold tabular-nums text-ink-900">{{ money(order.shippingCost) }}</span></div>
-                    <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(order.total) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between"><span class="text-ink-500">Livraison</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+                    <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                   </div>
 
                   @if (order.reverseChargeApplied) {
@@ -205,6 +205,7 @@ export class B2bOrdersComponent {
 
   readonly formatDate = formatDate;
   readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly filter = signal<OrderFilter>('ALL');
@@ -237,7 +238,10 @@ export class B2bOrdersComponent {
   });
 
   readonly filteredValue = computed(() =>
-    this.filteredOrders().reduce((sum, order) => sum + (order.total ?? 0), 0)
+    this.filteredOrders().reduce(
+      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency ?? undefined) ?? 0),
+      0
+    )
   );
 
   constructor() {

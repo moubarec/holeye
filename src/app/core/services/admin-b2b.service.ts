@@ -22,8 +22,8 @@ import { pricingAdminControllerCreateCustomerGroupPrice as createCustomerGroupPr
 import { pricingAdminControllerCreateNegotiatedPrice as createNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-create-negotiated-price';
 import { pricingAdminControllerDeleteCustomerGroupPrice as deleteCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-delete-customer-group-price';
 import { pricingAdminControllerDeleteNegotiatedPrice as deleteNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-delete-negotiated-price';
-import { pricingAdminControllerListCustomerGroupPrices as listCustomerGroupPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-customer-group-prices';
-import { pricingAdminControllerListNegotiatedPrices as listNegotiatedPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-negotiated-prices';
+import { pricingAdminControllerListCustomerGroupPricesPage as listCustomerGroupPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-customer-group-prices-page';
+import { pricingAdminControllerListNegotiatedPricesPage as listNegotiatedPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-negotiated-prices-page';
 import { pricingAdminControllerUpdateCustomerGroupPrice as updateCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-customer-group-price';
 import { pricingAdminControllerUpdateNegotiatedPrice as updateNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-negotiated-price';
 import { quoteAdminControllerListAllQuotes as listAllQuotes } from '../../api/fn/admin-quotes/quote-admin-controller-list-all-quotes';
@@ -64,7 +64,7 @@ export class AdminB2bService {
   readonly negotiatedPriceCount = computed(() => this.negotiatedPrices().length);
   readonly gmv = computed(() =>
     this.orders().reduce(
-      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency ?? undefined) ?? order.total ?? 0),
+      (sum, order) => sum + (minorToMajor(order.totalMinor, order.currency ?? undefined) ?? 0),
       0
     )
   );
@@ -75,12 +75,12 @@ export class AdminB2bService {
   loadAll(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.invoke(listNegotiatedPrices, {}).subscribe({
-      next: (prices) => this.negotiatedPrices.set(prices ?? []),
+    this.api.invoke(listNegotiatedPrices, { page: 0, size: 100 }).subscribe({
+      next: (result) => this.negotiatedPrices.set(result.content ?? []),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Tarifs négociés indisponibles.'))
     });
-    this.api.invoke(listCustomerGroupPrices, {}).subscribe({
-      next: (prices) => this.groupPrices.set(prices ?? []),
+    this.api.invoke(listCustomerGroupPrices, { page: 0, size: 100 }).subscribe({
+      next: (result) => this.groupPrices.set(result.content ?? []),
       error: () => undefined
     });
     this.api

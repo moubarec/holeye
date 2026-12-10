@@ -7,7 +7,7 @@ import { Api } from '../../../api/api';
 import { QuoteDto, QuoteItemDto } from '../../../api/models';
 import { productControllerGetById as getById3 } from '../../../api/fn/products/product-controller-get-by-id';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { formatDate, money, numberFr } from '../../../core/utils/format';
+import { formatDate, money, moneyMinor, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -85,7 +85,7 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                         <app-status-badge kind="quote" [status]="quote.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
-                        Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items.length }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
+                        Créé le {{ formatDate(quote.createdAt) }} · {{ quote.items?.length ?? 0 }} ligne(s) · valable jusqu’au {{ formatDate(quote.validUntil) }}
                       </p>
                     </div>
                   </div>
@@ -124,9 +124,9 @@ type QuoteFilter = 'ALL' | 'OPEN' | 'CONVERTED' | 'CLOSED';
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ labelFor(item) }}</p>
-                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ money(item.unitPrice) }} HT</p>
+                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.unitPriceMinor ?? item.proposedPriceMinor, item.currency ?? quote.currency) }} HT</p>
                         </div>
-                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money((item.unitPrice ?? 0) * (item.quantity ?? 0)) }}</span>
+                        <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.lineTotalMinor, item.currency ?? quote.currency) }}</span>
                       </div>
                     }
                   </div>
@@ -187,6 +187,7 @@ export class QuotesComponent {
 
   readonly formatDate = formatDate;
   readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly filter = signal<QuoteFilter>('ALL');

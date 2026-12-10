@@ -3,8 +3,8 @@
 
 export interface SiteSettingsUpdateRequest {
   faviconUrl?: string;
-  legalName?: string;
+  legalName: string;
   logoUrl?: string;
-  siteName?: string;
+  siteName: string;
   tagline?: string;
 }

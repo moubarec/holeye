@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { AttributeDto } from '../../models/attribute-dto';
+import { AttributeDtoRequest } from '../../models/attribute-dto-request';
 
 export interface AttributeControllerCreate$Params {
-      body: AttributeDto
+      body: AttributeDtoRequest
 }
 
 export function attributeControllerCreate(http: HttpClient, rootUrl: string, params: AttributeControllerCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<AttributeDto>> {

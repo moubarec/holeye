@@ -4,6 +4,6 @@
 export interface ProductAttributeDto {
   attributeId: string;
   attributeValue: string;
-  createdAt?: string;
-  id?: string;
+  createdAt: string;
+  id: string;
 }

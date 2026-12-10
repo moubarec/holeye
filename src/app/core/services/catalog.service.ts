@@ -12,7 +12,7 @@ import {
   ProductVariantDto
 } from '../../api/models';
 import { brandControllerGetAll as getAll } from '../../api/fn/brands/brand-controller-get-all';
-import { categoryHierarchyControllerGetRootCategories as list4 } from '../../api/fn/category-hierarchy/category-hierarchy-controller-get-root-categories';
+import { categoryControllerList as list4 } from '../../api/fn/categories/category-controller-list';
 import { quoteControllerGetEffectivePrice as getEffectivePrice } from '../../api/fn/quotes/quote-controller-get-effective-price';
 import { productControllerGetById as getById3 } from '../../api/fn/products/product-controller-get-by-id';
 import { productSearchControllerGetFacets as getFacets } from '../../api/fn/product-search/product-search-controller-get-facets';
@@ -90,18 +90,7 @@ export class CatalogService {
     if (this.taxonomyLoaded) return;
     this.taxonomyLoaded = true;
     this.api.invoke(list4, {}).subscribe({
-      next: (categories) => this.categories.set(categories.map((category) => ({
-        id: category.id ?? '',
-        name: category.name,
-        description: category.description ?? '',
-        displayOrder: category.displayOrder ?? 0,
-        seoMetadata: {
-          entityId: category.id ?? '',
-          entityType: 'CATEGORY' as const,
-          urlSlug: category.id ?? ''
-        },
-        translations: category.translations ?? []
-      }))),
+      next: (categories) => this.categories.set(categories ?? []),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Catégories indisponibles.'))
     });
     this.api.invoke(getAll, {}).subscribe({

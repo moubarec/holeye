@@ -3,17 +3,18 @@
 
 import { ExchangeLineDto } from '../models/exchange-line-dto';
 export interface ExchangeRequestDto {
-  adjustmentAmount?: (number | null);
+  adjustmentAmountMinor?: (number | null);
   adjustmentSettledAt?: (string | null);
   adjustmentType?: ('NONE' | 'ADDITIONAL_PAYMENT_REQUIRED' | 'REFUND_DUE' | null);
   createdAt: string;
+  currency?: (string | null);
   id: string;
-  items: Array<ExchangeLineDto>;
+  items?: (Array<ExchangeLineDto> | null);
   notes?: (string | null);
   orderId?: (string | null);
-  originalItemsAmount?: (number | null);
+  originalItemsAmountMinor?: (number | null);
   reason?: (string | null);
-  replacementItemsAmount?: (number | null);
+  replacementItemsAmountMinor?: (number | null);
   replacementOrderId?: (string | null);
   status: 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'SHIPPED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
   updatedAt?: (string | null);

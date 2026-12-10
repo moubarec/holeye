@@ -4,5 +4,5 @@
 import { CartDto } from '../models/cart-dto';
 export interface ReorderResult {
   cart?: (CartDto | null);
-  warnings?: (Array<string> | null);
+  warnings: Array<string>;
 }

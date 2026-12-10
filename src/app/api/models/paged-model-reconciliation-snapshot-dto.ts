@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { ReconciliationSnapshotDto } from '../models/reconciliation-snapshot-dto';
 export interface PagedModelReconciliationSnapshotDto {
-  content?: (Array<ReconciliationSnapshotDto> | null);
+  content: Array<ReconciliationSnapshotDto>;
   page?: (PageMetadata | null);
 }

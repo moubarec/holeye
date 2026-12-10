@@ -4,6 +4,6 @@
 import { PageMetadata } from '../models/page-metadata';
 import { QuoteDto } from '../models/quote-dto';
 export interface PagedModelQuoteDto {
-  content?: (Array<QuoteDto> | null);
+  content: Array<QuoteDto>;
   page?: (PageMetadata | null);
 }

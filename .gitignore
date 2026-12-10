@@ -15,3 +15,14 @@ npm-debug.log*
 .tools/
 
 api-docs*
+
+.schemathesis/
+api-holeye-delete-deprecated_backend.md
+api-holeye-todo_V10_backend.md
+api-holeye-todo_V5.md
+api-holeye-todo_V5_backend.md
+api-holeye-todo_V6_backend.md
+api-holeye-todo_V8_backend.md
+api-holeye-todo_V9_backend.md
+schemathesis/
+test-reports-v4g/

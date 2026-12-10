@@ -10,11 +10,11 @@ import { RequestBuilder } from '../../request-builder';
 import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerGetGuestCart$Params {
-  'X-Guest-Session-Id'?: string;
+  'X-Guest-Session-Id': string;
   currency?: string;
 }
 
-export function cartControllerGetGuestCart(http: HttpClient, rootUrl: string, params?: CartControllerGetGuestCart$Params, context?: HttpContext): Observable<StrictHttpResponse<CartDto>> {
+export function cartControllerGetGuestCart(http: HttpClient, rootUrl: string, params: CartControllerGetGuestCart$Params, context?: HttpContext): Observable<StrictHttpResponse<CartDto>> {
   const rb = new RequestBuilder(rootUrl, cartControllerGetGuestCart.PATH, 'get');
   if (params) {
     rb.header('X-Guest-Session-Id', params['X-Guest-Session-Id'], {});

@@ -127,7 +127,7 @@ export class AuthService {
   logout(): Observable<void> {
     const token = this.refreshTokenValue();
     const access = this.accessToken();
-    const request$ = token
+    const request$: Observable<unknown> = token
       ? this.api.invoke(logout, {
           Authorization: access ? `Bearer ${access}` : undefined,
           body: { refreshToken: token }
@@ -206,6 +206,7 @@ export class AuthService {
     if (payload.email || payload.userId) {
       const user: UserDto = {
         id: payload.userId ?? this.user()?.id ?? '',
+        createdAt: this.user()?.createdAt ?? new Date().toISOString(),
         email: payload.email ?? this.user()?.email ?? '',
         firstName: payload.firstName ?? this.user()?.firstName ?? '',
         lastName: payload.lastName ?? this.user()?.lastName ?? '',

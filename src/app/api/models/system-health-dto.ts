@@ -5,12 +5,12 @@ import { DependencyHealth } from '../models/dependency-health';
 import { JvmMetrics } from '../models/jvm-metrics';
 import { OrderHealth } from '../models/order-health';
 export interface SystemHealthDto {
-  dependencies?: Array<DependencyHealth>;
-  environment?: string;
-  jvm?: JvmMetrics;
-  orders?: OrderHealth;
-  startedAt?: string;
-  status?: string;
-  uptimeSeconds?: number;
-  version?: string;
+  dependencies: Array<DependencyHealth>;
+  environment: string;
+  jvm: JvmMetrics;
+  orders: OrderHealth;
+  startedAt: string;
+  status: string;
+  uptimeSeconds: number;
+  version: string;
 }

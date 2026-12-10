@@ -10,7 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { CartDto } from '../../models/cart-dto';
 
 export interface CartControllerRemoveItemGuest$Params {
-  'X-Guest-Session-Id'?: string;
+  'X-Guest-Session-Id': string;
   productId: string;
   quantity: number;
   productVariantId?: string;

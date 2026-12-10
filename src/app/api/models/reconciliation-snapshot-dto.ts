@@ -5,7 +5,7 @@ import { SnapshotLine } from '../models/snapshot-line';
 export interface ReconciliationSnapshotDto {
   generatedAt?: (string | null);
   id: string;
-  lines: Array<SnapshotLine>;
+  lines?: (Array<SnapshotLine> | null);
   stocksBelowSafetyStock?: (number | null);
   stocksWithReservationDiscrepancy?: (number | null);
   totalStocks?: (number | null);

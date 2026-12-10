@@ -7,10 +7,10 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { UserDto } from '../../models/user-dto';
+import { UserDtoRequest } from '../../models/user-dto-request';
 
 export interface ProfileControllerUpdateProfile$Params {
-      body: UserDto
+      body: UserDtoRequest
 }
 
 export function profileControllerUpdateProfile(http: HttpClient, rootUrl: string, params: ProfileControllerUpdateProfile$Params, context?: HttpContext): Observable<StrictHttpResponse<{

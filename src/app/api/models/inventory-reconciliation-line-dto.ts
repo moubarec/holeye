@@ -4,7 +4,7 @@
 export interface InventoryReconciliationLineDto {
   activeReservedQuantity?: (number | null);
   availableQuantity?: (number | null);
-  needsReplenishment?: (boolean | null);
+  needsReplenishment: boolean;
   productId?: (string | null);
   quantity?: (number | null);
   reorderLevel?: (number | null);

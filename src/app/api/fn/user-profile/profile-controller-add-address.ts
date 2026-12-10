@@ -8,9 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { UserAddressDto } from '../../models/user-address-dto';
+import { UserAddressDtoRequest } from '../../models/user-address-dto-request';
 
 export interface ProfileControllerAddAddress$Params {
-      body: UserAddressDto
+      body: UserAddressDtoRequest
 }
 
 export function profileControllerAddAddress(http: HttpClient, rootUrl: string, params: ProfileControllerAddAddress$Params, context?: HttpContext): Observable<StrictHttpResponse<UserAddressDto>> {

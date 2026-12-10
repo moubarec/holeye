@@ -8,10 +8,11 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { TagDto } from '../../models/tag-dto';
+import { TagDtoRequest } from '../../models/tag-dto-request';
 
 export interface TagControllerUpdate$Params {
   id: string;
-      body: TagDto
+      body: TagDtoRequest
 }
 
 export function tagControllerUpdate(http: HttpClient, rootUrl: string, params: TagControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<TagDto>> {
