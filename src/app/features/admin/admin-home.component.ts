@@ -1,0 +1,19 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
+
+@Component({
+  selector: 'app-admin-home',
+  standalone: true,
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class AdminHomeComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  constructor() {
+    const target = this.auth.isAdmin() ? '/admin/pricing' : '/admin/support';
+    void this.router.navigateByUrl(target, { replaceUrl: true });
+  }
+}

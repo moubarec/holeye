@@ -84,7 +84,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     </span>
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
-                        <p class="font-mono text-xs font-bold text-ink-900">{{ order.id }}</p>
+                        <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" (click)="$event.stopPropagation()">{{ order.id }}</a>
                         <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
@@ -110,6 +110,13 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
             } @empty {
               <div class="rounded-2xl border border-dashed border-ink-300 bg-white/60 px-6 py-10 text-center text-sm text-ink-500">
                 Aucune commande dans cette catégorie.
+              </div>
+            }
+            @if (orders.hasMore()) {
+              <div class="flex justify-center pt-2">
+                <button type="button" class="btn-outline" [disabled]="orders.loading()" (click)="orders.loadMore()">
+                  {{ orders.loading() ? 'Chargement…' : 'Charger plus' }}
+                </button>
               </div>
             }
           </div>
@@ -162,6 +169,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                   }
 
+                  <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">Ouvrir la page détail</a>
                   <div class="grid grid-cols-2 gap-1.5">
                     <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
                       @if (orders.downloadingInvoiceId() === order.id) {

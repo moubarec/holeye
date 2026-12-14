@@ -1,15 +1,13 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { inject, Injectable, signal, computed } from '@angular/core';
+import { Observable, finalize } from 'rxjs';
 import { Api } from '../../api/api';
-import { CartDto, CheckoutRequest, QuoteDto } from '../../api/models';
-import { quoteControllerAddQuoteToCart as addQuoteToCart } from '../../api/fn/quotes/quote-controller-add-quote-to-cart';
-import { quoteControllerConvertQuoteToOrder as convertQuoteToOrder } from '../../api/fn/quotes/quote-controller-convert-quote-to-order';
+import { CartDto, CheckoutRequest, OrderDto, QuoteDto } from '../../api/models';
+import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
 import { quoteControllerCreateQuote as createQuote } from '../../api/fn/quotes/quote-controller-create-quote';
 import { quoteControllerGetQuote as getQuote } from '../../api/fn/quotes/quote-controller-get-quote';
-import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
-import { apiErrorMessage } from '../utils/api-error';
+import { quoteControllerAddQuoteToCart as addQuoteToCart } from '../../api/fn/quotes/quote-controller-add-quote-to-cart';
+import { quoteControllerConvertQuoteToOrder as convertQuoteToOrder } from '../../api/fn/quotes/quote-controller-convert-quote-to-order';
 import { minorToMajor, majorToMinor } from '../utils/format';
-import { QuoteLineView } from '../models/ui.models';
 
 @Injectable({ providedIn: 'root' })
 export class QuoteService {
@@ -17,39 +15,39 @@ export class QuoteService {
 
   readonly quotes = signal<QuoteDto[]>([]);
   readonly current = signal<QuoteDto | null>(null);
+  readonly page = signal(0);
+  readonly totalPages = signal(1);
+  readonly totalElements = signal(0);
   readonly loading = signal(false);
   readonly saving = signal(false);
-  readonly error = signal<string | null>(null);
-
-  readonly sortedQuotes = computed(() =>
-    [...this.quotes()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-  );
   readonly pendingCount = computed(
     () => this.quotes().filter((quote) => ['REQUESTED', 'PENDING', 'SENT'].includes(quote.status ?? '')).length
   );
+  readonly sortedQuotes = computed(
+    () => [...this.quotes()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+  );
 
-  load(force = false): void {
-    if (this.quotes().length > 0 && !force) return;
+  load(page = this.page()): void {
+    this.page.set(Math.max(0, page));
     this.loading.set(true);
-    this.error.set(null);
     this.api
-      .invoke(listQuotes, {})
+      .invoke(listQuotes, { page: this.page(), size: 20 })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (page) => this.quotes.set(page.content ?? []),
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Vos devis sont indisponibles.'))
+        next: (result: any) => {
+          this.quotes.set(result.content ?? result);
+          this.totalPages.set(result.totalPages ?? 1);
+          this.totalElements.set(result.totalElements ?? 0);
+        },
+        error: (err: unknown) => console.error('Failed to load quotes:', err),
       });
   }
 
   loadOne(id: string): void {
-    this.loading.set(true);
-    this.api
-      .invoke(getQuote, { id })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (quote) => this.current.set(quote),
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Devis introuvable.'))
-      });
+    this.api.invoke(getQuote, { id }).subscribe({
+      next: (quote: QuoteDto) => this.current.set(quote),
+      error: (err: unknown) => console.error('Failed to load quote:', err),
+    });
   }
 
   requestQuote(items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>, notes = ''): Observable<QuoteDto> {
@@ -63,50 +61,23 @@ export class QuoteService {
             productId: item.productId,
             variantId: item.variantId ?? undefined,
             quantity: item.quantity,
-            proposedPriceMinor: majorToMinor(item.proposedPrice, 'EUR') ?? undefined
+            proposedPrice: item.proposedPrice,
           })),
-          validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString()
-        }
+        },
       })
-      .pipe(
-        tap((quote) => this.quotes.update((items) => [quote, ...items])),
-        finalize(() => this.saving.set(false))
-      );
+      .pipe(finalize(() => this.saving.set(false)));
   }
 
   addToCart(id: string): Observable<CartDto> {
     this.saving.set(true);
-    return this.api
-      .invoke(addQuoteToCart, { id })
-      .pipe(finalize(() => this.saving.set(false)));
+    return this.api.invoke(addQuoteToCart, { id }).pipe(finalize(() => this.saving.set(false)));
   }
 
-  convertToOrder(id: string, request: CheckoutRequest): Observable<unknown> {
+  convertToOrder(id: string, body: CheckoutRequest): Observable<OrderDto> {
     this.saving.set(true);
-    return this.api.invoke(convertQuoteToOrder, { id, body: request }).pipe(
-      tap(() => {
-        this.quotes.update((quotes) =>
-          quotes.map((quote) => (quote.id === id ? { ...quote, status: 'CONVERTED' } : quote))
-        );
-      }),
+    return this.api.invoke(convertQuoteToOrder, { id, body }).pipe(
       finalize(() => this.saving.set(false))
     );
-  }
-
-  linesOf(quote: QuoteDto): QuoteLineView[] {
-    return (quote.items ?? []).map((item) => {
-      const currency = item.currency ?? quote.currency ?? undefined;
-      return {
-        productId: item.productId ?? '',
-        variantId: item.variantId ?? undefined,
-        name: item.productId ?? 'Ligne',
-        sku: '',
-        quantity: item.quantity ?? 0,
-        unitPrice:
-          minorToMajor(item.unitPriceMinor ?? item.proposedPriceMinor, currency) ?? 0,
-        total: minorToMajor(item.lineTotalMinor, currency) ?? 0
-      };
-    });
   }
 
   totalOf(quote: QuoteDto): number {

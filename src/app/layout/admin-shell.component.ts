@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { adminRoles, moderationRoles, supportRoles } from '../core/auth/role.guard';
 import { AdminB2bService } from '../core/services/admin-b2b.service';
 import { AuthService } from '../core/services/auth.service';
 import { SiteSettingsService } from '../core/services/site-settings.service';
@@ -11,6 +12,7 @@ interface AdminNavItem {
   path: string;
   icon: IconName;
   hint: string;
+  roles: string[];
 }
 
 @Component({
@@ -40,7 +42,7 @@ interface AdminNavItem {
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-3">
           <p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">Pilotage commercial</p>
-          @for (item of navItems; track item.path) {
+          @for (item of visibleNavItems(); track item.path) {
             <a
               [routerLink]="item.path"
               routerLinkActive="bg-white/10 text-white"
@@ -70,7 +72,7 @@ interface AdminNavItem {
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brass-400 text-[11px] font-black text-ink-950">{{ userInitials() }}</span>
             <div class="min-w-0">
               <p class="truncate text-xs font-bold text-white">{{ auth.displayName() }}</p>
-              <p class="truncate text-[10px] text-ink-400">{{ auth.role() === 'ROLE_SUPER_ADMIN' ? 'Super administrateur' : 'Administrateur' }}</p>
+              <p class="truncate text-[10px] text-ink-400">{{ roleLabel() }}</p>
             </div>
           </div>
           <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-ink-400 transition hover:bg-white/5 hover:text-white" (click)="logout()">
@@ -91,7 +93,7 @@ interface AdminNavItem {
           </button>
           <div class="min-w-0">
             <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-400">Administration</p>
-            <p class="truncate font-display text-sm font-bold text-ink-900">Cockpit B2B — tarifs, comptes & devis</p>
+            <p class="truncate font-display text-sm font-bold text-ink-900">{{ headerSubtitle() }}</p>
           </div>
           <div class="ml-auto hidden items-center gap-4 text-xs text-ink-600 sm:flex">
             <span class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Connecté</span>
@@ -114,17 +116,40 @@ export class AdminShellComponent {
 
   readonly sidebarOpen = signal(false);
   readonly userInitials = computed(() => initials(this.auth.displayName()));
+  readonly roleLabel = computed(() => {
+    const role = this.auth.role();
+    if (role === 'ROLE_SUPER_ADMIN') return 'Super administrateur';
+    if (role === 'ROLE_ADMIN') return 'Administrateur';
+    if (role === 'ROLE_SUPPORT') return 'Support client';
+    return 'Back-office';
+  });
+  readonly headerSubtitle = computed(() =>
+    this.auth.isAdmin() ? 'Cockpit B2B — tarifs, comptes & devis' : 'Support — tickets & dossiers commandes'
+  );
+  readonly visibleNavItems = computed(() =>
+    this.navItems.filter((item) => this.auth.hasAnyRole(item.roles))
+  );
 
   readonly navItems: AdminNavItem[] = [
-    { label: 'Tarification B2B', path: '/admin/pricing', icon: 'tag', hint: 'Négociés & prix de groupe' },
-    { label: 'Comptes professionnels', path: '/admin/customers', icon: 'users', hint: 'KYB, groupes, activation' },
-    { label: 'Devis clients', path: '/admin/quotes', icon: 'file', hint: 'Chiffrage & envoi' },
-    { label: 'Commandes B2B', path: '/admin/orders', icon: 'box', hint: 'Suivi & encours' }
+    { label: 'Tarification B2B', path: '/admin/pricing', roles: adminRoles, icon: 'tag', hint: 'Négociés & prix de groupe' },
+    { label: 'Comptes professionnels', path: '/admin/customers', roles: adminRoles, icon: 'users', hint: 'KYB, groupes, activation' },
+    { label: 'Devis clients', path: '/admin/quotes', roles: adminRoles, icon: 'file', hint: 'Chiffrage & envoi' },
+    { label: 'Commandes B2B', path: '/admin/orders', roles: adminRoles, icon: 'box', hint: 'Suivi & encours' },
+    { label: 'Expéditions', path: '/admin/shipments', roles: adminRoles, icon: 'truck', hint: 'Suivi transporteurs' },
+    { label: 'Paiements & rapports', path: '/admin/finance', roles: adminRoles, icon: 'card', hint: 'Litiges, revenus, exports' },
+    { label: 'Inventaire', path: '/admin/inventory', roles: adminRoles, icon: 'box', hint: 'Entrepôts & niveaux de stock' },
+    { label: 'Taxes', path: '/admin/taxes', roles: adminRoles, icon: 'file', hint: 'Barèmes TVA par zone' },
+    { label: 'Catalogue', path: '/admin/catalog', roles: adminRoles, icon: 'box', hint: 'Publication des produits' },
+    { label: 'Système & modération', path: '/admin/system', roles: moderationRoles, icon: 'shield', hint: 'Santé, caches, revue' },
+    { label: 'Support', path: '/admin/support', roles: supportRoles, icon: 'mail', hint: 'Tickets clients' },
+    { label: 'Dossiers commandes', path: '/admin/support-orders', roles: supportRoles, icon: 'clipboard', hint: 'Remboursements & messages' },
+    { label: 'Utilisateurs', path: '/admin/users', roles: adminRoles, icon: 'users', hint: 'Rôles & accès' },
+    { label: 'Paramètres', path: '/admin/settings', roles: adminRoles, icon: 'settings', hint: 'Identité du site' }
   ];
 
   constructor() {
     this.site.load();
-    this.admin.loadAll();
+    if (this.auth.isAdmin()) this.admin.loadAll();
   }
 
   logout(): void {

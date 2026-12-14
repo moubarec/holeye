@@ -1,0 +1,2272 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { AdminCatalogService } from '../../../core/services/admin-catalog.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { MediaApiService } from '../../../core/services/media-api.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { downloadBlob, formatDate, majorToMinor, minorToMajor, moneyMinor, numberFr } from '../../../core/utils/format';
+import { AttributeDto, AttributeSetDto, BrandDto, CategoryHierarchyDto, CategoryMediaDto, ImportResultDto, MediaAssetDto, ProductDocumentDto, ProductDto, ProductMediaDto, ProductVariantDto, SeoMetadataDto, SeoMetadataDtoRequest, TagDto, TagGroupDto } from '../../../api/models';
+
+type AttributeOptionDraft = { value: string; label: string; colorHex: string; displayOrder: number | null; active: boolean };
+type AttributeType = AttributeDto['type'];
+
+@Component({
+  selector: 'app-b2b-catalog',
+  standalone: true,
+  imports: [FormsModule, RouterLink, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="space-y-5">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Catalogue — publication</h1>
+        <p class="mt-1 text-sm text-ink-500">Statuts de publication et programmations des produits.</p>
+      </div>
+
+      <div class="card flex flex-col md:flex-row items-end gap-4 p-4">
+        <div class="flex flex-col md:flex-row items-end gap-3 w-full md:w-auto">
+          <div class="min-w-[14rem] block">
+            <span class="label">Filtrer la page (nom ou SKU)</span>
+            <input class="input input-sm mt-1 w-full" placeholder="Rechercher dans la page courante…" [ngModel]="query()" (ngModelChange)="query.set($event)" name="catalogQuery" />
+          </div>
+          <span class="flex gap-1">
+            <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.page() === 0" (click)="catalog.load(catalog.page() - 1)">Précédent</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.page() + 1 >= catalog.totalPages()" (click)="catalog.load(catalog.page() + 1)">Suivant</button>
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2 md:ml-auto">
+          <button class="btn-primary btn-sm" type="button" (click)="startCreateProduct()">Nouveau produit</button>
+          <span class="flex flex-wrap gap-1">
+            <button class="btn-outline btn-sm" type="button" (click)="exportProducts('csv')">Export CSV</button>
+            <button class="btn-outline btn-sm" type="button" (click)="exportProducts('xlsx')">Export XLSX</button>
+            <button class="btn-outline btn-sm" type="button" (click)="exportProducts('json')">Export JSON</button>
+            <button class="btn-ghost btn-sm" type="button" (click)="exportTemplate()">Modèle d’import CSV</button>
+          </span>
+        </div>
+      </div>
+
+      @if (isSuperAdmin()) {
+        <div class="card p-4">
+          <p class="section-title text-sm">Import de produits (SUPER_ADMIN)</p>
+          <p class="mt-1 text-[11px] text-ink-500">Import CSV via le modèle ci-dessus. Réservé au rôle SUPER_ADMIN côté serveur.</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <input type="file" accept=".csv" class="input input-sm max-w-xs" (change)="onImportFileChange($event)" />
+            <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !importFile()" (click)="submitImport()">Importer</button>
+            <button class="btn-outline btn-sm" type="button" [disabled]="catalog.saving()" (click)="syncProducts()">Synchroniser le catalogue</button>
+          </div>
+          @if (importResult(); as result) {
+            <p class="mt-2 text-xs text-ink-700">{{ result.imported }} importé(s) · {{ result.failed }} échec(s)</p>
+            @if (result.errors?.length) {
+              <ul class="mt-1 list-disc pl-5 text-[11px] text-red-600">
+                @for (error of result.errors; track $index) { <li>{{ error }}</li> }
+              </ul>
+            }
+          }
+        </div>
+      }
+
+      <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[52rem] text-left text-xs">
+            <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
+              <tr>
+                <th class="px-4 py-2 font-semibold">Produit</th>
+                <th class="px-4 py-2 font-semibold">Marque</th>
+                <th class="px-4 py-2 text-right font-semibold">Prix HT</th>
+                <th class="px-4 py-2 text-right font-semibold">Stock</th>
+                <th class="px-4 py-2 font-semibold">Statut</th>
+                <th class="px-4 py-2 font-semibold">Programmation</th>
+                <th class="px-4 py-2 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-100">
+              @for (product of visibleProducts(); track product.id) {
+                <tr>
+                  <td class="px-4 py-2">
+                    <a [routerLink]="['/product', product.id]" class="font-medium text-ink-900 hover:underline">{{ product.name }}</a>
+                    <span class="block font-mono text-[10px] text-ink-400">{{ product.sku || product.id }}</span>
+                  </td>
+                  <td class="px-4 py-2 text-ink-600">{{ product.brandName || '—' }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ moneyMinor(product.priceMinor, product.currency) }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(product.stock ?? 0) }}</td>
+                  <td class="px-4 py-2"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="statusClass(product.status)">{{ statusLabel(product.status) }}</span></td>
+                  <td class="px-4 py-2 text-ink-500">
+                    @if (product.scheduledPublishAt) { <span class="block">Publication le {{ formatDate(product.scheduledPublishAt) }}</span> }
+                    @if (product.scheduledUnpublishAt) { <span class="block">Dépublication le {{ formatDate(product.scheduledUnpublishAt) }}</span> }
+                    @if (!product.scheduledPublishAt && !product.scheduledUnpublishAt) { <span>—</span> }
+                  </td>
+                  <td class="px-4 py-2">
+                    <div class="flex flex-wrap items-center justify-end gap-1">
+                      <button class="btn-ghost btn-xs" type="button" (click)="startEditProduct(product)">Modifier</button>
+                      <button class="btn-ghost btn-xs" type="button" (click)="openVariants(product)">Variantes</button>
+                      <button class="btn-ghost btn-xs" type="button" (click)="openMedia(product)">Médias</button>
+                      @if (product.status !== 'PUBLISHED') {
+                        <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="runAction(product, 'publish')">Publier</button>
+                      }
+                      @if (product.status === 'PUBLISHED') {
+                        <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="runAction(product, 'unpublish')">Dépublier</button>
+                      }
+                      @if (product.status !== 'ARCHIVED') {
+                        <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="runAction(product, 'archive')">Archiver</button>
+                      }
+                      <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteProduct(product)">Supprimer</button>
+                      @if (product.scheduledPublishAt || product.scheduledUnpublishAt) {
+                        <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="runAction(product, 'clear')">Annuler la programmation</button>
+                      } @else {
+                        <button class="btn-ghost btn-xs" type="button" (click)="selectSchedule(product)">Programmer…</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="px-4 py-4 text-ink-500">{{ catalog.loading() ? 'Chargement des produits…' : 'Aucun produit sur cette page.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ catalog.page() + 1 }} / {{ catalog.totalPages() }} · {{ catalog.totalElements() }} produits</p>
+      </div>
+
+      @if (productFormOpen()) {
+        <div class="card p-4">
+          <p class="section-title text-sm">{{ productEditingId() ? 'Modifier le produit' : 'Nouveau produit' }}</p>
+          <p class="mt-1 text-[11px] text-ink-500">Variantes, médias et documents ne sont pas modifiés par ce formulaire (endpoints dédiés). En modification, les valeurs d’attributs, traductions et documents existants sont conservés.</p>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="prodName()" (ngModelChange)="prodName.set($event)" name="prodName" /></label>
+            <label class="block"><span class="label">SKU</span><input class="input input-sm mt-1" [ngModel]="prodSku()" (ngModelChange)="prodSku.set($event)" name="prodSku" /></label>
+            <label class="block">
+              <span class="label">Marque</span>
+              <select class="input input-sm mt-1 w-full" name="prodBrandId" [ngModel]="prodBrandId()" (ngModelChange)="prodBrandId.set($event)">
+                <option value="">— Aucune —</option>
+                @for (brand of catalog.brands(); track brand.id) { <option [value]="brand.id">{{ brand.name }}</option> }
+              </select>
+            </label>
+            <label class="block">
+              <span class="label">Statut</span>
+              <select class="input input-sm mt-1 w-full" name="prodStatus" [ngModel]="prodStatus()" (ngModelChange)="prodStatus.set($event)">
+                <option value="DRAFT">Brouillon</option>
+                <option value="PUBLISHED">Publié</option>
+                <option value="ARCHIVED">Archivé</option>
+              </select>
+            </label>
+            <label class="block"><span class="label">Devise</span><input class="input input-sm mt-1 uppercase" maxlength="3" [ngModel]="prodCurrency()" (ngModelChange)="prodCurrency.set($event)" name="prodCurrency" /></label>
+            <label class="block"><span class="label">Prix HT (€) *</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="prodPriceMajor()" (ngModelChange)="prodPriceMajor.set($event)" name="prodPriceMajor" /></label>
+            <label class="block"><span class="label">Coût HT (€)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="prodCostMajor()" (ngModelChange)="prodCostMajor.set($event)" name="prodCostMajor" /></label>
+            <label class="block"><span class="label">Code taxe</span><input class="input input-sm mt-1" placeholder="FR-STANDARD" [ngModel]="prodTaxCode()" (ngModelChange)="prodTaxCode.set($event)" name="prodTaxCode" /></label>
+            <label class="block"><span class="label">Stock</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" [ngModel]="prodStock()" (ngModelChange)="prodStock.set($event)" name="prodStock" /></label>
+            <label class="block"><span class="label">Quantité min.</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" [ngModel]="prodMinOrderQuantity()" (ngModelChange)="prodMinOrderQuantity.set($event)" name="prodMinOrderQuantity" /></label>
+            <label class="block"><span class="label">Pas de commande</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" [ngModel]="prodQuantityStep()" (ngModelChange)="prodQuantityStep.set($event)" name="prodQuantityStep" /></label>
+            <label class="block"><span class="label">Taux TVA (%)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.1" [ngModel]="prodTaxRate()" (ngModelChange)="prodTaxRate.set($event)" name="prodTaxRate" /></label>
+            <label class="block sm:col-span-2 lg:col-span-4"><span class="label">Description</span><textarea class="input input-sm mt-1" rows="2" [ngModel]="prodDescription()" (ngModelChange)="prodDescription.set($event)" name="prodDescription"></textarea></label>
+            <label class="block">
+              <span class="label">Set d’attributs</span>
+              <select class="input input-sm mt-1 w-full" name="prodAttributeSetId" [ngModel]="prodAttributeSetId()" (ngModelChange)="prodAttributeSetId.set($event)">
+                <option value="">— Aucun —</option>
+                @for (set of catalog.attributeSets(); track set.id) { <option [value]="set.id">{{ set.name }}</option> }
+              </select>
+            </label>
+            <label class="block"><span class="label">Tags (séparés par des virgules)</span><input class="input input-sm mt-1" placeholder="acier 316l, fermoir" [ngModel]="prodTags()" (ngModelChange)="prodTags.set($event)" name="prodTags" /></label>
+            <label class="block"><span class="label">Poids (kg)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.001" [ngModel]="prodWeightKg()" (ngModelChange)="prodWeightKg.set($event)" name="prodWeightKg" /></label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="prodDisplayOrder()" (ngModelChange)="prodDisplayOrder.set($event)" name="prodDisplayOrder" /></label>
+            <label class="block"><span class="label">Conditionnement (unité)</span><input class="input input-sm mt-1" placeholder="UNIT" [ngModel]="prodPackagingUnit()" (ngModelChange)="prodPackagingUnit.set($event)" name="prodPackagingUnit" /></label>
+            <label class="block"><span class="label">Libellé conditionnement</span><input class="input input-sm mt-1" [ngModel]="prodPackagingLabel()" (ngModelChange)="prodPackagingLabel.set($event)" name="prodPackagingLabel" /></label>
+            <label class="block"><span class="label">Unités par conditionnement</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" [ngModel]="prodUnitsPerPackaging()" (ngModelChange)="prodUnitsPerPackaging.set($event)" name="prodUnitsPerPackaging" /></label>
+            <label class="block"><span class="label">Dimensions L×l×H (cm)</span>
+              <span class="mt-1 flex gap-1">
+                <input class="input input-sm tabular-nums" type="number" min="0" step="0.1" placeholder="L" [ngModel]="prodWidthCm()" (ngModelChange)="prodWidthCm.set($event)" name="prodWidthCm" />
+                <input class="input input-sm tabular-nums" type="number" min="0" step="0.1" placeholder="l" [ngModel]="prodDepthCm()" (ngModelChange)="prodDepthCm.set($event)" name="prodDepthCm" />
+                <input class="input input-sm tabular-nums" type="number" min="0" step="0.1" placeholder="H" [ngModel]="prodHeightCm()" (ngModelChange)="prodHeightCm.set($event)" name="prodHeightCm" />
+              </span>
+            </label>
+          </div>
+          <p class="label mt-3">Catégories</p>
+          <div class="mt-1.5 flex flex-wrap gap-2">
+            @for (category of flatCategories(); track category.id) {
+              <label class="flex items-center gap-1.5 rounded-lg border border-ink-200 px-2 py-1 text-xs text-ink-700">
+                <input type="checkbox" [checked]="prodCategoryIds().includes(category.id)" (change)="toggleProdCategory(category.id, $any($event.target).checked)" />
+                {{ category.name }}
+              </label>
+            } @empty {
+              <p class="text-xs text-ink-500">Aucune catégorie disponible.</p>
+            }
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-700">
+            <label class="flex items-center gap-1.5"><input type="checkbox" [checked]="prodFeatured()" (change)="prodFeatured.set($any($event.target).checked)" /> Mise en avant</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" [checked]="prodBestSeller()" (change)="prodBestSeller.set($any($event.target).checked)" /> Best-seller</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" [checked]="prodNewArrival()" (change)="prodNewArrival.set($any($event.target).checked)" /> Nouveauté</label>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !prodName().trim() || prodPriceMajor() == null" (click)="submitProduct()">{{ productEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            <button class="btn-ghost btn-sm" type="button" (click)="resetProductForm()">Annuler</button>
+          </div>
+        </div>
+      }
+
+      @if (variantProduct(); as product) {
+        <div class="card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">Variantes — {{ product.name }}</p>
+            <button class="btn-ghost btn-xs" type="button" (click)="closeVariants()">Fermer</button>
+          </div>
+          @if (!product.attributeSetId) {
+            <p class="border-b border-ink-100 px-4 py-2 text-[11px] text-amber-700">Ce produit n’a pas de set d’attributs : définissez-en un via « Modifier » avant de créer des variantes avec attributs.</p>
+          }
+          <div class="divide-y divide-ink-100">
+            @for (variant of sortedVariants(); track variant.id; let index = $index) {
+              <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
+                <span class="min-w-36 flex-1">
+                  <span class="block truncate font-medium text-ink-900">{{ variant.sku }}</span>
+                  <span class="block truncate text-ink-500">{{ variantAttributesLabel(variant) }}</span>
+                </span>
+                <span class="tabular-nums text-ink-600">{{ variant.priceMinor != null ? moneyMinor(variant.priceMinor, variant.currency || product.currency) : 'prix produit' }}</span>
+                <span class="tabular-nums text-ink-600">stock {{ numberFr(variant.stock ?? 0) }}</span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="variant.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ variant.isActive ? 'Active' : 'Inactive' }}</span>
+                <span class="flex gap-1">
+                  <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === 0" (click)="moveVariant(variant.id, -1)">↑</button>
+                  <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === sortedVariants().length - 1" (click)="moveVariant(variant.id, 1)">↓</button>
+                  <button class="btn-ghost btn-xs" type="button" (click)="editVariant(variant)">Modifier</button>
+                  <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteVariant(variant)">Supprimer</button>
+                </span>
+              </div>
+            } @empty {
+              <p class="p-4 text-xs text-ink-500">Aucune variante pour ce produit.</p>
+            }
+          </div>
+          <div class="border-t border-ink-100 p-4">
+            <p class="label">{{ varEditingId() ? 'Modifier la variante' : 'Nouvelle variante' }}</p>
+            <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="block"><span class="label">SKU *</span><input class="input input-sm mt-1" [ngModel]="varSku()" (ngModelChange)="varSku.set($event)" name="varSku" /></label>
+              <label class="block"><span class="label">Code-barres</span><input class="input input-sm mt-1" [ngModel]="varBarcode()" (ngModelChange)="varBarcode.set($event)" name="varBarcode" /></label>
+              <label class="block"><span class="label">Prix HT (€, vide = prix produit)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="varPriceMajor()" (ngModelChange)="varPriceMajor.set($event)" name="varPriceMajor" /></label>
+              <label class="block"><span class="label">Stock</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" [ngModel]="varStock()" (ngModelChange)="varStock.set($event)" name="varStock" /></label>
+              <label class="block"><span class="label">Quantité min.</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" [ngModel]="varMinOrderQuantity()" (ngModelChange)="varMinOrderQuantity.set($event)" name="varMinOrderQuantity" /></label>
+              <label class="block"><span class="label">Pas de commande</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" [ngModel]="varQuantityStep()" (ngModelChange)="varQuantityStep.set($event)" name="varQuantityStep" /></label>
+              <label class="block"><span class="label">Poids (kg)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.001" [ngModel]="varWeightKg()" (ngModelChange)="varWeightKg.set($event)" name="varWeightKg" /></label>
+              <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="varDisplayOrder()" (ngModelChange)="varDisplayOrder.set($event)" name="varDisplayOrder" /></label>
+              <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="varIsActive()" (change)="varIsActive.set($any($event.target).checked)" /> Active</label>
+            </div>
+            <p class="label mt-3">Attributs de la variante (ceux du set du produit)</p>
+            <div class="mt-1.5 space-y-1.5">
+              @for (row of varAttrs(); track $index; let index = $index) {
+                <div class="flex flex-wrap items-center gap-2">
+                  <select class="input input-sm w-44" [name]="'var-attr-' + index" [ngModel]="row.attributeId" (ngModelChange)="setVarAttr(index, 'attributeId', $event)">
+                    <option value="">— Attribut —</option>
+                    @for (attribute of variantSetAttributes(); track attribute.id) { <option [value]="attribute.id">{{ attribute.name }}</option> }
+                  </select>
+                  @if (optionsForAttribute(row.attributeId).length > 0) {
+                    <select class="input input-sm w-44" [name]="'var-attr-value-' + index" [ngModel]="row.value" (ngModelChange)="setVarAttr(index, 'value', $event)">
+                      <option value="">— Valeur —</option>
+                      @for (option of optionsForAttribute(row.attributeId); track option.id) { <option [value]="option.value">{{ option.label || option.value }}</option> }
+                    </select>
+                  } @else {
+                    <input class="input input-sm w-44" placeholder="Valeur" [ngModel]="row.value" (ngModelChange)="setVarAttr(index, 'value', $event)" [name]="'var-attr-value-' + index" />
+                  }
+                  <button class="btn-ghost btn-xs text-red-600" type="button" (click)="removeVarAttr(index)">Retirer</button>
+                </div>
+              }
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button class="btn-ghost btn-xs" type="button" (click)="addVarAttr()">+ Attribut</button>
+              <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !varSku().trim()" (click)="submitVariant(product)">{{ varEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+              @if (varEditingId()) {
+                <button class="btn-ghost btn-sm" type="button" (click)="resetVariantForm()">Annuler</button>
+              }
+            </div>
+
+            @if (editingVariant(); as variant) {
+              <div class="mt-4 border-t border-ink-100 pt-3">
+                <p class="label">Documents de la variante ({{ variant.sku }})</p>
+                <div class="mt-2 space-y-1.5">
+                  @for (document of variant.documents ?? []; track document.id) {
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      <span class="min-w-40 flex-1 truncate font-medium text-ink-800">{{ document.title }}</span>
+                      <span class="text-ink-500">{{ document.type }}@if (document.code) { · {{ document.code }} }</span>
+                      <span class="flex gap-1">
+                        <button class="btn-ghost btn-xs" type="button" (click)="downloadDocument(document)">Télécharger</button>
+                        <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteVariantDocument(document)">Supprimer</button>
+                      </span>
+                    </div>
+                  } @empty {
+                    <p class="text-xs text-ink-500">Aucun document sur cette variante.</p>
+                  }
+                </div>
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label class="block">
+                    <span class="label">Type</span>
+                    <select class="input input-sm mt-1 w-full" name="vdocType" [ngModel]="vdocType()" (ngModelChange)="vdocType.set($event)">
+                      <option value="COMPLIANCE_CERTIFICATE">Certificat de conformité</option>
+                      <option value="SAFETY_DATA_SHEET">Fiche de sécurité (FDS)</option>
+                      <option value="TECHNICAL_SHEET">Fiche technique</option>
+                      <option value="MANUAL">Manuel</option>
+                    </select>
+                  </label>
+                  <label class="block"><span class="label">Titre *</span><input class="input input-sm mt-1" [ngModel]="vdocTitle()" (ngModelChange)="vdocTitle.set($event)" name="vdocTitle" /></label>
+                  <label class="block"><span class="label">Code</span><input class="input input-sm mt-1" [ngModel]="vdocCode()" (ngModelChange)="vdocCode.set($event)" name="vdocCode" /></label>
+                  <label class="block">
+                    <span class="label">Fichier (mediaId) *</span>
+                    <span class="mt-1 flex gap-1">
+                      <input class="input input-sm flex-1 font-mono" [ngModel]="vdocMediaId()" (ngModelChange)="vdocMediaId.set($event)" name="vdocMediaId" />
+                      @if (lastUploaded()) {
+                        <button class="btn-ghost btn-xs" type="button" (click)="vdocMediaId.set(lastUploaded()!.id)">Dernier upload</button>
+                      }
+                    </span>
+                  </label>
+                </div>
+                <button class="btn-primary btn-sm mt-3" type="button" [disabled]="catalog.saving() || !vdocTitle().trim() || !vdocMediaId().trim()" (click)="submitVariantDocument(variant)">Ajouter le document</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (mediaProduct(); as product) {
+        <div class="card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">Médias & documents — {{ product.name }}</p>
+            <button class="btn-ghost btn-xs" type="button" (click)="closeMedia()">Fermer</button>
+          </div>
+          <div class="divide-y divide-ink-100">
+            @for (item of catalog.productMedia(); track item.id; let index = $index) {
+              <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
+                @if (item.mediaAsset.fileType === 'IMAGE' && item.mediaAsset.url) {
+                  <img [src]="item.mediaAsset.url" [alt]="item.mediaAsset.altText || item.caption || ''" class="h-12 w-16 rounded-md border border-ink-200 object-cover" />
+                } @else {
+                  <span class="flex h-12 w-16 items-center justify-center rounded-md border border-ink-200 bg-ink-100 text-ink-500"><app-icon name="file" [size]="16" /></span>
+                }
+                <span class="min-w-36 flex-1">
+                  <span class="block truncate font-medium text-ink-900">{{ item.mediaAsset.fileName }}</span>
+                  <span class="block text-[10px] text-ink-400">{{ item.mediaAsset.fileType }} · {{ item.mediaAsset.mimeType }}@if (item.isPrimary) { · principale }@if (item.variantId) { · variante {{ item.variantId }} }</span>
+                </span>
+                <input class="input input-sm w-44" placeholder="Légende" [ngModel]="item.caption ?? ''" (change)="updateMediaCaption(item, $event)" [name]="'media-caption-' + item.id" />
+                <span class="flex gap-1">
+                  @if (!item.isPrimary) {
+                    <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="setPrimaryMedia(item)">Principale</button>
+                  }
+                  <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === 0" (click)="moveMedia(item.id, -1)">↑</button>
+                  <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === catalog.productMedia().length - 1" (click)="moveMedia(item.id, 1)">↓</button>
+                  <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="removeMedia(item)">Supprimer</button>
+                </span>
+              </div>
+            } @empty {
+              <p class="p-4 text-xs text-ink-500">Aucun média lié à ce produit.</p>
+            }
+          </div>
+
+          <div class="border-t border-ink-100 p-4">
+            <p class="label">Téléverser un fichier</p>
+            <div class="mt-2 flex flex-wrap items-end gap-2">
+              <input type="file" class="input input-sm max-w-xs" (change)="onMediaFileChange($event)" />
+              <label class="block">
+                <span class="label">Type</span>
+                <select class="input input-sm mt-1 w-auto" name="uploadType" [ngModel]="uploadType()" (ngModelChange)="uploadType.set($event)">
+                  <option value="IMAGE">Image</option>
+                  <option value="VIDEO">Vidéo</option>
+                  <option value="DOCUMENT">Document</option>
+                  <option value="AUDIO">Audio</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="label">Texte alternatif</span>
+                <input class="input input-sm mt-1" [ngModel]="uploadAlt()" (ngModelChange)="uploadAlt.set($event)" name="uploadAlt" />
+              </label>
+              <label class="flex items-center gap-1.5 pb-1 text-xs text-ink-700"><input type="checkbox" [checked]="uploadLink()" (change)="uploadLink.set($any($event.target).checked)" /> Lier au produit</label>
+              <label class="flex items-center gap-1.5 pb-1 text-xs text-ink-700"><input type="checkbox" [checked]="uploadPrimary()" (change)="uploadPrimary.set($any($event.target).checked)" /> Principale</label>
+              <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !selectedFile()" (click)="submitUpload(product)">Téléverser</button>
+            </div>
+            @if (lastUploaded(); as uploaded) {
+              <p class="mt-2 text-[11px] text-ink-500">Dernier téléversement : <span class="font-mono">{{ uploaded.fileName }}</span> ({{ uploaded.id }})</p>
+            }
+            <div class="mt-3 flex flex-wrap items-end gap-2 border-t border-ink-100 pt-3">
+              <label class="block">
+                <span class="label">Bibliothèque</span>
+                <select class="input input-sm mt-1 w-auto" name="libraryTypeProduct" [ngModel]="libraryType()" (ngModelChange)="libraryType.set($event); loadMediaLibrary()">
+                  <option value="IMAGE">Images</option>
+                  <option value="VIDEO">Vidéos</option>
+                  <option value="DOCUMENT">Documents</option>
+                  <option value="AUDIO">Audio</option>
+                </select>
+              </label>
+              <label class="min-w-56 flex-1 block">
+                <span class="label">Choisir dans la bibliothèque</span>
+                <select class="input input-sm mt-1 w-full" name="libraryAttachProduct" [ngModel]="attachMediaId()" (ngModelChange)="attachMediaId.set($event)">
+                  <option value="">— Sélectionner un fichier —</option>
+                  @for (asset of mediaLibrary(); track asset.id) { <option [value]="asset.id">{{ mediaLibraryLabel(asset) }}</option> }
+                </select>
+              </label>
+              <label class="min-w-48 flex-1 block">
+                <span class="label">Ou lier un média existant (UUID)</span>
+                <input class="input input-sm mt-1 font-mono" [ngModel]="attachMediaId()" (ngModelChange)="attachMediaId.set($event)" name="attachMediaId" />
+              </label>
+              <label class="block">
+                <span class="label">Légende</span>
+                <input class="input input-sm mt-1" [ngModel]="attachCaption()" (ngModelChange)="attachCaption.set($event)" name="attachCaption" />
+              </label>
+              <label class="flex items-center gap-1.5 pb-1 text-xs text-ink-700"><input type="checkbox" [checked]="attachPrimary()" (change)="attachPrimary.set($any($event.target).checked)" /> Principale</label>
+              <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !attachMediaId().trim()" (click)="submitAttach(product)">Lier</button>
+            </div>
+          </div>
+
+          <div class="border-t border-ink-100 p-4">
+            <p class="label">Documents du produit</p>
+            <div class="mt-2 space-y-1.5">
+              @for (document of catalog.productDocuments(); track document.id) {
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="min-w-40 flex-1 truncate font-medium text-ink-800">{{ document.title }}</span>
+                  <span class="text-ink-500">{{ document.type }}@if (document.code) { · {{ document.code }} }</span>
+                  <span class="flex gap-1">
+                    <button class="btn-ghost btn-xs" type="button" (click)="downloadDocument(document)">Télécharger</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteDocument(document)">Supprimer</button>
+                  </span>
+                </div>
+              } @empty {
+                <p class="text-xs text-ink-500">Aucun document lié.</p>
+              }
+            </div>
+            <div class="mt-3 grid gap-3 border-t border-ink-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="block">
+                <span class="label">Type</span>
+                <select class="input input-sm mt-1 w-full" name="docType" [ngModel]="docType()" (ngModelChange)="docType.set($event)">
+                  <option value="COMPLIANCE_CERTIFICATE">Certificat de conformité</option>
+                  <option value="SAFETY_DATA_SHEET">Fiche de sécurité (FDS)</option>
+                  <option value="TECHNICAL_SHEET">Fiche technique</option>
+                  <option value="MANUAL">Manuel</option>
+                </select>
+              </label>
+              <label class="block"><span class="label">Titre *</span><input class="input input-sm mt-1" [ngModel]="docTitle()" (ngModelChange)="docTitle.set($event)" name="docTitle" /></label>
+              <label class="block"><span class="label">Code</span><input class="input input-sm mt-1" [ngModel]="docCode()" (ngModelChange)="docCode.set($event)" name="docCode" /></label>
+              <label class="block">
+                <span class="label">Fichier (mediaId) *</span>
+                <span class="mt-1 flex gap-1">
+                  <input class="input input-sm flex-1 font-mono" [ngModel]="docMediaId()" (ngModelChange)="docMediaId.set($event)" name="docMediaId" />
+                  @if (lastUploaded()) {
+                    <button class="btn-ghost btn-xs" type="button" (click)="docMediaId.set(lastUploaded()!.id)">Dernier upload</button>
+                  }
+                </span>
+              </label>
+            </div>
+            <button class="btn-primary btn-sm mt-3" type="button" [disabled]="catalog.saving() || !docTitle().trim() || !docMediaId().trim()" (click)="submitDocument(product)">Ajouter le document</button>
+          </div>
+        </div>
+      }
+
+      @if (scheduleProduct(); as product) {
+        <div class="card p-4">
+          <p class="section-title text-sm">Programmer — {{ product.name }}</p>
+          <p class="mt-1 text-[11px] text-ink-500">La tâche serveur applique le changement à la date choisie ; en attendant, le statut actuel ne change pas.</p>
+          <div class="mt-3 flex flex-wrap items-end gap-2">
+            <label class="block">
+              <span class="label">Date et heure</span>
+              <input class="input input-sm mt-1" type="datetime-local" [ngModel]="scheduledAt()" (ngModelChange)="scheduledAt.set($event)" name="scheduledAt" />
+            </label>
+            @if (product.status !== 'PUBLISHED') {
+              <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !scheduledAt()" (click)="submitSchedule(product, 'publish')">Programmer la publication</button>
+            }
+            @if (product.status === 'PUBLISHED') {
+              <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !scheduledAt()" (click)="submitSchedule(product, 'unpublish')">Programmer la dépublication</button>
+            }
+            <button class="btn-ghost btn-sm" type="button" (click)="scheduleProduct.set(null)">Annuler</button>
+          </div>
+        </div>
+      }
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Catégories</p></div>
+        <div class="divide-y divide-ink-100">
+          @for (category of flatCategories(); track category.id) {
+            <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs" [style.padding-left.px]="16 + category.depth * 18">
+              <span class="min-w-40 flex-1 truncate font-medium text-ink-900">{{ category.name }}</span>
+              <span class="max-w-64 flex-1 truncate text-ink-500">{{ category.description || '—' }}</span>
+              <span class="flex gap-1">
+                <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="moveCategorySibling(category, -1)">↑</button>
+                <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="moveCategorySibling(category, 1)">↓</button>
+                <button class="btn-ghost btn-xs" type="button" (click)="editCategory(category)">Modifier</button>
+                <button class="btn-ghost btn-xs" type="button" (click)="addChildCategory(category)">+ Sous-catégorie</button>
+                <button class="btn-ghost btn-xs" type="button" (click)="selectMoveCategory(category)">Déplacer</button>
+                <button class="btn-ghost btn-xs" type="button" (click)="openCategoryMedia(category)">Médias</button>
+                <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="selectDeleteCategory(category)">Supprimer</button>
+              </span>
+            </div>
+          } @empty {
+            <p class="p-4 text-xs text-ink-500">Aucune catégorie.</p>
+          }
+        </div>
+
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ catEditingId() ? 'Modifier la catégorie' : catParentId() ? 'Nouvelle sous-catégorie' : 'Nouvelle catégorie racine' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-4">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="catName()" (ngModelChange)="catName.set($event)" name="catName" /></label>
+            <label class="block sm:col-span-2"><span class="label">Description</span><input class="input input-sm mt-1" [ngModel]="catDescription()" (ngModelChange)="catDescription.set($event)" name="catDescription" /></label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="catDisplayOrder()" (ngModelChange)="catDisplayOrder.set($event)" name="catDisplayOrder" /></label>
+          </div>
+          @if (!catEditingId()) {
+            <label class="mt-3 block max-w-xs">
+              <span class="label">Parent (vide = racine)</span>
+              <select class="input input-sm mt-1 w-full" name="catParentId" [ngModel]="catParentId()" (ngModelChange)="catParentId.set($event)">
+                <option value="">— Racine —</option>
+                @for (category of flatCategories(); track category.id) {
+                  <option [value]="category.id">{{ '—'.repeat(category.depth + 1) }} {{ category.name }}</option>
+                }
+              </select>
+            </label>
+          }
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !catName().trim()" (click)="submitCategory()">{{ catEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (catEditingId() || catParentId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetCategoryForm()">Annuler</button>
+            }
+          </div>
+        </div>
+
+        @if (moveCategory(); as category) {
+          <div class="border-t border-ink-200 p-4">
+            <p class="label">Déplacer « {{ category.name }} »</p>
+            <div class="mt-2 flex flex-wrap items-end gap-2">
+              <label class="block">
+                <span class="label">Nouveau parent</span>
+                <select class="input input-sm mt-1 w-auto" name="moveParentId" [ngModel]="moveParentId()" (ngModelChange)="moveParentId.set($event)">
+                  <option value="">— Racine —</option>
+                  @for (candidate of flatCategories(); track candidate.id) {
+                    @if (candidate.id !== category.id) {
+                      <option [value]="candidate.id">{{ '—'.repeat(candidate.depth + 1) }} {{ candidate.name }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving()" (click)="submitMoveCategory(category)">Déplacer</button>
+              <button class="btn-ghost btn-sm" type="button" (click)="moveCategory.set(null)">Annuler</button>
+            </div>
+          </div>
+        }
+
+        @if (deleteCategoryTarget(); as category) {
+          <div class="border-t border-ink-200 p-4">
+            <p class="label">Supprimer « {{ category.name }} » ?</p>
+            <label class="mt-2 flex items-center gap-1.5 text-xs text-ink-700">
+              <input type="checkbox" [checked]="deleteChildren()" (change)="deleteChildren.set($any($event.target).checked)" /> Supprimer aussi les sous-catégories
+            </label>
+            <div class="mt-2 flex gap-2">
+              <button class="btn-primary btn-sm bg-red-600" type="button" [disabled]="catalog.saving()" (click)="submitDeleteCategory(category)">Supprimer</button>
+              <button class="btn-ghost btn-sm" type="button" (click)="deleteCategoryTarget.set(null)">Annuler</button>
+            </div>
+          </div>
+        }
+
+        @if (mediaCategory(); as category) {
+          <div class="border-t border-ink-200 p-4">
+            <div class="flex items-center justify-between">
+              <p class="label">Médias de la catégorie — {{ category.name }}</p>
+              <button class="btn-ghost btn-xs" type="button" (click)="closeCategoryMedia()">Fermer</button>
+            </div>
+            <div class="mt-2 divide-y divide-ink-100">
+              @for (item of catalog.categoryMedia(); track item.id; let index = $index) {
+                <div class="flex flex-wrap items-center gap-2 py-1.5 text-xs">
+                  @if (item.mediaAsset?.fileType === 'IMAGE' && item.mediaAsset?.url) {
+                    <img [src]="item.mediaAsset?.url" [alt]="item.mediaAsset?.altText || item.caption || ''" class="h-10 w-14 rounded border border-ink-200 object-cover" />
+                  } @else {
+                    <span class="flex h-10 w-14 items-center justify-center rounded border border-ink-200 bg-ink-100 text-ink-500"><app-icon name="file" [size]="14" /></span>
+                  }
+                  <span class="min-w-36 flex-1">
+                    <span class="block truncate font-medium text-ink-900">{{ item.mediaAsset?.fileName || item.id }}</span>
+                    <span class="block text-[10px] text-ink-400">{{ item.mediaAsset?.fileType || '—' }}@if (item.isPrimary) { · principale }</span>
+                  </span>
+                  <input class="input input-sm w-40" placeholder="Légende" [ngModel]="item.caption ?? ''" (change)="updateCategoryMediaCaption(item, $event)" [name]="'cm-caption-' + item.id" />
+                  <span class="flex gap-1">
+                    @if (!item.isPrimary) {
+                      <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="setPrimaryCategoryMedia(item)">Principale</button>
+                    }
+                    <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === 0" (click)="moveCategoryMedia(item.id, -1)">↑</button>
+                    <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === catalog.categoryMedia().length - 1" (click)="moveCategoryMedia(item.id, 1)">↓</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="removeCategoryMedia(item)">Supprimer</button>
+                  </span>
+                </div>
+              } @empty {
+                <p class="py-2 text-xs text-ink-500">Aucun média lié à cette catégorie.</p>
+              }
+            </div>
+            <div class="mt-3 border-t border-ink-100 pt-3">
+              <p class="label">Téléverser puis lier</p>
+              <div class="mt-2 flex flex-wrap items-end gap-2">
+                <input type="file" class="input input-sm max-w-xs" (change)="onCategoryMediaFileChange($event)" />
+                <label class="block">
+                  <span class="label">Type</span>
+                  <select class="input input-sm mt-1 w-auto" name="cmUploadType" [ngModel]="cmUploadType()" (ngModelChange)="cmUploadType.set($event)">
+                    <option value="IMAGE">Image</option>
+                    <option value="VIDEO">Vidéo</option>
+                    <option value="DOCUMENT">Document</option>
+                    <option value="AUDIO">Audio</option>
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="label">Légende</span>
+                  <input class="input input-sm mt-1" [ngModel]="cmUploadCaption()" (ngModelChange)="cmUploadCaption.set($event)" name="cmUploadCaption" />
+                </label>
+                <label class="flex items-center gap-1.5 pb-1 text-xs text-ink-700"><input type="checkbox" [checked]="cmUploadPrimary()" (change)="cmUploadPrimary.set($any($event.target).checked)" /> Principale</label>
+                <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !cmFile()" (click)="submitCategoryMediaUpload(category)">Téléverser et lier</button>
+              </div>
+              <div class="mt-3 flex flex-wrap items-end gap-2 border-t border-ink-100 pt-3">
+                <label class="block">
+                  <span class="label">Bibliothèque</span>
+                  <select class="input input-sm mt-1 w-auto" name="libraryTypeCategory" [ngModel]="libraryType()" (ngModelChange)="libraryType.set($event); loadMediaLibrary()">
+                    <option value="IMAGE">Images</option>
+                    <option value="VIDEO">Vidéos</option>
+                    <option value="DOCUMENT">Documents</option>
+                    <option value="AUDIO">Audio</option>
+                  </select>
+                </label>
+                <label class="min-w-56 flex-1 block">
+                  <span class="label">Choisir dans la bibliothèque</span>
+                  <select class="input input-sm mt-1 w-full" name="libraryAttachCategory" [ngModel]="cmAttachId()" (ngModelChange)="cmAttachId.set($event)">
+                    <option value="">— Sélectionner un fichier —</option>
+                    @for (asset of mediaLibrary(); track asset.id) { <option [value]="asset.id">{{ mediaLibraryLabel(asset) }}</option> }
+                  </select>
+                </label>
+                <label class="min-w-48 flex-1 block">
+                  <span class="label">Ou lier un média existant (UUID)</span>
+                  <input class="input input-sm mt-1 font-mono" [ngModel]="cmAttachId()" (ngModelChange)="cmAttachId.set($event)" name="cmAttachId" />
+                </label>
+                <label class="block">
+                  <span class="label">Légende</span>
+                  <input class="input input-sm mt-1" [ngModel]="cmAttachCaption()" (ngModelChange)="cmAttachCaption.set($event)" name="cmAttachCaption" />
+                </label>
+                <label class="flex items-center gap-1.5 pb-1 text-xs text-ink-700"><input type="checkbox" [checked]="cmAttachPrimary()" (change)="cmAttachPrimary.set($any($event.target).checked)" /> Principale</label>
+                <button class="btn-secondary btn-sm" type="button" [disabled]="catalog.saving() || !cmAttachId().trim()" (click)="submitCategoryMediaAttach(category)">Lier</button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Marques</p></div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[40rem] text-left text-xs">
+            <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
+              <tr>
+                <th class="px-4 py-2 font-semibold">Marque</th>
+                <th class="px-4 py-2 font-semibold">Slug</th>
+                <th class="px-4 py-2 font-semibold">Statut</th>
+                <th class="px-4 py-2 font-semibold">Site web</th>
+                <th class="px-4 py-2 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-100">
+              @for (brand of catalog.brands(); track brand.id) {
+                <tr>
+                  <td class="px-4 py-2 font-medium text-ink-900">{{ brand.name }}</td>
+                  <td class="px-4 py-2 font-mono text-[10px] text-ink-500">{{ brand.slug }}</td>
+                  <td class="px-4 py-2"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="brand.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ brand.active ? 'Active' : 'Inactive' }}</span></td>
+                  <td class="max-w-48 truncate px-4 py-2 text-ink-500">{{ brand.website || '—' }}</td>
+                  <td class="px-4 py-2 text-right">
+                    <button class="btn-ghost btn-xs" type="button" (click)="editBrand(brand)">Modifier</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteBrand(brand)">Supprimer</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="px-4 py-4 text-ink-500">Aucune marque.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ brandEditingId() ? 'Modifier la marque' : 'Nouvelle marque' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="brandName()" (ngModelChange)="brandName.set($event)" name="brandName" /></label>
+            <label class="block"><span class="label">Slug *</span><input class="input input-sm mt-1" placeholder="ma-marque" [ngModel]="brandSlug()" (ngModelChange)="brandSlug.set($event)" name="brandSlug" /></label>
+            <label class="block"><span class="label">Site web</span><input class="input input-sm mt-1" [ngModel]="brandWebsite()" (ngModelChange)="brandWebsite.set($event)" name="brandWebsite" /></label>
+            <label class="block"><span class="label">Logo (URL)</span><input class="input input-sm mt-1" [ngModel]="brandLogoUrl()" (ngModelChange)="brandLogoUrl.set($event)" name="brandLogoUrl" /></label>
+            <label class="block sm:col-span-2"><span class="label">Description</span><input class="input input-sm mt-1" [ngModel]="brandDescription()" (ngModelChange)="brandDescription.set($event)" name="brandDescription" /></label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="brandDisplayOrder()" (ngModelChange)="brandDisplayOrder.set($event)" name="brandDisplayOrder" /></label>
+            <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="brandActive()" (change)="brandActive.set($any($event.target).checked)" /> Active</label>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !brandName().trim() || !brandSlug().trim()" (click)="submitBrand()">{{ brandEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (brandEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetBrandForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Groupes de tags</p></div>
+        <div class="divide-y divide-ink-100">
+          @for (group of sortedGroups(); track group.id; let index = $index) {
+            <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
+              <span class="min-w-40 flex-1 truncate font-medium text-ink-900">{{ group.name }}</span>
+              <span class="font-mono text-[10px] text-ink-500">{{ group.slug }}</span>
+              <span class="tabular-nums text-ink-500">{{ tagsOfGroup(group.id).length }} tag(s)</span>
+              <span class="flex gap-1">
+                <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === 0" (click)="moveGroup(group.id, -1)">↑</button>
+                <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === sortedGroups().length - 1" (click)="moveGroup(group.id, 1)">↓</button>
+                <button class="btn-ghost btn-xs" type="button" (click)="editTagGroup(group)">Modifier</button>
+                <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteTagGroup(group)">Supprimer</button>
+              </span>
+            </div>
+          } @empty {
+            <p class="p-4 text-xs text-ink-500">Aucun groupe de tags.</p>
+          }
+        </div>
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ groupEditingId() ? 'Modifier le groupe' : 'Nouveau groupe' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-3">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="groupName()" (ngModelChange)="groupName.set($event)" name="groupName" /></label>
+            <label class="block"><span class="label">Slug *</span><input class="input input-sm mt-1" placeholder="finitions" [ngModel]="groupSlug()" (ngModelChange)="groupSlug.set($event)" name="groupSlug" /></label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="groupDisplayOrder()" (ngModelChange)="groupDisplayOrder.set($event)" name="groupDisplayOrder" /></label>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !groupName().trim() || !groupSlug().trim()" (click)="submitTagGroup()">{{ groupEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (groupEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetGroupForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Tags</p></div>
+        @for (group of sortedGroups(); track group.id) {
+          <div class="border-b border-ink-100 px-4 py-2">
+            <p class="label">{{ group.name }}</p>
+            <div class="mt-1.5 space-y-1">
+              @for (tag of tagsOfGroup(group.id); track tag.id; let index = $index) {
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="min-w-40 flex-1 truncate font-medium text-ink-800">{{ tag.name }}</span>
+                  <span class="font-mono text-[10px] text-ink-400">{{ tag.slug || '—' }}</span>
+                  <span class="flex gap-1">
+                    <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === 0" (click)="moveTag(group.id, tag.id, -1)">↑</button>
+                    <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving() || index === tagsOfGroup(group.id).length - 1" (click)="moveTag(group.id, tag.id, 1)">↓</button>
+                    <button class="btn-ghost btn-xs" type="button" (click)="editTag(tag)">Modifier</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteTag(tag)">Supprimer</button>
+                  </span>
+                </div>
+              } @empty {
+                <p class="text-[11px] text-ink-400">Aucun tag dans ce groupe.</p>
+              }
+            </div>
+          </div>
+        }
+        @for (tag of orphanTags(); track tag.id) {
+          <div class="flex flex-wrap items-center gap-2 border-b border-ink-100 px-4 py-2 text-xs">
+            <span class="min-w-40 flex-1 truncate font-medium text-ink-800">{{ tag.name }}</span>
+            <span class="text-[10px] text-amber-700">groupe inconnu ({{ tag.groupId }})</span>
+            <span class="flex gap-1">
+              <button class="btn-ghost btn-xs" type="button" (click)="editTag(tag)">Modifier</button>
+              <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteTag(tag)">Supprimer</button>
+            </span>
+          </div>
+        }
+        <div class="p-4">
+          <p class="label">{{ tagEditingId() ? 'Modifier le tag' : 'Nouveau tag' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="tagName()" (ngModelChange)="tagName.set($event)" name="tagName" /></label>
+            <label class="block"><span class="label">Slug</span><input class="input input-sm mt-1" [ngModel]="tagSlug()" (ngModelChange)="tagSlug.set($event)" name="tagSlug" /></label>
+            <label class="block">
+              <span class="label">Groupe *</span>
+              <select class="input input-sm mt-1 w-full" name="tagGroupId" [ngModel]="tagGroupId()" (ngModelChange)="tagGroupId.set($event)">
+                <option value="">— Choisir —</option>
+                @for (group of sortedGroups(); track group.id) { <option [value]="group.id">{{ group.name }}</option> }
+              </select>
+            </label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="tagDisplayOrder()" (ngModelChange)="tagDisplayOrder.set($event)" name="tagDisplayOrder" /></label>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !tagName().trim() || !tagGroupId()" (click)="submitTag()">{{ tagEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (tagEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetTagForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Sets d’attributs</p></div>
+        <div class="divide-y divide-ink-100">
+          @for (set of catalog.attributeSets(); track set.id) {
+            <div class="px-4 py-2.5 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-ink-900">{{ set.name }}</span>
+                <span class="flex gap-1">
+                  <button class="btn-ghost btn-xs" type="button" (click)="editAttributeSet(set)">Modifier</button>
+                  <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteAttributeSet(set)">Supprimer</button>
+                </span>
+              </div>
+              @if (set.description) { <p class="mt-0.5 text-ink-500">{{ set.description }}</p> }
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                @for (attribute of set.attributes; track attribute.id) {
+                  <span class="chip cursor-default">{{ attribute.name }} <span class="opacity-60">{{ attribute.type }}</span></span>
+                } @empty {
+                  <span class="text-ink-400">Aucun attribut</span>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="p-4 text-xs text-ink-500">Aucun set d’attributs.</p>
+          }
+        </div>
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ setEditingId() ? 'Modifier le set' : 'Nouveau set' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="setName()" (ngModelChange)="setName.set($event)" name="setName" /></label>
+            <label class="block"><span class="label">Description</span><input class="input input-sm mt-1" [ngModel]="setDescription()" (ngModelChange)="setDescription.set($event)" name="setDescription" /></label>
+          </div>
+          <p class="label mt-3">Attributs membres * (au moins un)</p>
+          <div class="mt-1.5 flex flex-wrap gap-2">
+            @for (attribute of catalog.attributes(); track attribute.id) {
+              <label class="flex items-center gap-1.5 rounded-lg border border-ink-200 px-2 py-1 text-xs text-ink-700">
+                <input type="checkbox" [checked]="setAttributeIds().includes(attribute.id)" (change)="toggleSetAttribute(attribute.id, $any($event.target).checked)" />
+                {{ attribute.name }} <span class="text-ink-400">{{ attribute.type }}</span>
+              </label>
+            } @empty {
+              <p class="text-xs text-ink-500">Aucun attribut disponible — créez-en un ci-dessous d’abord.</p>
+            }
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !setName().trim() || setAttributeIds().length === 0" (click)="submitAttributeSet()">{{ setEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (setEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetSetForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Attributs</p></div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[40rem] text-left text-xs">
+            <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
+              <tr>
+                <th class="px-4 py-2 font-semibold">Nom</th>
+                <th class="px-4 py-2 font-semibold">Type</th>
+                <th class="px-4 py-2 text-right font-semibold">Ordre</th>
+                <th class="px-4 py-2 font-semibold">Options</th>
+                <th class="px-4 py-2 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-100">
+              @for (attribute of catalog.attributes(); track attribute.id) {
+                <tr>
+                  <td class="px-4 py-2 font-medium text-ink-900">{{ attribute.name }}</td>
+                  <td class="px-4 py-2 text-ink-600">{{ attribute.type }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ attribute.displayOrder ?? 0 }}</td>
+                  <td class="max-w-64 px-4 py-2 text-ink-500">
+                    <span class="line-clamp-1">{{ optionsSummary(attribute) }}</span>
+                  </td>
+                  <td class="px-4 py-2 text-right">
+                    <button class="btn-ghost btn-xs" type="button" (click)="editAttribute(attribute)">Modifier</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteAttribute(attribute)">Supprimer</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="px-4 py-4 text-ink-500">Aucun attribut.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ attrEditingId() ? 'Modifier l’attribut' : 'Nouvel attribut' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-3">
+            <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="attrName()" (ngModelChange)="attrName.set($event)" name="attrName" /></label>
+            <label class="block">
+              <span class="label">Type</span>
+              <select class="input input-sm mt-1 w-full" name="attrType" [ngModel]="attrType()" (ngModelChange)="attrType.set($event)">
+                <option value="DROPDOWN">Liste déroulante</option>
+                <option value="FREETEXT">Texte libre</option>
+                <option value="COLOR">Couleur</option>
+                <option value="SIZE">Taille</option>
+                <option value="NUMERIC">Numérique</option>
+              </select>
+            </label>
+            <label class="block"><span class="label">Ordre d’affichage</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="attrDisplayOrder()" (ngModelChange)="attrDisplayOrder.set($event)" name="attrDisplayOrder" /></label>
+          </div>
+          <p class="label mt-3">Options @if (attrEditingId()) { <span class="font-normal text-ink-400">(l’enregistrement remplace la liste actuelle)</span> }</p>
+          <div class="mt-1.5 space-y-1.5">
+            @for (option of attrOptions(); track $index; let index = $index) {
+              <div class="flex flex-wrap items-center gap-2">
+                <input class="input input-sm w-36" placeholder="Valeur *" [ngModel]="option.value" (ngModelChange)="setAttrOption(index, 'value', $event)" [name]="'attr-opt-value-' + index" />
+                <input class="input input-sm w-36" placeholder="Libellé" [ngModel]="option.label" (ngModelChange)="setAttrOption(index, 'label', $event)" [name]="'attr-opt-label-' + index" />
+                @if (attrType() === 'COLOR') {
+                  <input class="input input-sm w-28 font-mono" placeholder="#RRGGBB" [ngModel]="option.colorHex" (ngModelChange)="setAttrOption(index, 'colorHex', $event)" [name]="'attr-opt-color-' + index" />
+                }
+                <input class="input input-sm w-24 tabular-nums" type="number" min="0" placeholder="Ordre" [ngModel]="option.displayOrder" (ngModelChange)="setAttrOption(index, 'displayOrder', $event)" [name]="'attr-opt-order-' + index" />
+                <label class="flex items-center gap-1 text-[11px] text-ink-600"><input type="checkbox" [checked]="option.active" (change)="setAttrOption(index, 'active', $any($event.target).checked)" /> Active</label>
+                <button class="btn-ghost btn-xs text-red-600" type="button" (click)="removeAttrOption(index)">Retirer</button>
+              </div>
+            }
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-ghost btn-xs" type="button" (click)="addAttrOption()">+ Option</button>
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !attrName().trim()" (click)="submitAttribute()">{{ attrEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (attrEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetAttrForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+          <p class="section-title text-sm">SEO — slugs & métadonnées</p>
+          <span class="flex gap-1">
+            <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.seoPage() === 0" (click)="catalog.loadSeoEntries(catalog.seoPage() - 1)">Précédent</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.seoPage() + 1 >= catalog.seoTotalPages()" (click)="catalog.loadSeoEntries(catalog.seoPage() + 1)">Suivant</button>
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[44rem] text-left text-xs">
+            <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
+              <tr>
+                <th class="px-4 py-2 font-semibold">Slug</th>
+                <th class="px-4 py-2 font-semibold">Entité</th>
+                <th class="px-4 py-2 font-semibold">Titre meta</th>
+                <th class="px-4 py-2 font-semibold">Noindex</th>
+                <th class="px-4 py-2 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-ink-100">
+              @for (entry of catalog.seoEntries(); track entry.id) {
+                <tr>
+                  <td class="px-4 py-2 font-mono text-[11px] text-ink-800">/p/{{ entry.urlSlug }}</td>
+                  <td class="px-4 py-2 text-ink-600">{{ entry.entityType }}<span class="block max-w-40 truncate font-mono text-[10px] text-ink-400">{{ entry.entityId }}</span></td>
+                  <td class="max-w-56 truncate px-4 py-2 text-ink-600">{{ entry.metaTitle || '—' }}</td>
+                  <td class="px-4 py-2 text-ink-600">{{ entry.noindex ? 'Oui' : 'Non' }}</td>
+                  <td class="px-4 py-2 text-right">
+                    <button class="btn-ghost btn-xs" type="button" (click)="editSeoEntry(entry)">Modifier</button>
+                    <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="catalog.saving()" (click)="deleteSeoEntry(entry)">Supprimer</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="px-4 py-4 text-ink-500">Aucune métadonnée SEO.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ catalog.seoPage() + 1 }} / {{ catalog.seoTotalPages() }} · {{ catalog.seoTotalElements() }} entrées — les slugs produits se résolvent via /p/{{ '{slug}' }}</p>
+        <div class="border-t border-ink-100 p-4">
+          <p class="label">{{ seoEditingId() ? 'Modifier l’entrée SEO' : 'Nouvelle entrée SEO' }}</p>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="block">
+              <span class="label">Type d’entité *</span>
+              <select class="input input-sm mt-1 w-full" name="seoEntityType" [ngModel]="seoEntityType()" (ngModelChange)="seoEntityType.set($event)">
+                <option value="PRODUCT">Produit</option>
+                <option value="CATEGORY">Catégorie</option>
+              </select>
+            </label>
+            <label class="block"><span class="label">ID entité (UUID) *</span><input class="input input-sm mt-1 font-mono" [ngModel]="seoEntityId()" (ngModelChange)="seoEntityId.set($event)" name="seoEntityId" /></label>
+            <label class="block">
+              <span class="label">Slug *</span>
+              <span class="mt-1 flex gap-1">
+                <input class="input input-sm flex-1 font-mono" [ngModel]="seoSlug()" (ngModelChange)="seoSlug.set($event)" name="seoSlug" />
+                <button class="btn-ghost btn-xs" type="button" [disabled]="!seoSlugSource().trim()" (click)="generateSeoSlug()">Générer</button>
+              </span>
+            </label>
+            <label class="block"><span class="label">Nom source (génération slug)</span><input class="input input-sm mt-1" placeholder="Nom du produit…" [ngModel]="seoSlugSource()" (ngModelChange)="seoSlugSource.set($event)" name="seoSlugSource" /></label>
+            <label class="block"><span class="label">Titre meta (30–60 car. si renseigné)</span><input class="input input-sm mt-1" [ngModel]="seoMetaTitle()" (ngModelChange)="seoMetaTitle.set($event)" name="seoMetaTitle" /></label>
+            <label class="block sm:col-span-2"><span class="label">Description meta (120–160 car. si renseignée)</span><input class="input input-sm mt-1" [ngModel]="seoMetaDescription()" (ngModelChange)="seoMetaDescription.set($event)" name="seoMetaDescription" /></label>
+            <label class="block"><span class="label">Mots-clés</span><input class="input input-sm mt-1" [ngModel]="seoKeywords()" (ngModelChange)="seoKeywords.set($event)" name="seoKeywords" /></label>
+            <label class="block"><span class="label">URL canonique</span><input class="input input-sm mt-1" [ngModel]="seoCanonicalUrl()" (ngModelChange)="seoCanonicalUrl.set($event)" name="seoCanonicalUrl" /></label>
+            <label class="block sm:col-span-2"><span class="label">Données structurées (JSON)</span><textarea class="input input-sm mt-1 font-mono" rows="2" [ngModel]="seoStructuredData()" (ngModelChange)="seoStructuredData.set($event)" name="seoStructuredData"></textarea></label>
+            <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="seoNoindex()" (change)="seoNoindex.set($any($event.target).checked)" /> Noindex</label>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving() || !seoEntityId().trim() || !seoSlug().trim()" (click)="submitSeoEntry()">{{ seoEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+            @if (seoEditingId()) {
+              <button class="btn-ghost btn-sm" type="button" (click)="resetSeoForm()">Annuler</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `
+})
+export class B2bCatalogComponent {
+  readonly catalog = inject(AdminCatalogService);
+  private readonly auth = inject(AuthService);
+  private readonly mediaApi = inject(MediaApiService);
+  private readonly toast = inject(ToastService);
+  readonly formatDate = formatDate;
+  readonly moneyMinor = moneyMinor;
+  readonly numberFr = numberFr;
+
+  readonly query = signal('');
+  readonly scheduleProduct = signal<ProductDto | null>(null);
+  readonly scheduledAt = signal('');
+  readonly catEditingId = signal('');
+  readonly catName = signal('');
+  readonly catDescription = signal('');
+  readonly catDisplayOrder = signal<number | null>(null);
+  readonly catParentId = signal('');
+  readonly moveCategory = signal<CategoryHierarchyDto | null>(null);
+  readonly moveParentId = signal('');
+  readonly deleteCategoryTarget = signal<CategoryHierarchyDto | null>(null);
+  readonly deleteChildren = signal(false);
+  readonly brandEditingId = signal('');
+  readonly brandName = signal('');
+  readonly brandSlug = signal('');
+  readonly brandDescription = signal('');
+  readonly brandLogoUrl = signal('');
+  readonly brandWebsite = signal('');
+  readonly brandDisplayOrder = signal<number | null>(null);
+  readonly brandActive = signal(true);
+  readonly groupEditingId = signal('');
+  readonly groupName = signal('');
+  readonly groupSlug = signal('');
+  readonly groupDisplayOrder = signal<number | null>(null);
+  readonly tagEditingId = signal('');
+  readonly tagName = signal('');
+  readonly tagSlug = signal('');
+  readonly tagGroupId = signal('');
+  readonly tagDisplayOrder = signal<number | null>(null);
+  readonly setEditingId = signal('');
+  readonly setName = signal('');
+  readonly setDescription = signal('');
+  readonly setAttributeIds = signal<string[]>([]);
+  readonly attrEditingId = signal('');
+  readonly attrName = signal('');
+  readonly attrType = signal<AttributeType>('DROPDOWN');
+  readonly attrDisplayOrder = signal<number | null>(null);
+  readonly attrOptions = signal<AttributeOptionDraft[]>([]);
+  readonly seoEditingId = signal('');
+  readonly seoEntityType = signal<SeoMetadataDtoRequest['entityType']>('PRODUCT');
+  readonly seoEntityId = signal('');
+  readonly seoSlug = signal('');
+  readonly seoSlugSource = signal('');
+  readonly seoMetaTitle = signal('');
+  readonly seoMetaDescription = signal('');
+  readonly seoKeywords = signal('');
+  readonly seoCanonicalUrl = signal('');
+  readonly seoStructuredData = signal('');
+  readonly seoNoindex = signal(false);
+  readonly mediaCategory = signal<CategoryHierarchyDto | null>(null);
+  readonly cmFile = signal<File | null>(null);
+  readonly cmUploadType = signal<MediaAssetDto['fileType']>('IMAGE');
+  readonly cmUploadCaption = signal('');
+  readonly cmUploadPrimary = signal(false);
+  readonly cmAttachId = signal('');
+  readonly cmAttachCaption = signal('');
+  readonly cmAttachPrimary = signal(false);
+  readonly productFormOpen = signal(false);
+  readonly productEditingId = signal('');
+  readonly prodName = signal('');
+  readonly prodSku = signal('');
+  readonly prodBrandId = signal('');
+  readonly prodStatus = signal<ProductDto['status']>('DRAFT');
+  readonly prodCurrency = signal('EUR');
+  readonly prodPriceMajor = signal<number | null>(null);
+  readonly prodCostMajor = signal<number | null>(null);
+  readonly prodTaxCode = signal('');
+  readonly prodStock = signal<number | null>(null);
+  readonly prodMinOrderQuantity = signal<number | null>(null);
+  readonly prodQuantityStep = signal<number | null>(null);
+  readonly prodTaxRate = signal<number | null>(null);
+  readonly prodDescription = signal('');
+  readonly prodAttributeSetId = signal('');
+  readonly prodTags = signal('');
+  readonly prodWeightKg = signal<number | null>(null);
+  readonly prodDisplayOrder = signal<number | null>(null);
+  readonly prodPackagingUnit = signal('');
+  readonly prodPackagingLabel = signal('');
+  readonly prodUnitsPerPackaging = signal<number | null>(null);
+  readonly prodWidthCm = signal<number | null>(null);
+  readonly prodDepthCm = signal<number | null>(null);
+  readonly prodHeightCm = signal<number | null>(null);
+  readonly prodCategoryIds = signal<string[]>([]);
+  readonly prodFeatured = signal(false);
+  readonly prodBestSeller = signal(false);
+  readonly prodNewArrival = signal(false);
+  private readonly preservedAttributeValues = signal<Array<{ attributeId: string; value: string }>>([]);
+  private readonly preservedTranslations = signal<Array<{ locale: string; name: string; description?: string | null }>>([]);
+  private readonly preservedDocuments = signal<Array<{ mediaId: string; title: string; type: ProductDocumentDto['type']; code?: string | null }>>([]);
+  readonly variantProduct = signal<ProductDto | null>(null);
+  readonly varEditingId = signal('');
+  readonly varSku = signal('');
+  readonly varBarcode = signal('');
+  readonly varPriceMajor = signal<number | null>(null);
+  readonly varStock = signal<number | null>(null);
+  readonly varMinOrderQuantity = signal<number | null>(null);
+  readonly varQuantityStep = signal<number | null>(null);
+  readonly varWeightKg = signal<number | null>(null);
+  readonly varDisplayOrder = signal<number | null>(null);
+  readonly varIsActive = signal(true);
+  readonly varAttrs = signal<Array<{ attributeId: string; value: string }>>([]);
+  readonly mediaProduct = signal<ProductDto | null>(null);
+  readonly selectedFile = signal<File | null>(null);
+  readonly uploadType = signal<MediaAssetDto['fileType']>('IMAGE');
+  readonly uploadAlt = signal('');
+  readonly uploadCaption = signal('');
+  readonly uploadLink = signal(true);
+  readonly uploadPrimary = signal(false);
+  readonly lastUploaded = signal<MediaAssetDto | null>(null);
+  readonly attachMediaId = signal('');
+  readonly attachCaption = signal('');
+  readonly attachPrimary = signal(false);
+  readonly docType = signal<ProductDocumentDto['type']>('COMPLIANCE_CERTIFICATE');
+  readonly docTitle = signal('');
+  readonly docCode = signal('');
+  readonly docMediaId = signal('');
+  readonly mediaLibrary = signal<MediaAssetDto[]>([]);
+  readonly libraryType = signal<MediaAssetDto['fileType']>('IMAGE');
+  readonly vdocType = signal<ProductDocumentDto['type']>('COMPLIANCE_CERTIFICATE');
+  readonly vdocTitle = signal('');
+  readonly vdocCode = signal('');
+  readonly vdocMediaId = signal('');
+
+  readonly editingVariant = computed(() => this.catalog.variants().find((variant) => variant.id === this.varEditingId()) ?? null);
+  readonly isSuperAdmin = computed(() => this.auth.hasAnyRole(['ROLE_SUPER_ADMIN']));
+  readonly importFile = signal<File | null>(null);
+  readonly importResult = signal<ImportResultDto | null>(null);
+
+  readonly variantSetAttributes = computed(() => {
+    const setId = this.variantProduct()?.attributeSetId;
+    if (!setId) return [];
+    return this.catalog.attributeSets().find((set) => set.id === setId)?.attributes ?? [];
+  });
+
+  readonly sortedVariants = computed(() =>
+    [...this.catalog.variants()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.sku.localeCompare(b.sku))
+  );
+
+  readonly sortedGroups = computed(() =>
+    [...this.catalog.tagGroups()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name))
+  );
+
+  readonly orphanTags = computed(() => {
+    const ids = new Set(this.catalog.tagGroups().map((group) => group.id));
+    return this.catalog.tags().filter((tag) => !ids.has(tag.groupId));
+  });
+
+  readonly flatCategories = computed(() => {
+    const flat: Array<CategoryHierarchyDto & { depth: number }> = [];
+    const walk = (nodes: CategoryHierarchyDto[], depth: number): void => {
+      for (const node of nodes) {
+        flat.push({ ...node, depth });
+        if (node.children?.length) walk(node.children, depth + 1);
+      }
+    };
+    walk(this.catalog.categoryTree(), 0);
+    return flat;
+  });
+
+  readonly visibleProducts = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const items = this.catalog.products();
+    if (!query) return items;
+    return items.filter(
+      (product) => product.name.toLowerCase().includes(query) || (product.sku ?? '').toLowerCase().includes(query)
+    );
+  });
+
+  constructor() {
+    this.catalog.load();
+    this.catalog.loadCategoryTree();
+    this.catalog.loadBrands();
+    this.catalog.loadTagGroups();
+    this.catalog.loadTags();
+    this.catalog.loadAttributeSets();
+    this.catalog.loadAttributes();
+    this.catalog.loadSeoEntries();
+  }
+
+  editSeoEntry(entry: SeoMetadataDto): void {
+    this.seoEditingId.set(entry.id);
+    this.seoEntityType.set(entry.entityType);
+    this.seoEntityId.set(entry.entityId);
+    this.seoSlug.set(entry.urlSlug);
+    this.seoMetaTitle.set(entry.metaTitle ?? '');
+    this.seoMetaDescription.set(entry.metaDescription ?? '');
+    this.seoKeywords.set(entry.keywords ?? '');
+    this.seoCanonicalUrl.set(entry.canonicalUrl ?? '');
+    this.seoStructuredData.set(entry.structuredData ?? '');
+    this.seoNoindex.set(entry.noindex ?? false);
+  }
+
+  resetSeoForm(): void {
+    this.seoEditingId.set('');
+    this.seoEntityType.set('PRODUCT');
+    this.seoEntityId.set('');
+    this.seoSlug.set('');
+    this.seoSlugSource.set('');
+    this.seoMetaTitle.set('');
+    this.seoMetaDescription.set('');
+    this.seoKeywords.set('');
+    this.seoCanonicalUrl.set('');
+    this.seoStructuredData.set('');
+    this.seoNoindex.set(false);
+  }
+
+  generateSeoSlug(): void {
+    const source = this.seoSlugSource().trim();
+    if (!source) return;
+    this.catalog.generateSeoSlug(source).subscribe({
+      next: (slug) => this.seoSlug.set(slug),
+      error: (error: unknown) => this.toast.error('Génération impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitSeoEntry(): void {
+    if (!this.seoEntityId().trim() || !this.seoSlug().trim()) return;
+    const metaTitle = this.seoMetaTitle().trim();
+    const metaDescription = this.seoMetaDescription().trim();
+    if (metaTitle && (metaTitle.length < 30 || metaTitle.length > 60)) {
+      this.toast.error('Titre meta invalide', '30 à 60 caractères lorsqu’il est renseigné (validation serveur).');
+      return;
+    }
+    if (metaDescription && (metaDescription.length < 120 || metaDescription.length > 160)) {
+      this.toast.error('Description meta invalide', '120 à 160 caractères lorsqu’elle est renseignée (validation serveur).');
+      return;
+    }
+    const body: SeoMetadataDtoRequest = {
+      entityType: this.seoEntityType(),
+      entityId: this.seoEntityId().trim(),
+      urlSlug: this.seoSlug().trim(),
+      metaTitle: this.seoMetaTitle().trim() || null,
+      metaDescription: this.seoMetaDescription().trim() || null,
+      keywords: this.seoKeywords().trim() || null,
+      canonicalUrl: this.seoCanonicalUrl().trim() || null,
+      structuredData: this.seoStructuredData().trim() || null,
+      noindex: this.seoNoindex()
+    };
+    const editingId = this.seoEditingId();
+    const request$ = editingId ? this.catalog.updateSeoEntry(editingId, body) : this.catalog.createSeoEntry(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Entrée SEO mise à jour.' : 'Entrée SEO créée.');
+        this.resetSeoForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteSeoEntry(entry: SeoMetadataDto): void {
+    this.catalog.deleteSeoEntry(entry.id).subscribe({
+      next: () => {
+        if (this.seoEditingId() === entry.id) this.resetSeoForm();
+        this.toast.success('Entrée SEO supprimée.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  optionsSummary(attribute: AttributeDto): string {
+    const options = attribute.options ?? [];
+    if (options.length === 0) return '—';
+    return options.map((option) => option.label || option.value).join(', ');
+  }
+
+  editAttributeSet(set: AttributeSetDto): void {
+    this.setEditingId.set(set.id);
+    this.setName.set(set.name ?? '');
+    this.setDescription.set(set.description ?? '');
+    this.setAttributeIds.set((set.attributes ?? []).map((attribute) => attribute.id));
+  }
+
+  resetSetForm(): void {
+    this.setEditingId.set('');
+    this.setName.set('');
+    this.setDescription.set('');
+    this.setAttributeIds.set([]);
+  }
+
+  toggleSetAttribute(id: string, checked: boolean): void {
+    this.setAttributeIds.update((ids) => (checked ? [...new Set([...ids, id])] : ids.filter((item) => item !== id)));
+  }
+
+  submitAttributeSet(): void {
+    if (!this.setName().trim() || this.setAttributeIds().length === 0) return;
+    const editingId = this.setEditingId();
+    const request$ = editingId
+      ? this.catalog.updateAttributeSet(editingId, this.setName().trim(), this.setDescription().trim() || null, this.setAttributeIds())
+      : this.catalog.createAttributeSet(this.setName().trim(), this.setDescription().trim() || null, this.setAttributeIds());
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Set mis à jour.' : 'Set créé.');
+        this.resetSetForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteAttributeSet(set: AttributeSetDto): void {
+    this.catalog.deleteAttributeSet(set.id).subscribe({
+      next: () => {
+        if (this.setEditingId() === set.id) this.resetSetForm();
+        this.toast.success('Set supprimé.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  editAttribute(attribute: AttributeDto): void {
+    this.attrEditingId.set(attribute.id);
+    this.attrName.set(attribute.name ?? '');
+    this.attrType.set(attribute.type);
+    this.attrDisplayOrder.set(attribute.displayOrder ?? null);
+    this.attrOptions.set(
+      (attribute.options ?? []).map((option) => ({
+        value: option.value ?? '',
+        label: option.label ?? '',
+        colorHex: option.colorHex ?? '',
+        displayOrder: option.displayOrder ?? null,
+        active: option.active ?? true
+      }))
+    );
+  }
+
+  resetAttrForm(): void {
+    this.attrEditingId.set('');
+    this.attrName.set('');
+    this.attrType.set('DROPDOWN');
+    this.attrDisplayOrder.set(null);
+    this.attrOptions.set([]);
+  }
+
+  addAttrOption(): void {
+    this.attrOptions.update((options) => [...options, { value: '', label: '', colorHex: '', displayOrder: null, active: true }]);
+  }
+
+  removeAttrOption(index: number): void {
+    this.attrOptions.update((options) => options.filter((_, i) => i !== index));
+  }
+
+  setAttrOption(index: number, field: keyof AttributeOptionDraft, value: string | number | boolean): void {
+    this.attrOptions.update((options) =>
+      options.map((option, i) =>
+        i === index
+          ? { ...option, [field]: field === 'displayOrder' ? (value === '' ? null : Number(value)) : value }
+          : option
+      )
+    );
+  }
+
+  submitAttribute(): void {
+    if (!this.attrName().trim()) return;
+    const options = this.attrOptions()
+      .filter((option) => option.value.trim())
+      .map((option) => ({
+        attributeId: this.attrEditingId() || '',
+        value: option.value.trim(),
+        label: option.label.trim() || null,
+        colorHex: this.attrType() === 'COLOR' && option.colorHex.trim() ? option.colorHex.trim() : null,
+        displayOrder: option.displayOrder ?? undefined,
+        active: option.active
+      }));
+    const body = {
+      name: this.attrName().trim(),
+      type: this.attrType(),
+      displayOrder: this.attrDisplayOrder() ?? undefined,
+      options
+    };
+    const editingId = this.attrEditingId();
+    const request$ = editingId ? this.catalog.updateAttribute(editingId, body) : this.catalog.createAttribute(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Attribut mis à jour.' : 'Attribut créé.');
+        this.resetAttrForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  exportProducts(format: 'csv' | 'xlsx' | 'json'): void {
+    this.catalog.exportProducts(format).subscribe({
+      next: (blob) => downloadBlob(blob, `holyeye-produits.${format}`),
+      error: (error: unknown) => this.toast.error('Export impossible', apiErrorMessage(error))
+    });
+  }
+
+  onImportFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.importFile.set(input.files?.[0] ?? null);
+    this.importResult.set(null);
+  }
+
+  submitImport(): void {
+    const file = this.importFile();
+    if (!file) return;
+    this.catalog.importProducts(file).subscribe({
+      next: (result) => {
+        this.importResult.set(result);
+        this.importFile.set(null);
+        this.toast.success(`Import terminé : ${result.imported} produit(s).`);
+      },
+      error: (error: unknown) => this.toast.error('Import impossible', apiErrorMessage(error))
+    });
+  }
+
+  exportTemplate(): void {
+    this.catalog.exportImportTemplate().subscribe({
+      next: (blob) => downloadBlob(blob, 'holyeye-modele-import.csv'),
+      error: (error: unknown) => this.toast.error('Téléchargement impossible', apiErrorMessage(error))
+    });
+  }
+
+  startCreateProduct(): void {
+    this.resetProductForm();
+    this.productFormOpen.set(true);
+  }
+
+  startEditProduct(product: ProductDto): void {
+    if (!product.id) return;
+    this.catalog.getProduct(product.id).subscribe({
+      next: (full) => {
+        this.productEditingId.set(full.id ?? product.id ?? '');
+        this.prodName.set(full.name ?? '');
+        this.prodSku.set(full.sku ?? '');
+        this.prodBrandId.set(full.brandId ?? '');
+        this.prodStatus.set(full.status ?? 'DRAFT');
+        this.prodCurrency.set(full.currency ?? 'EUR');
+        this.prodPriceMajor.set(minorToMajor(full.priceMinor, full.currency) ?? null);
+        this.prodCostMajor.set(minorToMajor(full.costPriceMinor, full.currency) ?? null);
+        this.prodTaxCode.set(full.taxCode ?? '');
+        this.prodStock.set(full.stock ?? null);
+        this.prodMinOrderQuantity.set(full.minOrderQuantity ?? null);
+        this.prodQuantityStep.set(full.quantityStep ?? null);
+        this.prodTaxRate.set(full.taxRate ?? null);
+        this.prodDescription.set(full.description ?? '');
+        this.prodAttributeSetId.set(full.attributeSetId ?? '');
+        this.prodTags.set((full.tags ?? []).join(', '));
+        this.prodWeightKg.set(full.weightKg ?? null);
+        this.prodDisplayOrder.set(full.displayOrder ?? null);
+        this.prodPackagingUnit.set(full.packagingUnit ?? '');
+        this.prodPackagingLabel.set(full.packagingLabel ?? '');
+        this.prodUnitsPerPackaging.set(full.unitsPerPackaging ?? null);
+        this.prodWidthCm.set(full.widthCm ?? null);
+        this.prodDepthCm.set(full.depthCm ?? null);
+        this.prodHeightCm.set(full.heightCm ?? null);
+        this.prodCategoryIds.set(full.categoryIds ?? []);
+        this.prodFeatured.set(full.featured ?? false);
+        this.prodBestSeller.set(full.bestSeller ?? false);
+        this.prodNewArrival.set(full.newArrival ?? false);
+        // The update endpoint clears attribute values / translations when the
+        // payload omits them, so they are round-tripped unchanged.
+        this.preservedAttributeValues.set((full.attributeValues ?? []).map((item) => ({ attributeId: item.attributeId, value: item.value })));
+        this.preservedTranslations.set((full.translations ?? []).map((item) => ({ locale: item.locale, name: item.name, description: item.description ?? null })));
+        this.preservedDocuments.set((full.documents ?? []).map((item) => ({ mediaId: item.mediaId, title: item.title, type: item.type, code: item.code ?? null })));
+        this.productFormOpen.set(true);
+      },
+      error: (error: unknown) => this.toast.error('Chargement du produit impossible', apiErrorMessage(error))
+    });
+  }
+
+  resetProductForm(): void {
+    this.productFormOpen.set(false);
+    this.productEditingId.set('');
+    this.prodName.set('');
+    this.prodSku.set('');
+    this.prodBrandId.set('');
+    this.prodStatus.set('DRAFT');
+    this.prodCurrency.set('EUR');
+    this.prodPriceMajor.set(null);
+    this.prodCostMajor.set(null);
+    this.prodTaxCode.set('');
+    this.prodStock.set(null);
+    this.prodMinOrderQuantity.set(null);
+    this.prodQuantityStep.set(null);
+    this.prodTaxRate.set(null);
+    this.prodDescription.set('');
+    this.prodAttributeSetId.set('');
+    this.prodTags.set('');
+    this.prodWeightKg.set(null);
+    this.prodDisplayOrder.set(null);
+    this.prodPackagingUnit.set('');
+    this.prodPackagingLabel.set('');
+    this.prodUnitsPerPackaging.set(null);
+    this.prodWidthCm.set(null);
+    this.prodDepthCm.set(null);
+    this.prodHeightCm.set(null);
+    this.prodCategoryIds.set([]);
+    this.prodFeatured.set(false);
+    this.prodBestSeller.set(false);
+    this.prodNewArrival.set(false);
+    this.preservedAttributeValues.set([]);
+    this.preservedTranslations.set([]);
+    this.preservedDocuments.set([]);
+  }
+
+  toggleProdCategory(id: string, checked: boolean): void {
+    this.prodCategoryIds.update((ids) => (checked ? [...new Set([...ids, id])] : ids.filter((item) => item !== id)));
+  }
+
+  submitProduct(): void {
+    if (!this.prodName().trim() || this.prodPriceMajor() == null) return;
+    const currency = this.prodCurrency().trim().toUpperCase() || 'EUR';
+    const editingId = this.productEditingId();
+    const body = {
+      name: this.prodName().trim(),
+      sku: this.prodSku().trim() || null,
+      brandId: this.prodBrandId() || null,
+      currency,
+      priceMinor: majorToMinor(Number(this.prodPriceMajor()), currency) ?? 0,
+      costPriceMinor: this.prodCostMajor() != null ? (majorToMinor(Number(this.prodCostMajor()), currency) ?? undefined) : undefined,
+      description: this.prodDescription().trim() || null,
+      stock: this.prodStock() ?? undefined,
+      minOrderQuantity: this.prodMinOrderQuantity() ?? undefined,
+      quantityStep: this.prodQuantityStep() ?? undefined,
+      taxRate: this.prodTaxRate() ?? undefined,
+      taxCode: this.prodTaxCode().trim() || null,
+      status: this.prodStatus(),
+      attributeSetId: this.prodAttributeSetId() || null,
+      categoryIds: this.prodCategoryIds(),
+      tags: this.prodTags().split(',').map((tag) => tag.trim()).filter(Boolean),
+      featured: this.prodFeatured(),
+      bestSeller: this.prodBestSeller(),
+      newArrival: this.prodNewArrival(),
+      weightKg: this.prodWeightKg() ?? undefined,
+      widthCm: this.prodWidthCm() ?? undefined,
+      depthCm: this.prodDepthCm() ?? undefined,
+      heightCm: this.prodHeightCm() ?? undefined,
+      packagingUnit: this.prodPackagingUnit().trim() || null,
+      packagingLabel: this.prodPackagingLabel().trim() || null,
+      unitsPerPackaging: this.prodUnitsPerPackaging() ?? undefined,
+      displayOrder: this.prodDisplayOrder() ?? undefined,
+      ...(editingId
+        ? {
+            attributeValues: this.preservedAttributeValues(),
+            translations: this.preservedTranslations(),
+            documents: this.preservedDocuments()
+          }
+        : {})
+    };
+    const request$ = editingId ? this.catalog.updateProduct(editingId, body) : this.catalog.createProduct(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Produit mis à jour.' : 'Produit créé.');
+        this.resetProductForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  openVariants(product: ProductDto): void {
+    if (!product.id) return;
+    this.variantProduct.set(product);
+    this.resetVariantForm();
+    this.catalog.loadVariants(product.id);
+    this.catalog.getProduct(product.id).subscribe({
+      next: (full) => this.variantProduct.set(full),
+      error: (error: unknown) => this.toast.error('Chargement du produit impossible', apiErrorMessage(error))
+    });
+  }
+
+  closeVariants(): void {
+    this.variantProduct.set(null);
+    this.catalog.variantProductId.set('');
+    this.catalog.variants.set([]);
+    this.resetVariantForm();
+  }
+
+  variantAttributesLabel(variant: ProductVariantDto): string {
+    const values = variant.attributeValues ?? [];
+    if (values.length === 0) return 'Sans attribut';
+    return values
+      .map((item) => {
+        const attribute = this.catalog.attributes().find((candidate) => candidate.id === item.attributeId);
+        const name = attribute?.name ?? item.attributeId;
+        const option = attribute?.options?.find((candidate) => candidate.value === item.attributeValue);
+        return `${name} : ${option?.label || item.attributeValue}`;
+      })
+      .join(' · ');
+  }
+
+  optionsForAttribute(attributeId: string) {
+    return this.variantSetAttributes().find((attribute) => attribute.id === attributeId)?.options ?? [];
+  }
+
+  addVarAttr(): void {
+    this.varAttrs.update((rows) => [...rows, { attributeId: '', value: '' }]);
+  }
+
+  removeVarAttr(index: number): void {
+    this.varAttrs.update((rows) => rows.filter((_, i) => i !== index));
+  }
+
+  setVarAttr(index: number, field: 'attributeId' | 'value', value: string): void {
+    this.varAttrs.update((rows) =>
+      rows.map((row, i) => {
+        if (i !== index) return row;
+        return field === 'attributeId' ? { attributeId: value, value: row.value } : { ...row, value };
+      })
+    );
+  }
+
+  resetVariantForm(): void {
+    this.varEditingId.set('');
+    this.varSku.set('');
+    this.varBarcode.set('');
+    this.varPriceMajor.set(null);
+    this.varStock.set(null);
+    this.varMinOrderQuantity.set(null);
+    this.varQuantityStep.set(null);
+    this.varWeightKg.set(null);
+    this.varDisplayOrder.set(null);
+    this.varIsActive.set(true);
+    this.varAttrs.set([]);
+  }
+
+  editVariant(variant: ProductVariantDto): void {
+    this.varEditingId.set(variant.id);
+    this.varSku.set(variant.sku ?? '');
+    this.varBarcode.set(variant.barcode ?? '');
+    this.varPriceMajor.set(minorToMajor(variant.priceMinor, variant.currency ?? this.variantProduct()?.currency) ?? null);
+    this.varStock.set(variant.stock ?? null);
+    this.varMinOrderQuantity.set(variant.minOrderQuantity ?? null);
+    this.varQuantityStep.set(variant.quantityStep ?? null);
+    this.varWeightKg.set(variant.weightKg ?? null);
+    this.varDisplayOrder.set(variant.displayOrder ?? null);
+    this.varIsActive.set(variant.isActive ?? true);
+    this.varAttrs.set((variant.attributeValues ?? []).map((item) => ({ attributeId: item.attributeId, value: item.attributeValue })));
+  }
+
+  submitVariant(product: ProductDto): void {
+    if (!product.id || !this.varSku().trim()) return;
+    const currency = product.currency;
+    const body = {
+      sku: this.varSku().trim(),
+      barcode: this.varBarcode().trim() || null,
+      priceMinor: this.varPriceMajor() != null ? (majorToMinor(Number(this.varPriceMajor()), currency) ?? undefined) : undefined,
+      stock: this.varStock() ?? undefined,
+      minOrderQuantity: this.varMinOrderQuantity() ?? undefined,
+      quantityStep: this.varQuantityStep() ?? undefined,
+      weightKg: this.varWeightKg() ?? undefined,
+      displayOrder: this.varDisplayOrder() ?? undefined,
+      isActive: this.varIsActive(),
+      attributeValues: this.varAttrs()
+        .filter((row) => row.attributeId && row.value.trim())
+        .map((row) => ({ attributeId: row.attributeId, attributeValue: row.value.trim() }))
+    };
+    const editingId = this.varEditingId();
+    const request$ = editingId ? this.catalog.updateVariant(editingId, body) : this.catalog.createVariant(product.id, body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Variante mise à jour.' : 'Variante créée.');
+        this.resetVariantForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  moveVariant(variantId: string, direction: -1 | 1): void {
+    const product = this.variantProduct();
+    if (!product?.id) return;
+    const variants = this.sortedVariants();
+    const index = variants.findIndex((variant) => variant.id === variantId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= variants.length) return;
+    const ids = variants.map((variant) => variant.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.catalog.reorderVariants(product.id, ids).subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitVariantDocument(variant: ProductVariantDto): void {
+    if (!this.vdocTitle().trim() || !this.vdocMediaId().trim()) return;
+    this.catalog
+      .addVariantDocument(variant.id, {
+        type: this.vdocType(),
+        title: this.vdocTitle().trim(),
+        code: this.vdocCode().trim() || undefined,
+        mediaId: this.vdocMediaId().trim()
+      })
+      .subscribe({
+        next: () => {
+          this.vdocTitle.set('');
+          this.vdocCode.set('');
+          this.vdocMediaId.set('');
+          this.toast.success('Document ajouté à la variante.');
+        },
+        error: (error: unknown) => this.toast.error('Ajout impossible', apiErrorMessage(error))
+      });
+  }
+
+  deleteVariantDocument(document: ProductDocumentDto): void {
+    this.catalog.deleteVariantDocument(document.id).subscribe({
+      next: () => this.toast.success('Document supprimé.'),
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  syncProducts(): void {
+    this.catalog.syncProducts().subscribe({
+      next: (message) => this.toast.success('Synchronisation terminée.', message || undefined),
+      error: (error: unknown) => this.toast.error('Synchronisation impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteVariant(variant: ProductVariantDto): void {
+    this.catalog.deleteVariant(variant.id).subscribe({
+      next: () => {
+        if (this.varEditingId() === variant.id) this.resetVariantForm();
+        this.toast.success('Variante supprimée.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  loadMediaLibrary(): void {
+    this.mediaApi.listByType(this.libraryType()).subscribe({
+      next: (assets) => this.mediaLibrary.set(assets ?? []),
+      error: (error: unknown) => {
+        this.mediaLibrary.set([]);
+        this.toast.error('Bibliothèque indisponible', apiErrorMessage(error));
+      }
+    });
+  }
+
+  mediaLibraryLabel(asset: MediaAssetDto): string {
+    return `${asset.fileName} (${asset.id})`;
+  }
+
+  openMedia(product: ProductDto): void {
+    this.mediaProduct.set(product);
+    this.lastUploaded.set(null);
+    this.selectedFile.set(null);
+    this.catalog.loadProductMedia(product.id ?? '');
+    this.loadMediaLibrary();
+  }
+
+  closeMedia(): void {
+    this.mediaProduct.set(null);
+    this.catalog.mediaProductId.set('');
+    this.catalog.productMedia.set([]);
+    this.catalog.productDocuments.set([]);
+  }
+
+  onMediaFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFile.set(input.files?.[0] ?? null);
+  }
+
+  submitUpload(product: ProductDto): void {
+    const file = this.selectedFile();
+    if (!file || !product.id) return;
+    this.catalog.uploadMedia(file, this.uploadType(), this.uploadAlt().trim() || undefined).subscribe({
+      next: (uploaded) => {
+        this.lastUploaded.set(uploaded);
+        this.selectedFile.set(null);
+        if (!this.uploadLink()) {
+          this.toast.success('Fichier téléversé.', uploaded.fileName);
+          return;
+        }
+        this.catalog
+          .addMediaToProduct(product.id as string, uploaded.id, { isPrimary: this.uploadPrimary(), caption: this.uploadCaption().trim() || undefined })
+          .subscribe({
+            next: () => this.toast.success('Fichier téléversé et lié au produit.'),
+            error: (error: unknown) => this.toast.error('Liaison impossible', apiErrorMessage(error))
+          });
+      },
+      error: (error: unknown) => this.toast.error('Téléversement impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitAttach(product: ProductDto): void {
+    if (!product.id || !this.attachMediaId().trim()) return;
+    this.catalog
+      .addMediaToProduct(product.id, this.attachMediaId().trim(), { isPrimary: this.attachPrimary(), caption: this.attachCaption().trim() || undefined })
+      .subscribe({
+        next: () => {
+          this.attachMediaId.set('');
+          this.attachCaption.set('');
+          this.toast.success('Média lié au produit.');
+        },
+        error: (error: unknown) => this.toast.error('Liaison impossible', apiErrorMessage(error))
+      });
+  }
+
+  updateMediaCaption(item: ProductMediaDto, event: Event): void {
+    const caption = (event.target as HTMLInputElement).value;
+    if ((caption || null) === (item.caption ?? null)) return;
+    this.catalog.updateProductMedia(item.id, { caption: caption || undefined }).subscribe({
+      error: (error: unknown) => this.toast.error('Légende non enregistrée', apiErrorMessage(error))
+    });
+  }
+
+  setPrimaryMedia(item: ProductMediaDto): void {
+    this.catalog.updateProductMedia(item.id, { isPrimary: true }).subscribe({
+      next: () => this.toast.success('Média principal défini.'),
+      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+    });
+  }
+
+  moveMedia(itemId: string, direction: -1 | 1): void {
+    const product = this.mediaProduct();
+    if (!product?.id) return;
+    const items = [...this.catalog.productMedia()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+    const index = items.findIndex((item) => item.id === itemId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= items.length) return;
+    const ids = items.map((item) => item.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.catalog.reorderProductMedia(product.id, ids).subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  removeMedia(item: ProductMediaDto): void {
+    this.catalog.removeProductMedia(item.id).subscribe({
+      next: () => this.toast.success('Média retiré du produit.'),
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitDocument(product: ProductDto): void {
+    if (!product.id || !this.docTitle().trim() || !this.docMediaId().trim()) return;
+    this.catalog
+      .addProductDocument(product.id, {
+        type: this.docType(),
+        title: this.docTitle().trim(),
+        code: this.docCode().trim() || undefined,
+        mediaId: this.docMediaId().trim()
+      })
+      .subscribe({
+        next: () => {
+          this.docTitle.set('');
+          this.docCode.set('');
+          this.docMediaId.set('');
+          this.toast.success('Document ajouté.');
+        },
+        error: (error: unknown) => this.toast.error('Ajout impossible', apiErrorMessage(error))
+      });
+  }
+
+  downloadDocument(document: ProductDocumentDto): void {
+    this.mediaApi.getMetadata(document.mediaId).subscribe({
+      next: (media) => {
+        this.mediaApi.download(document.mediaId).subscribe({
+          next: (blob) => downloadBlob(blob, media.fileName || document.title),
+          error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
+        });
+      },
+      error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
+    });
+  }
+
+  deleteDocument(document: ProductDocumentDto): void {
+    this.catalog.deleteProductDocument(document.id).subscribe({
+      next: () => this.toast.success('Document supprimé.'),
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteProduct(product: ProductDto): void {
+    if (!product.id) return;
+    this.catalog.deleteProduct(product.id).subscribe({
+      next: () => {
+        if (this.productEditingId() === product.id) this.resetProductForm();
+        this.toast.success('Produit supprimé (archivage doux côté serveur).');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteAttribute(attribute: AttributeDto): void {
+    this.catalog.deleteAttribute(attribute.id).subscribe({
+      next: () => {
+        if (this.attrEditingId() === attribute.id) this.resetAttrForm();
+        this.setAttributeIds.update((ids) => ids.filter((id) => id !== attribute.id));
+        this.toast.success('Attribut supprimé.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  tagsOfGroup(groupId: string): TagDto[] {
+    return this.catalog
+      .tags()
+      .filter((tag) => tag.groupId === groupId)
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name));
+  }
+
+  moveGroup(groupId: string, direction: -1 | 1): void {
+    const groups = this.sortedGroups();
+    const index = groups.findIndex((group) => group.id === groupId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= groups.length) return;
+    const ids = groups.map((group) => group.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.catalog.reorderTagGroups(ids).subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  moveTag(groupId: string, tagId: string, direction: -1 | 1): void {
+    const tags = this.tagsOfGroup(groupId);
+    const index = tags.findIndex((tag) => tag.id === tagId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= tags.length) return;
+    const ids = tags.map((tag) => tag.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.catalog.reorderTags(groupId, ids).subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  editTagGroup(group: TagGroupDto): void {
+    this.groupEditingId.set(group.id);
+    this.groupName.set(group.name ?? '');
+    this.groupSlug.set(group.slug ?? '');
+    this.groupDisplayOrder.set(group.displayOrder ?? null);
+  }
+
+  resetGroupForm(): void {
+    this.groupEditingId.set('');
+    this.groupName.set('');
+    this.groupSlug.set('');
+    this.groupDisplayOrder.set(null);
+  }
+
+  submitTagGroup(): void {
+    if (!this.groupName().trim() || !this.groupSlug().trim()) return;
+    const body = {
+      name: this.groupName().trim(),
+      slug: this.groupSlug().trim(),
+      displayOrder: this.groupDisplayOrder() ?? undefined
+    };
+    const editingId = this.groupEditingId();
+    const request$ = editingId ? this.catalog.updateTagGroup(editingId, body) : this.catalog.createTagGroup(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Groupe mis à jour.' : 'Groupe créé.');
+        this.resetGroupForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteTagGroup(group: TagGroupDto): void {
+    this.catalog.deleteTagGroup(group.id).subscribe({
+      next: () => {
+        if (this.groupEditingId() === group.id) this.resetGroupForm();
+        this.toast.success('Groupe supprimé.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  editTag(tag: TagDto): void {
+    this.tagEditingId.set(tag.id);
+    this.tagName.set(tag.name ?? '');
+    this.tagSlug.set(tag.slug ?? '');
+    this.tagGroupId.set(tag.groupId ?? '');
+    this.tagDisplayOrder.set(tag.displayOrder ?? null);
+  }
+
+  resetTagForm(): void {
+    this.tagEditingId.set('');
+    this.tagName.set('');
+    this.tagSlug.set('');
+    this.tagGroupId.set('');
+    this.tagDisplayOrder.set(null);
+  }
+
+  submitTag(): void {
+    if (!this.tagName().trim() || !this.tagGroupId()) return;
+    const group = this.sortedGroups().find((item) => item.id === this.tagGroupId());
+    const body = {
+      name: this.tagName().trim(),
+      slug: this.tagSlug().trim() || null,
+      groupId: this.tagGroupId(),
+      groupName: group?.name ?? null,
+      displayOrder: this.tagDisplayOrder() ?? undefined
+    };
+    const editingId = this.tagEditingId();
+    const request$ = editingId ? this.catalog.updateTag(editingId, body) : this.catalog.createTag(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Tag mis à jour.' : 'Tag créé.');
+        this.resetTagForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteTag(tag: TagDto): void {
+    this.catalog.deleteTag(tag.id).subscribe({
+      next: () => {
+        if (this.tagEditingId() === tag.id) this.resetTagForm();
+        this.toast.success('Tag supprimé.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  editCategory(category: CategoryHierarchyDto): void {
+    this.catEditingId.set(category.id);
+    this.catName.set(category.name ?? '');
+    this.catDescription.set(category.description ?? '');
+    this.catDisplayOrder.set(category.displayOrder ?? null);
+    this.catParentId.set('');
+  }
+
+  addChildCategory(category: CategoryHierarchyDto): void {
+    this.resetCategoryForm();
+    this.catParentId.set(category.id);
+  }
+
+  resetCategoryForm(): void {
+    this.catEditingId.set('');
+    this.catName.set('');
+    this.catDescription.set('');
+    this.catDisplayOrder.set(null);
+    this.catParentId.set('');
+  }
+
+  submitCategory(): void {
+    if (!this.catName().trim()) return;
+    const body = {
+      name: this.catName().trim(),
+      description: this.catDescription().trim() || null,
+      displayOrder: this.catDisplayOrder() ?? undefined,
+      parentId: this.catEditingId() ? undefined : this.catParentId() || undefined
+    };
+    const editingId = this.catEditingId();
+    const request$ = editingId ? this.catalog.updateCategory(editingId, body) : this.catalog.createCategory(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Catégorie mise à jour.' : 'Catégorie créée.');
+        this.resetCategoryForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  selectMoveCategory(category: CategoryHierarchyDto): void {
+    this.moveCategory.set(category);
+    this.moveParentId.set(category.parentId ?? '');
+  }
+
+  submitMoveCategory(category: CategoryHierarchyDto): void {
+    const parentId = this.moveParentId();
+    const request$ = parentId ? this.catalog.moveCategoryToParent(category.id, parentId) : this.catalog.moveCategoryToRoot(category.id);
+    request$.subscribe({
+      next: () => {
+        this.moveCategory.set(null);
+        this.toast.success('Catégorie déplacée.');
+      },
+      error: (error: unknown) => this.toast.error('Déplacement impossible', apiErrorMessage(error))
+    });
+  }
+
+  selectDeleteCategory(category: CategoryHierarchyDto): void {
+    this.deleteCategoryTarget.set(category);
+    this.deleteChildren.set(false);
+  }
+
+  moveCategorySibling(category: CategoryHierarchyDto & { depth: number }, direction: -1 | 1): void {
+    const parentId = category.parentId ?? null;
+    const siblings = this.flatCategories().filter((item) => (item.parentId ?? null) === parentId);
+    const ids = siblings.map((item) => item.id);
+    const index = ids.indexOf(category.id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const request$ = parentId ? this.catalog.reorderCategoryChildren(parentId, ids) : this.catalog.reorderCategoryRoots(ids);
+    request$.subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  openCategoryMedia(category: CategoryHierarchyDto): void {
+    this.mediaCategory.set(category);
+    this.cmFile.set(null);
+    this.catalog.loadCategoryMedia(category.id);
+    this.loadMediaLibrary();
+  }
+
+  closeCategoryMedia(): void {
+    this.mediaCategory.set(null);
+    this.catalog.categoryMediaCategoryId.set('');
+    this.catalog.categoryMedia.set([]);
+  }
+
+  onCategoryMediaFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.cmFile.set(input.files?.[0] ?? null);
+  }
+
+  submitCategoryMediaUpload(category: CategoryHierarchyDto): void {
+    const file = this.cmFile();
+    if (!file) return;
+    this.catalog.uploadMedia(file, this.cmUploadType()).subscribe({
+      next: (uploaded) => {
+        this.catalog
+          .addCategoryMedia(category.id, uploaded.id, { isPrimary: this.cmUploadPrimary(), caption: this.cmUploadCaption().trim() || undefined })
+          .subscribe({
+            next: () => {
+              this.cmFile.set(null);
+              this.cmUploadCaption.set('');
+              this.toast.success('Média téléversé et lié.');
+            },
+            error: (error: unknown) => this.toast.error('Liaison impossible', apiErrorMessage(error))
+          });
+      },
+      error: (error: unknown) => this.toast.error('Téléversement impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitCategoryMediaAttach(category: CategoryHierarchyDto): void {
+    if (!this.cmAttachId().trim()) return;
+    this.catalog
+      .addCategoryMedia(category.id, this.cmAttachId().trim(), { isPrimary: this.cmAttachPrimary(), caption: this.cmAttachCaption().trim() || undefined })
+      .subscribe({
+        next: () => {
+          this.cmAttachId.set('');
+          this.cmAttachCaption.set('');
+          this.toast.success('Média lié à la catégorie.');
+        },
+        error: (error: unknown) => this.toast.error('Liaison impossible', apiErrorMessage(error))
+      });
+  }
+
+  updateCategoryMediaCaption(item: CategoryMediaDto, event: Event): void {
+    const caption = (event.target as HTMLInputElement).value;
+    if ((caption || null) === (item.caption ?? null)) return;
+    this.catalog.updateCategoryMedia(item.id, { caption: caption || undefined }).subscribe({
+      error: (error: unknown) => this.toast.error('Légende non enregistrée', apiErrorMessage(error))
+    });
+  }
+
+  setPrimaryCategoryMedia(item: CategoryMediaDto): void {
+    this.catalog.updateCategoryMedia(item.id, { isPrimary: true }).subscribe({
+      next: () => this.toast.success('Média principal défini.'),
+      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+    });
+  }
+
+  moveCategoryMedia(itemId: string, direction: -1 | 1): void {
+    const category = this.mediaCategory();
+    if (!category) return;
+    const items = [...this.catalog.categoryMedia()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+    const index = items.findIndex((item) => item.id === itemId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= items.length) return;
+    const ids = items.map((item) => item.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.catalog.reorderCategoryMedia(category.id, ids).subscribe({
+      error: (error: unknown) => this.toast.error('Réordonnancement impossible', apiErrorMessage(error))
+    });
+  }
+
+  removeCategoryMedia(item: CategoryMediaDto): void {
+    this.catalog.removeCategoryMedia(item.id).subscribe({
+      next: () => this.toast.success('Média retiré de la catégorie.'),
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  submitDeleteCategory(category: CategoryHierarchyDto): void {
+    this.catalog.deleteCategory(category.id, this.deleteChildren()).subscribe({
+      next: () => {
+        this.deleteCategoryTarget.set(null);
+        this.toast.success('Catégorie supprimée.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  editBrand(brand: BrandDto): void {
+    this.brandEditingId.set(brand.id);
+    this.brandName.set(brand.name ?? '');
+    this.brandSlug.set(brand.slug ?? '');
+    this.brandDescription.set(brand.description ?? '');
+    this.brandLogoUrl.set(brand.logoUrl ?? '');
+    this.brandWebsite.set(brand.website ?? '');
+    this.brandDisplayOrder.set(brand.displayOrder ?? null);
+    this.brandActive.set(brand.active ?? true);
+  }
+
+  resetBrandForm(): void {
+    this.brandEditingId.set('');
+    this.brandName.set('');
+    this.brandSlug.set('');
+    this.brandDescription.set('');
+    this.brandLogoUrl.set('');
+    this.brandWebsite.set('');
+    this.brandDisplayOrder.set(null);
+    this.brandActive.set(true);
+  }
+
+  submitBrand(): void {
+    if (!this.brandName().trim() || !this.brandSlug().trim()) return;
+    const body = {
+      name: this.brandName().trim(),
+      slug: this.brandSlug().trim(),
+      description: this.brandDescription().trim() || null,
+      logoUrl: this.brandLogoUrl().trim() || null,
+      website: this.brandWebsite().trim() || null,
+      displayOrder: this.brandDisplayOrder() ?? undefined,
+      active: this.brandActive()
+    };
+    const editingId = this.brandEditingId();
+    const request$ = editingId ? this.catalog.updateBrand(editingId, body) : this.catalog.createBrand(body);
+    request$.subscribe({
+      next: () => {
+        this.toast.success(editingId ? 'Marque mise à jour.' : 'Marque créée.');
+        this.resetBrandForm();
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteBrand(brand: BrandDto): void {
+    this.catalog.deleteBrand(brand.id).subscribe({
+      next: () => {
+        if (this.brandEditingId() === brand.id) this.resetBrandForm();
+        this.toast.success('Marque supprimée.');
+      },
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  statusLabel(status: ProductDto['status']): string {
+    return status === 'PUBLISHED' ? 'Publié' : status === 'ARCHIVED' ? 'Archivé' : 'Brouillon';
+  }
+
+  statusClass(status: ProductDto['status']): string {
+    return status === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-700' : status === 'ARCHIVED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700';
+  }
+
+  runAction(product: ProductDto, action: 'publish' | 'unpublish' | 'archive' | 'clear'): void {
+    if (!product.id) return;
+    const request$ =
+      action === 'publish'
+        ? this.catalog.publish(product.id)
+        : action === 'unpublish'
+          ? this.catalog.unpublish(product.id)
+          : action === 'archive'
+            ? this.catalog.archive(product.id)
+            : this.catalog.clearSchedule(product.id);
+    const success =
+      action === 'publish'
+        ? 'Produit publié.'
+        : action === 'unpublish'
+          ? 'Produit dépublié (brouillon).'
+          : action === 'archive'
+            ? 'Produit archivé.'
+            : 'Programmation annulée.';
+    request$.subscribe({
+      next: () => this.toast.success(success),
+      error: (error: unknown) => this.toast.error('Action impossible', apiErrorMessage(error))
+    });
+  }
+
+  selectSchedule(product: ProductDto): void {
+    this.scheduleProduct.set(product);
+    this.scheduledAt.set('');
+  }
+
+  submitSchedule(product: ProductDto, kind: 'publish' | 'unpublish'): void {
+    if (!product.id || !this.scheduledAt()) return;
+    const scheduledAt = new Date(this.scheduledAt()).toISOString();
+    const request$ = kind === 'publish' ? this.catalog.schedulePublish(product.id, scheduledAt) : this.catalog.scheduleUnpublish(product.id, scheduledAt);
+    request$.subscribe({
+      next: () => {
+        this.scheduleProduct.set(null);
+        this.toast.success(kind === 'publish' ? 'Publication programmée.' : 'Dépublication programmée.');
+      },
+      error: (error: unknown) => this.toast.error('Programmation impossible', apiErrorMessage(error))
+    });
+  }
+}

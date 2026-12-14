@@ -1,12 +1,41 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
 import { Api } from '../../api/api';
-import { AuthRequest, TokenRefreshRequest, UserDto } from '../../api/models';
+import {
+  AuthRequest,
+  ChangePasswordRequest,
+  EmailChangeRequest,
+  MfaResetRequest,
+  MfaSetupResponse,
+  NotificationPreferenceDto,
+  NotificationPreferenceUpdateRequest,
+  PasswordResetRequest,
+  ProfileUpdateRequest,
+  RegisterRequest,
+  TokenRefreshRequest,
+  UserDto,
+  VerifyEmailRequest
+} from '../../api/models';
 import { authControllerLogin as login } from '../../api/fn/auth-controller/auth-controller-login';
 import { authControllerVerifyMfa as verifyMfa } from '../../api/fn/auth-controller/auth-controller-verify-mfa';
 import { authControllerRefreshToken as refreshToken } from '../../api/fn/auth-controller/auth-controller-refresh-token';
 import { authControllerLogout as logout } from '../../api/fn/auth-controller/auth-controller-logout';
+import { authControllerRegister as register } from '../../api/fn/auth-controller/auth-controller-register';
+import { authControllerRequestEmailVerification as requestEmailVerification } from '../../api/fn/auth-controller/auth-controller-request-email-verification';
+import { authControllerRequestPasswordReset as requestPasswordReset } from '../../api/fn/auth-controller/auth-controller-request-password-reset';
+import { authControllerResetPassword as resetPassword } from '../../api/fn/auth-controller/auth-controller-reset-password';
+import { authControllerConfirmEmail as confirmEmail } from '../../api/fn/auth-controller/auth-controller-confirm-email';
+import { authControllerRequestMfaReset as requestMfaReset } from '../../api/fn/auth-controller/auth-controller-request-mfa-reset';
+import { authControllerConfirmMfaReset as confirmMfaReset } from '../../api/fn/auth-controller/auth-controller-confirm-mfa-reset';
 import { profileControllerGetProfile as getProfile } from '../../api/fn/user-profile/profile-controller-get-profile';
+import { profileControllerPatchProfile as patchProfile } from '../../api/fn/user-profile/profile-controller-patch-profile';
+import { profileControllerUpdatePassword as updatePassword } from '../../api/fn/user-profile/profile-controller-update-password';
+import { profileControllerChangeEmail as changeEmail } from '../../api/fn/user-profile/profile-controller-change-email';
+import { profileControllerSetupMfa as setupMfa } from '../../api/fn/user-profile/profile-controller-setup-mfa';
+import { profileControllerEnableMfa as enableMfa } from '../../api/fn/user-profile/profile-controller-enable-mfa';
+import { profileControllerResetMfa as resetMfa } from '../../api/fn/user-profile/profile-controller-reset-mfa';
+import { notificationPreferenceControllerGetPreferences as getNotificationPreferences } from '../../api/fn/user-profile/notification-preference-controller-get-preferences';
+import { notificationPreferenceControllerSetPreference as setNotificationPreference } from '../../api/fn/user-profile/notification-preference-controller-set-preference';
 import { contextWithoutAuth } from '../auth/auth-context';
 
 const ACCESS_KEY = 'holyeye.access-token';
@@ -122,6 +151,69 @@ export class AuthService {
         finalize: () => this.loadingProfile.set(false)
       })
     );
+  }
+
+  register(body: RegisterRequest): Observable<unknown> {
+    return this.api.invoke(register, { body }, contextWithoutAuth());
+  }
+
+  requestEmailVerification(email: string): Observable<unknown> {
+    return this.api.invoke(requestEmailVerification, { email }, contextWithoutAuth());
+  }
+
+  confirmEmail(token: string): Observable<unknown> {
+    const body: VerifyEmailRequest = { token };
+    return this.api.invoke(confirmEmail, { body }, contextWithoutAuth());
+  }
+
+  requestPasswordReset(email: string): Observable<unknown> {
+    return this.api.invoke(requestPasswordReset, { email }, contextWithoutAuth());
+  }
+
+  resetPassword(body: PasswordResetRequest): Observable<unknown> {
+    return this.api.invoke(resetPassword, { body }, contextWithoutAuth());
+  }
+
+  requestMfaReset(email: string, password: string): Observable<unknown> {
+    const body: AuthRequest = { email, password };
+    return this.api.invoke(requestMfaReset, { body }, contextWithoutAuth());
+  }
+
+  confirmMfaReset(token: string): Observable<unknown> {
+    return this.api.invoke(confirmMfaReset, { token }, contextWithoutAuth());
+  }
+
+  updateProfile(body: ProfileUpdateRequest): Observable<UserDto> {
+    return this.api.invoke(patchProfile, { body }).pipe(tap((user) => this.setUser(user)));
+  }
+
+  changePassword(body: ChangePasswordRequest): Observable<unknown> {
+    return this.api.invoke(updatePassword, { body });
+  }
+
+  changeEmail(body: EmailChangeRequest): Observable<unknown> {
+    return this.api.invoke(changeEmail, { body });
+  }
+
+  setupMfa(): Observable<MfaSetupResponse> {
+    return this.api.invoke(setupMfa, {});
+  }
+
+  enableMfa(code: string): Observable<unknown> {
+    return this.api.invoke(enableMfa, { code });
+  }
+
+  resetMfa(currentPassword: string): Observable<unknown> {
+    const body: MfaResetRequest = { currentPassword };
+    return this.api.invoke(resetMfa, { body });
+  }
+
+  getNotificationPreferences(): Observable<NotificationPreferenceDto[]> {
+    return this.api.invoke(getNotificationPreferences, {});
+  }
+
+  setNotificationPreference(body: NotificationPreferenceUpdateRequest): Observable<NotificationPreferenceDto> {
+    return this.api.invoke(setNotificationPreference, { body });
   }
 
   logout(): Observable<void> {

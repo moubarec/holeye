@@ -1,5 +1,6 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { Observable, finalize, forkJoin, switchMap, tap } from 'rxjs';
+import { AuthService } from './auth.service';
 import { Api } from '../../api/api';
 import {
   CartDto,
@@ -15,15 +16,23 @@ import { cartControllerPreviewPricing as previewPricing } from '../../api/fn/car
 import { cartControllerQuickOrder as quickOrder } from '../../api/fn/cart/cart-controller-quick-order';
 import { cartControllerRemoveItem as removeItem } from '../../api/fn/cart/cart-controller-remove-item';
 import { cartControllerValidateCart as validateCart } from '../../api/fn/cart/cart-controller-validate-cart';
+import { cartControllerGetGuestCart as getGuestCart } from '../../api/fn/cart/cart-controller-get-guest-cart';
+import { cartControllerAddItemGuest as addItemGuest } from '../../api/fn/cart/cart-controller-add-item-guest';
+import { cartControllerRemoveItemGuest as removeItemGuest } from '../../api/fn/cart/cart-controller-remove-item-guest';
+import { cartControllerEmptyItemsGuest as emptyItemsGuest } from '../../api/fn/cart/cart-controller-empty-items-guest';
+import { cartControllerValidateGuestCart as validateGuestCart } from '../../api/fn/cart/cart-controller-validate-guest-cart';
 import { productVariantControllerGetById as getById } from '../../api/fn/product-variants/product-variant-controller-get-by-id';
-import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../utils/api-error';
 import { minorToMajor } from '../utils/format';
 import { CartLineView, QuickOrderFeedback } from '../models/ui.models';
 
+const GUEST_SESSION_KEY = 'holyeye_guest_session_id';
+
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
+  private readonly cartMode = signal<'guest' | 'user'>('guest');
 
   readonly cart = signal<CartDto | null>(null);
   readonly loading = signal(false);
@@ -76,31 +85,113 @@ export class CartService {
     }))
   );
 
+  constructor() {
+    // Client-side merge at login: the contract has no merge endpoint, so guest
+    // lines are replayed into the user cart, then the guest cart is cleared.
+    let wasGuest = !this.auth.isAuthenticated();
+    effect(() => {
+      const authenticated = this.auth.isAuthenticated();
+      if (authenticated && wasGuest) {
+        wasGuest = false;
+        this.migrateGuestCart();
+      } else if (!authenticated) {
+        wasGuest = true;
+      }
+    });
+  }
+
+  readonly isGuest = computed(() => !this.auth.isAuthenticated());
+
+  private guestSessionId(create = true): string | null {
+    try {
+      const existing = localStorage.getItem(GUEST_SESSION_KEY);
+      if (existing) return existing;
+      if (!create) return null;
+      const created = globalThis.crypto.randomUUID();
+      localStorage.setItem(GUEST_SESSION_KEY, created);
+      return created;
+    } catch {
+      return create ? globalThis.crypto.randomUUID() : null;
+    }
+  }
+
+  private hasGuestSession(): boolean {
+    try {
+      return Boolean(localStorage.getItem(GUEST_SESSION_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  private clearGuestSession(): void {
+    try {
+      localStorage.removeItem(GUEST_SESSION_KEY);
+    } catch {
+      // storage unavailable: nothing to clear
+    }
+  }
+
+  private applyCart(cart: CartDto, mode: 'guest' | 'user'): CartDto {
+    const normalized = normalizeCart(cart);
+    this.cartMode.set(mode);
+    this.cart.set(normalized);
+    this.hydrateVariantConstraints(normalized);
+    this.fetchPricingPreview();
+    return normalized;
+  }
+
+  private migrateGuestCart(): void {
+    if (!this.hasGuestSession()) return;
+    const sessionId = this.guestSessionId(false);
+    if (!sessionId) return;
+    this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': sessionId, currency: 'EUR' }).pipe(
+      switchMap((guestCart) => {
+        const items = guestCart.items ?? [];
+        const clear$ = this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': sessionId, currency: 'EUR' });
+        if (items.length === 0) return clear$;
+        const adds = items
+          .filter((item) => item.product?.id)
+          .map((item) =>
+            this.api.invoke(addItem, {
+              body: { productId: item.product?.id as string, quantity: item.quantity ?? 1, productVariantId: item.productVariantId || undefined }
+            })
+          );
+        if (adds.length === 0) return clear$;
+        return forkJoin(adds).pipe(switchMap(() => clear$));
+      })
+    ).subscribe({
+      next: () => {
+        this.clearGuestSession();
+        this.load(true);
+      },
+      error: () => this.load(true)
+    });
+  }
+
   load(force = false): void {
-    if (this.cart() && !force) return;
+    const mode = this.isGuest() ? 'guest' : 'user';
+    if (this.cart() && !force && this.cartMode() === mode) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api
-      .invoke(getUserCart, { currency: 'EUR' })
+    const request$ = mode === 'guest'
+      ? this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
+      : this.api.invoke(getUserCart, { currency: 'EUR' });
+    request$
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (cart) => {
-          const normalized = normalizeCart(cart);
-          this.cart.set(normalized);
-          this.hydrateVariantConstraints(normalized);
-        },
+        next: (cart) => this.applyCart(cart, mode),
         error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Le panier est indisponible.'))
       });
   }
 
   add(productId: string, quantity: number, productVariantId?: string): Observable<CartDto> {
     this.mutating.set(true);
-    return this.api.invoke(addItem, { body: { productId, quantity, productVariantId } }).pipe(
-      tap((cart) => {
-        const normalized = normalizeCart(cart);
-        this.cart.set(normalized);
-        this.hydrateVariantConstraints(normalized);
-      }),
+    const mode = this.isGuest() ? 'guest' : 'user';
+    const request$ = mode === 'guest'
+      ? this.api.invoke(addItemGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR', body: { productId, quantity, productVariantId } })
+      : this.api.invoke(addItem, { body: { productId, quantity, productVariantId } });
+    return request$.pipe(
+      tap((cart) => this.applyCart(cart, mode)),
       finalize(() => this.mutating.set(false))
     );
   }
@@ -114,26 +205,38 @@ export class CartService {
       });
     }
     this.mutating.set(true);
+    const mode = this.isGuest() ? 'guest' : 'user';
+    const guestSession = mode === 'guest' ? (this.guestSessionId() as string) : '';
     const request$ =
       delta > 0
-        ? this.api.invoke(addItem, {
-            body: {
+        ? mode === 'guest'
+          ? this.api.invoke(addItemGuest, {
+              'X-Guest-Session-Id': guestSession,
+              currency: 'EUR',
+              body: { productId: line.productId, quantity: delta, productVariantId: line.variantId }
+            })
+          : this.api.invoke(addItem, {
+              body: {
+                productId: line.productId,
+                quantity: delta,
+                productVariantId: line.variantId
+              }
+            })
+        : mode === 'guest'
+          ? this.api.invoke(removeItemGuest, {
+              'X-Guest-Session-Id': guestSession,
               productId: line.productId,
-              quantity: delta,
+              quantity: Math.abs(delta),
+              productVariantId: line.variantId,
+              currency: 'EUR'
+            })
+          : this.api.invoke(removeItem, {
+              productId: line.productId,
+              quantity: Math.abs(delta),
               productVariantId: line.variantId
-            }
-          })
-        : this.api.invoke(removeItem, {
-            productId: line.productId,
-            quantity: Math.abs(delta),
-            productVariantId: line.variantId
-          });
+            });
     return request$.pipe(
-      tap((cart) => {
-        const normalized = normalizeCart(cart);
-        this.cart.set(normalized);
-        this.hydrateVariantConstraints(normalized);
-      }),
+      tap((cart) => this.applyCart(cart, mode)),
       finalize(() => this.mutating.set(false))
     );
   }
@@ -144,8 +247,13 @@ export class CartService {
 
   clear(): Observable<CartDto> {
     this.mutating.set(true);
-    return this.api.invoke(emptyItems, {}).pipe(
+    const mode = this.isGuest() ? 'guest' : 'user';
+    const request$ = mode === 'guest'
+      ? this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
+      : this.api.invoke(emptyItems, {});
+    return request$.pipe(
       tap((cart) => {
+        this.cartMode.set(mode);
         this.cart.set(normalizeCart(cart));
         this.preview.set(null);
       }),
@@ -154,8 +262,14 @@ export class CartService {
   }
 
   validate(): void {
-    this.api.invoke(validateCart, {}).subscribe({
-      next: (result) => this.validation.set(result),
+    const request$ = this.isGuest()
+      ? this.api.invoke(validateGuestCart, { 'X-Guest-Session-Id': this.guestSessionId() as string })
+      : this.api.invoke(validateCart, {});
+    request$.subscribe({
+      next: (result) => {
+        this.validation.set(result);
+        this.fetchPricingPreview();
+      },
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Validation du panier impossible.'))
     });
   }
@@ -165,11 +279,10 @@ export class CartService {
     return this.api.invoke(quickOrder, { body: items }).pipe(
       tap((response) => {
         if (response.cart) {
-          const normalized = normalizeCart(response.cart);
-          this.cart.set(normalized);
-          this.hydrateVariantConstraints(normalized);
+          this.applyCart(response.cart, 'user');
         }
         this.lastQuickOrder.set((response.results ?? []).map(toFeedback));
+        this.fetchPricingPreview();
       }),
       finalize(() => this.mutating.set(false))
     );
@@ -204,14 +317,18 @@ export class CartService {
   }
 
   fetchPricingPreview(): void {
+    // The pricing preview endpoint requires authentication; guests see the
+    // estimate only after login (checkout computes the definitive price).
+    if (this.isGuest()) {
+      this.preview.set(null);
+      return;
+    }
     this.api
       .invoke(previewPricing, {
         body: {
-          shippingCarrier: 'COLISSIMO',
-          shippingMethod: 'Domicile 48 h',
-          shippingServiceCode: 'DOM-48',
-          paymentMethod: 'MANUAL',
-          manualPaymentMethod: 'WIRE_TRANSFER',
+          shippingCarrier: 'SERVER',
+          shippingMethod: 'standard',
+          shippingServiceCode: 'STANDARD',
           deliveryMode: 'HOME_DELIVERY'
         }
       })

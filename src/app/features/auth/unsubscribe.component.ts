@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ApiConfiguration } from '../../api/api-configuration';
+import { Api } from '../../api/api';
 import { contextWithoutAuth } from '../../core/auth/auth-context';
+import { emailUnsubscribeControllerUnsubscribe as unsubscribe } from '../../api/fn/email-unsubscribe/email-unsubscribe-controller-unsubscribe';
 
 @Component({
   selector: 'app-unsubscribe',
@@ -34,8 +34,7 @@ import { contextWithoutAuth } from '../../core/auth/auth-context';
   `
 })
 export class UnsubscribeComponent {
-  private readonly http = inject(HttpClient);
-  private readonly api = inject(ApiConfiguration);
+  private readonly api = inject(Api);
   readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token') ?? '';
   readonly submitting = signal(false);
   readonly done = signal(false);
@@ -46,13 +45,9 @@ export class UnsubscribeComponent {
 
     this.submitting.set(true);
     this.error.set('');
-    const url = `${this.api.rootUrl}/api/v1/emails/unsubscribe?token=${encodeURIComponent(this.token)}`;
-    const body = new URLSearchParams({ 'List-Unsubscribe': 'One-Click' }).toString();
-    this.http.post(url, body, {
-      headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
-      context: contextWithoutAuth(),
-      responseType: 'text'
-    }).pipe(finalize(() => this.submitting.set(false))).subscribe({
+    this.api.invoke(unsubscribe, {
+      body: { token: this.token, 'List-Unsubscribe': 'One-Click' }
+    }, contextWithoutAuth()).pipe(finalize(() => this.submitting.set(false))).subscribe({
       next: () => this.done.set(true),
       error: () => this.error.set('Le lien est invalide ou expiré.')
     });

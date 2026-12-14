@@ -199,13 +199,17 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                         <p class="mt-1 text-[11px] text-ink-400">{{ address.phone }}</p>
                       }
                     </div>
-                    <div class="flex shrink-0 gap-1">
-                      <button type="button" class="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-800" (click)="editAddress(address)" aria-label="Modifier">
-                        <app-icon name="settings" [size]="14" />
-                      </button>
-                      <button type="button" class="rounded-lg p-1.5 text-ink-400 hover:bg-red-50 hover:text-red-600" (click)="removeAddress(address)" aria-label="Supprimer">
-                        <app-icon name="trash" [size]="14" />
-                      </button>
+                    <div class="flex shrink-0 flex-col gap-1">
+                      <div class="flex gap-1">
+                        <button type="button" class="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-800" (click)="editAddress(address)" aria-label="Modifier">
+                          <app-icon name="settings" [size]="14" />
+                        </button>
+                        <button type="button" class="rounded-lg p-1.5 text-ink-400 hover:bg-red-50 hover:text-red-600" (click)="removeAddress(address)" aria-label="Supprimer">
+                          <app-icon name="trash" [size]="14" />
+                        </button>
+                      </div>
+                      <button type="button" class="rounded-lg px-1.5 py-1 text-[10px] font-semibold text-ink-500 hover:bg-ink-100" (click)="setDefault(address, 'shipping')" [disabled]="address.isDefaultShipping">Livraison défaut</button>
+                      <button type="button" class="rounded-lg px-1.5 py-1 text-[10px] font-semibold text-ink-500 hover:bg-ink-100" (click)="setDefault(address, 'billing')" [disabled]="address.isDefaultBilling">Facturation défaut</button>
                     </div>
                   </div>
                 } @empty {
@@ -274,6 +278,15 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
               <p class="mt-2 text-xs leading-relaxed text-ink-500">
                 La vérification d’entreprise (KYB) contrôle l’existence légale, le SIRET et les dirigeants. Elle est requise pour les paiements à terme et les tarifs négociés.
               </p>
+              @if (company.profile()?.kybReason) {
+                <p class="mt-2 rounded-lg bg-amber-50 p-2 text-[11px] text-amber-800"><span class="font-bold">Motif :</span> {{ company.profile()?.kybReason }}</p>
+              }
+              @if (company.profile()?.kybNotes) {
+                <p class="mt-2 rounded-lg bg-ink-50 p-2 text-[11px] text-ink-600"><span class="font-bold">Note :</span> {{ company.profile()?.kybNotes }}</p>
+              }
+              @if (company.profile()?.kybReviewedAt) {
+                <p class="mt-2 text-[11px] text-ink-500">Dernier examen : {{ formatDate(company.profile()?.kybReviewedAt) }} @if (company.profile()?.kybReviewedBy) { par {{ company.profile()?.kybReviewedBy }} }</p>
+              }
               <div class="mt-3 space-y-1.5 text-[11px] text-ink-600">
                 <p class="flex items-center gap-1.5">
                   <app-icon [name]="draft().companyName ? 'check' : 'clock'" [size]="12" [class]="draft().companyName ? 'text-emerald-600' : 'text-ink-400'" />
@@ -430,8 +443,8 @@ export class CompanyProfileComponent {
       return;
     }
     const id = this.editingAddressId();
-    const request$ = id ? this.company.updateAddress(id, draft) : this.company.createAddress(draft);
-    request$.subscribe({
+    const payload = { ...draft, ...(id ? { id } : {}) };
+    this.company.saveAddress(payload).subscribe({
       next: () => {
         this.toast.success(id ? 'Adresse mise à jour' : 'Adresse ajoutée', draft.addressName || `${draft.postalCode} ${draft.city}`);
         this.closeAddressForm();
@@ -445,6 +458,26 @@ export class CompanyProfileComponent {
     this.company.removeAddress(address.id).subscribe({
       next: () => this.toast.info('Adresse supprimée', address.addressName || address.line1),
       error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+
+  setDefault(address: UserAddressDto, type: 'shipping' | 'billing'): void {
+    if (!address.id) return;
+    const updates = this.company.addresses()
+      .filter((a) => !!a.id)
+      .filter((a) => type === 'shipping' ? (a.isDefaultShipping || a.id === address.id) : (a.isDefaultBilling || a.id === address.id))
+      .map((a) => ({
+        id: a.id!,
+        address: {
+          ...a,
+          isDefaultShipping: type === 'shipping' ? a.id === address.id : !!a.isDefaultShipping,
+          isDefaultBilling: type === 'billing' ? a.id === address.id : !!a.isDefaultBilling
+        }
+      }));
+    if (updates.length === 0) return;
+    this.company.bulkAddressOps(updates.map((u) => ({ type: 'UPDATE' as const, id: u.id, address: u.address }))).subscribe({
+      next: () => { this.toast.success(type === 'shipping' ? 'Adresse de livraison par défaut mise à jour.' : 'Adresse de facturation par défaut mise à jour.'); this.company.load(true); },
+      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
     });
   }
 

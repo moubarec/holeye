@@ -4,11 +4,14 @@ import { Api } from '../../api/api';
 import { B2BCompanyProfileDto, UserAddressDto } from '../../api/models';
 import { b2BCompanyProfileControllerGet as get } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-get';
 import { b2BCompanyProfileControllerUpdate as update4 } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-update';
+import { b2BCompanyProfileControllerCreate as createProfile } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-create';
 import { b2BCompanyProfileControllerValidateVat as validateVat } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-validate-vat';
 import { profileControllerAddAddress as addAddress } from '../../api/fn/user-profile/profile-controller-add-address';
 import { profileControllerDeleteAddress as deleteAddress } from '../../api/fn/user-profile/profile-controller-delete-address';
 import { profileControllerGetAddresses as getAddresses } from '../../api/fn/user-profile/profile-controller-get-addresses';
 import { profileControllerUpdateAddress as updateAddress } from '../../api/fn/user-profile/profile-controller-update-address';
+import { profileControllerPatchAddress as patchAddress } from '../../api/fn/user-profile/profile-controller-patch-address';
+import { profileControllerBulkAddressOperations as bulkAddressOperations } from '../../api/fn/user-profile/profile-controller-bulk-address-operations';
 import { apiErrorMessage } from '../utils/api-error';
 
 @Injectable({ providedIn: 'root' })
@@ -55,7 +58,9 @@ export class CompanyProfileService {
 
   save(draft: B2BCompanyProfileDto): Observable<B2BCompanyProfileDto> {
     this.saving.set(true);
-    return this.api.invoke(update4, { body: draft }).pipe(
+    const hasProfile = !!this.profile()?.userId || !!this.profile()?.companyName;
+    const call = hasProfile ? update4 : createProfile;
+    return this.api.invoke(call, { body: draft }).pipe(
       tap((profile) => this.profile.set(profile)),
       finalize(() => this.saving.set(false))
     );
@@ -70,7 +75,7 @@ export class CompanyProfileService {
     }
     return this.api.invoke(update4, { body: profile }).pipe(
       tap((saved) => this.profile.set(saved)),
-      switchMap((saved) => this.api.invoke(validateVat, { body: saved })),
+      switchMap(() => this.api.invoke(validateVat, {})),
       tap((profile) => this.profile.set(profile)),
       finalize(() => this.validatingVat.set(false))
     );
@@ -87,6 +92,24 @@ export class CompanyProfileService {
       tap((updated) =>
         this.addresses.update((items) => items.map((item) => (item.id === id ? updated : item)))
       )
+    );
+  }
+
+  patchAddress(id: string, address: Partial<UserAddressDto>): Observable<UserAddressDto> {
+    return this.api.invoke(patchAddress, { id, body: address as UserAddressDto }).pipe(
+      tap((updated) =>
+        this.addresses.update((items) => items.map((item) => (item.id === id ? { ...item, ...updated } : item)))
+      )
+    );
+  }
+
+  saveAddress(address: UserAddressDto): Observable<UserAddressDto> {
+    return address.id ? this.patchAddress(address.id, address) : this.createAddress(address);
+  }
+
+  bulkAddressOps(operations: Array<{ type: 'CREATE' | 'UPDATE' | 'DELETE'; id?: string; address?: UserAddressDto }>) {
+    return this.api.invoke(bulkAddressOperations, { body: { operations } as any }).pipe(
+      tap(() => this.loadAddresses(true))
     );
   }
 

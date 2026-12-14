@@ -1,8 +1,0 @@
-{
-  "/api": {
-    "target": "https://tooraan.ddns.net:8888",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "info"
-  }
-}

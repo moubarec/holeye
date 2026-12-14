@@ -4,16 +4,18 @@ import { AdminB2bService } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Api } from '../../../api/api';
 import {
+  CreatePromotionRequest,
   CustomerGroupPriceDto,
   NegotiatedPriceDto,
   ProductDto,
   ProductVariantDto,
+  PromotionDto,
   UserDto
 } from '../../../api/models';
 import { productSearchControllerSearch as search1 } from '../../../api/fn/product-search/product-search-controller-search';
 import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../../api/fn/product-variants/product-variant-controller-get-active-variants';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr } from '../../../core/utils/format';
+import { downloadBlob, formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
@@ -253,6 +255,127 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
             </p>
           </div>
         </section>
+
+        <section class="card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">Promotions</p>
+            <span class="flex gap-1">
+              <button class="btn-ghost btn-xs" type="button" [disabled]="admin.promotionPage() === 0" (click)="admin.loadPromotions(admin.promotionPage() - 1)">Précédent</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="admin.promotionPage() + 1 >= admin.promotionTotalPages()" (click)="admin.loadPromotions(admin.promotionPage() + 1)">Suivant</button>
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[46rem] text-left text-xs">
+              <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
+                <tr>
+                  <th class="px-4 py-2 font-semibold">Promotion</th>
+                  <th class="px-4 py-2 font-semibold">Type / valeur</th>
+                  <th class="px-4 py-2 font-semibold">Fenêtre</th>
+                  <th class="px-4 py-2 text-right font-semibold">Utilisations</th>
+                  <th class="px-4 py-2 font-semibold">Actif</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-ink-100">
+                @for (promotion of admin.promotions(); track promotion.id) {
+                  <tr>
+                    <td class="px-4 py-2">
+                      <span class="block font-medium text-ink-900">{{ promotion.name }}</span>
+                      <span class="block font-mono text-[10px] text-ink-400">{{ promotion.code || '—' }}@if (promotion.autoApply) { · auto }</span>
+                    </td>
+                    <td class="px-4 py-2 text-ink-600">{{ promotionTypeLabel(promotion) }}</td>
+                    <td class="px-4 py-2 text-ink-500">{{ formatDate(promotion.startsAt) }} → {{ formatDate(promotion.endsAt) }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ promotion.usedCount }}{{ promotion.maxUses ? ' / ' + promotion.maxUses : '' }}</td>
+                    <td class="px-4 py-2"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="promotion.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ promotion.active ? 'Active' : 'Inactive' }}</span></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="px-4 py-4 text-ink-500">Aucune promotion.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ admin.promotionPage() + 1 }} / {{ admin.promotionTotalPages() }} · {{ admin.promotionTotalElements() }} promotions (création seule — aucun endpoint de modification/suppression)</p>
+          <div class="border-t border-ink-100 p-4">
+            <p class="label">Nouvelle promotion</p>
+            <div class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="promoName()" (ngModelChange)="promoName.set($event)" name="promoName" /></label>
+              <label class="block"><span class="label">Code</span><input class="input input-sm mt-1 uppercase" [ngModel]="promoCode()" (ngModelChange)="promoCode.set($event)" name="promoCode" /></label>
+              <label class="block">
+                <span class="label">Type *</span>
+                <select class="input input-sm mt-1 w-full" name="promoType" [ngModel]="promoType()" (ngModelChange)="promoType.set($event)">
+                  <option value="PERCENTAGE">Pourcentage</option>
+                  <option value="FIXED_AMOUNT">Montant fixe</option>
+                  <option value="FREE_SHIPPING">Livraison offerte</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="label">{{ promoType() === 'PERCENTAGE' ? 'Valeur (%) *' : promoType() === 'FIXED_AMOUNT' ? 'Montant (€) *' : 'Valeur' }}</span>
+                <input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [disabled]="promoType() === 'FREE_SHIPPING'" [ngModel]="promoValue()" (ngModelChange)="promoValue.set($event)" name="promoValue" />
+              </label>
+              @if (promoType() === 'FIXED_AMOUNT') {
+                <label class="block"><span class="label">Devise *</span><input class="input input-sm mt-1 uppercase" maxlength="3" [ngModel]="promoCurrency()" (ngModelChange)="promoCurrency.set($event)" name="promoCurrency" /></label>
+              }
+              <label class="block"><span class="label">Début</span><input class="input input-sm mt-1" type="datetime-local" [ngModel]="promoStartsAt()" (ngModelChange)="promoStartsAt.set($event)" name="promoStartsAt" /></label>
+              <label class="block"><span class="label">Fin</span><input class="input input-sm mt-1" type="datetime-local" [ngModel]="promoEndsAt()" (ngModelChange)="promoEndsAt.set($event)" name="promoEndsAt" /></label>
+              <label class="block"><span class="label">Utilisations max.</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" [ngModel]="promoMaxUses()" (ngModelChange)="promoMaxUses.set($event)" name="promoMaxUses" /></label>
+              <label class="block"><span class="label">Priorité</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="promoPriority()" (ngModelChange)="promoPriority.set($event)" name="promoPriority" /></label>
+              <label class="block"><span class="label">Min. commande (€)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="promoMinOrderMajor()" (ngModelChange)="promoMinOrderMajor.set($event)" name="promoMinOrderMajor" /></label>
+              <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="promoActive()" (change)="promoActive.set($any($event.target).checked)" /> Active</label>
+              <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="promoAutoApply()" (change)="promoAutoApply.set($any($event.target).checked)" /> Auto-application</label>
+              <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="promoAllowStacking()" (change)="promoAllowStacking.set($any($event.target).checked)" /> Cumulable</label>
+            </div>
+            <button class="btn-primary btn-sm mt-3" type="button" [disabled]="admin.saving() || !promoFormValid()" (click)="submitPromotion()">Créer la promotion</button>
+          </div>
+        </section>
+
+        <div class="grid items-start gap-4 xl:grid-cols-2">
+          <section class="card overflow-hidden">
+            <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Taux de change</p></div>
+            <div class="divide-y divide-ink-100">
+              @for (rate of admin.currencyRates(); track rate.id) {
+                <div class="flex items-center gap-2 px-4 py-2 text-xs">
+                  <span class="font-semibold text-ink-900">{{ rate.baseCurrency }} → {{ rate.targetCurrency }}</span>
+                  <span class="tabular-nums text-ink-600">{{ rate.rate }}</span>
+                  <span class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="rate.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ rate.active ? 'Actif' : 'Inactif' }}</span>
+                  <span class="text-[10px] text-ink-400">{{ formatDate(rate.updatedAt) }}</span>
+                </div>
+              } @empty {
+                <p class="p-4 text-xs text-ink-500">Aucun taux de change.</p>
+              }
+            </div>
+          </section>
+
+          <section class="card overflow-hidden">
+            <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+              <p class="section-title text-sm">Prix multi-devises</p>
+              <span class="flex gap-1">
+                <button class="btn-ghost btn-xs" type="button" [disabled]="admin.multiPricePage() === 0" (click)="admin.loadMultiPrices(admin.multiPricePage() - 1)">Précédent</button>
+                <button class="btn-ghost btn-xs" type="button" [disabled]="admin.multiPricePage() + 1 >= admin.multiPriceTotalPages()" (click)="admin.loadMultiPrices(admin.multiPricePage() + 1)">Suivant</button>
+              </span>
+            </div>
+            <div class="divide-y divide-ink-100">
+              @for (entry of admin.multiPrices(); track entry.id) {
+                <div class="flex items-center gap-2 px-4 py-2 text-xs">
+                  <span class="max-w-44 flex-1 truncate font-mono text-[10px] text-ink-700">{{ entry.productId }}</span>
+                  <span class="text-ink-500">{{ entry.currency }}</span>
+                  <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(entry.priceMinor, entry.currency) }}</span>
+                </div>
+              } @empty {
+                <p class="p-4 text-xs text-ink-500">Aucun prix multi-devises.</p>
+              }
+            </div>
+            <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ admin.multiPricePage() + 1 }} / {{ admin.multiPriceTotalPages() }} · {{ admin.multiPriceTotalElements() }} entrées</p>
+          </section>
+        </div>
+
+        <section class="card p-4">
+          <p class="section-title text-sm">Export des commandes (ADMIN)</p>
+          <p class="mt-1 text-[11px] text-ink-500">Toutes les commandes, sans filtre : le client généré transmet le filtre en un seul paramètre que le serveur ignore (il lie les champs individuellement) — les exports filtrés nécessitent un appel direct hors client généré.</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button class="btn-outline btn-sm" type="button" (click)="exportOrders('csv')">Exporter CSV</button>
+            <button class="btn-outline btn-sm" type="button" (click)="exportOrders('xlsx')">Exporter XLSX</button>
+            <button class="btn-outline btn-sm" type="button" (click)="exportOrders('json')">Exporter JSON</button>
+          </div>
+        </section>
       </div>
     </div>
   `
@@ -366,13 +489,88 @@ export class B2bPricingComponent {
     );
   });
 
+  readonly promoName = signal('');
+  readonly promoCode = signal('');
+  readonly promoType = signal<CreatePromotionRequest['type']>('PERCENTAGE');
+  readonly promoValue = signal<number | null>(null);
+  readonly promoCurrency = signal('EUR');
+  readonly promoStartsAt = signal('');
+  readonly promoEndsAt = signal('');
+  readonly promoMaxUses = signal<number | null>(null);
+  readonly promoPriority = signal<number | null>(null);
+  readonly promoMinOrderMajor = signal<number | null>(null);
+  readonly promoActive = signal(true);
+  readonly promoAutoApply = signal(false);
+  readonly promoAllowStacking = signal(false);
+
   constructor() {
     this.loadProducts();
+    this.admin.loadPromotions();
+    this.admin.loadCurrencyRates();
+    this.admin.loadMultiPrices();
     if (this.admin.users().length === 0) this.admin.loadAll();
     effect(() => {
       if (this.mode() === 'GROUP' && this.customerGroup() !== 'B2B' && this.customerGroup() !== 'WHOLESALE') {
         this.customerGroup.set('B2B');
       }
+    });
+  }
+
+  promotionTypeLabel(promotion: PromotionDto): string {
+    if (promotion.type === 'FREE_SHIPPING') return 'Livraison offerte';
+    if (promotion.type === 'FIXED_AMOUNT') {
+      return promotion.valueMinor != null ? `−${moneyMinor(promotion.valueMinor, promotion.currency)}` : 'Montant fixe';
+    }
+    return promotion.value != null ? `−${numberFr(promotion.value)} %` : 'Pourcentage';
+  }
+
+  promoFormValid(): boolean {
+    if (!this.promoName().trim()) return false;
+    if (this.promoType() === 'FREE_SHIPPING') return true;
+    return this.promoValue() != null && Number(this.promoValue()) >= 0;
+  }
+
+  submitPromotion(): void {
+    if (!this.promoFormValid()) return;
+    const type = this.promoType();
+    const currency = this.promoCurrency().trim().toUpperCase() || 'EUR';
+    const body: CreatePromotionRequest = {
+      name: this.promoName().trim(),
+      code: this.promoCode().trim().toUpperCase() || undefined,
+      type,
+      value: type === 'PERCENTAGE' ? Number(this.promoValue()) : undefined,
+      valueMinor: type === 'FIXED_AMOUNT' ? (majorToMinor(Number(this.promoValue()), currency) ?? undefined) : undefined,
+      currency: type === 'FIXED_AMOUNT' || this.promoMinOrderMajor() != null ? currency : undefined,
+      minOrderAmountMinor:
+        this.promoMinOrderMajor() != null ? (majorToMinor(Number(this.promoMinOrderMajor()), currency) ?? undefined) : undefined,
+      startsAt: this.promoStartsAt() ? new Date(this.promoStartsAt()).toISOString() : undefined,
+      endsAt: this.promoEndsAt() ? new Date(this.promoEndsAt()).toISOString() : undefined,
+      maxUses: this.promoMaxUses() ?? undefined,
+      priority: this.promoPriority() ?? undefined,
+      active: this.promoActive(),
+      autoApply: this.promoAutoApply(),
+      allowStacking: this.promoAllowStacking()
+    };
+    this.admin.createPromotion(body).subscribe({
+      next: () => {
+        this.promoName.set('');
+        this.promoCode.set('');
+        this.promoValue.set(null);
+        this.promoStartsAt.set('');
+        this.promoEndsAt.set('');
+        this.promoMaxUses.set(null);
+        this.promoPriority.set(null);
+        this.promoMinOrderMajor.set(null);
+        this.toast.success('Promotion créée.');
+      },
+      error: (error: unknown) => this.toast.error('Création impossible', apiErrorMessage(error))
+    });
+  }
+
+  exportOrders(format: 'csv' | 'xlsx' | 'json'): void {
+    this.admin.exportOrders(format).subscribe({
+      next: (blob) => downloadBlob(blob, `holyeye-commandes.${format}`),
+      error: (error: unknown) => this.toast.error('Export impossible', apiErrorMessage(error))
     });
   }
 

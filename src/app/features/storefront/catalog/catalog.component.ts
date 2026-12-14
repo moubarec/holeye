@@ -3,12 +3,14 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Meta, Title } from '@angular/platform-browser';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { CartService } from '../../../core/services/cart.service';
 import { UniverseService } from '../../../core/services/universe.service';
@@ -132,7 +134,8 @@ import { ProductDto } from '../../../api/models';
                 @for (category of visibleCategories(); track category.id) {
                   <button
                     type="button"
-                    class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition"
+                    class="flex w-full items-center justify-between rounded-lg py-1.5 pr-2 text-left text-xs font-medium transition"
+                    [style.padding-left.px]="8 + category.depth * 14"
                     [class]="isCategorySelected(category.id) ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-50'"
                     (click)="toggleCategory(category.id)"
                   >
@@ -166,6 +169,32 @@ import { ProductDto } from '../../../api/models';
                 }
               </div>
             </div>
+
+            @if (catalog.tags().length > 0) {
+              <div class="mt-5 border-t border-ink-100 pt-4">
+                <p class="label">Tags</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.chip-active]="!catalog.filters().tag"
+                    (click)="setTag('')"
+                  >
+                    Tous
+                  </button>
+                  @for (tag of catalog.tags(); track tag.id) {
+                    <button
+                      type="button"
+                      class="chip"
+                      [class.chip-active]="catalog.filters().tag === tag.name"
+                      (click)="setTag(tag.name)"
+                    >
+                      {{ tag.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
 
             <div class="mt-5 border-t border-ink-100 pt-4">
               <p class="label">Prix HT</p>
@@ -248,6 +277,11 @@ import { ProductDto } from '../../../api/models';
               @if (catalog.filters().brandId) {
                 <button type="button" class="chip chip-active" (click)="setBrand('')">
                   {{ brandName(catalog.filters().brandId) }} <app-icon name="x" [size]="11" />
+                </button>
+              }
+              @if (catalog.filters().tag) {
+                <button type="button" class="chip chip-active" (click)="setTag('')">
+                  {{ catalog.filters().tag }} <app-icon name="x" [size]="11" />
                 </button>
               }
               @if (catalog.filters().minPrice != null || catalog.filters().maxPrice != null) {
@@ -381,12 +415,28 @@ export class CatalogComponent {
   readonly maxPrice = signal<number | null>(null);
 
   readonly visibleCategories = computed(() => {
+    const flat: Array<{ id: string; name: string; depth: number }> = [];
+    const tree = this.catalog.categoryTree();
+    if (tree.length > 0) {
+      const walk = (nodes: Array<{ id: string; name: string; children?: Array<any> | null }>, depth: number): void => {
+        for (const node of nodes) {
+          if (node.id) flat.push({ id: node.id, name: node.name ?? '', depth });
+          if (node.children?.length) walk(node.children, depth + 1);
+        }
+      };
+      walk(tree as Array<{ id: string; name: string; children?: Array<any> | null }>, 0);
+    } else {
+      for (const category of this.catalog.categories()) {
+        if (category.id) flat.push({ id: category.id, name: category.name ?? '', depth: 0 });
+      }
+    }
     const universe = this.universe.universe();
     const ids =
       universe === 'jewelry'
         ? new Set(['c-fermoirs', 'c-chaines', 'c-bijoux'])
         : new Set(['c-outillage', 'c-consommables', 'c-kits']);
-    return this.catalog.categories().filter((category) => category.id && ids.has(category.id));
+    const filtered = flat.filter((category) => ids.has(category.id));
+    return filtered.length > 0 ? filtered : flat;
   });
 
   readonly selectedCategoryLabels = computed(() =>
@@ -395,7 +445,26 @@ export class CatalogComponent {
       .filter((category) => category.id && this.catalog.filters().categoryIds.includes(category.id))
   );
 
+  private readonly pageTitle = inject(Title);
+  private readonly meta = inject(Meta);
+
   constructor() {
+    this.pageTitle.setTitle('Catalogue — Holyeye Pro');
+    effect(() => {
+      const categoryIds = this.catalog.filters().categoryIds;
+      const category = categoryIds.length === 1 ? this.catalog.categories().find((item) => item.id === categoryIds[0]) : undefined;
+      const seo = category?.seoMetadata;
+      if (seo?.metaTitle) {
+        this.pageTitle.setTitle(`${seo.metaTitle} — Holyeye Pro`);
+      } else if (category) {
+        this.pageTitle.setTitle(`${category.name ?? 'Catalogue'} — Holyeye Pro`);
+      } else {
+        this.pageTitle.setTitle('Catalogue — Holyeye Pro');
+      }
+      if (seo?.metaDescription) {
+        this.meta.updateTag({ name: 'description', content: seo.metaDescription });
+      }
+    });
     this.catalog.loadTaxonomy();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const universeParam = params.get('universe');
@@ -404,7 +473,12 @@ export class CatalogComponent {
       }
       const q = params.get('q') ?? this.catalog.filters().query;
       this.query.set(q);
-      this.catalog.patchFilters({ universe: this.universe.universe(), query: q });
+      const categoryParam = params.get('category');
+      this.catalog.patchFilters({
+        universe: this.universe.universe(),
+        query: q,
+        ...(categoryParam ? { categoryIds: [categoryParam] } : {})
+      });
       this.catalog.search();
       this.catalog.loadFacets();
     });
@@ -430,6 +504,12 @@ export class CatalogComponent {
 
   setBrand(id: string | undefined): void {
     this.catalog.patchFilters({ brandId: id ?? '' });
+    this.refresh();
+    this.filtersOpen.set(false);
+  }
+
+  setTag(name: string): void {
+    this.catalog.patchFilters({ tag: name });
     this.refresh();
     this.filtersOpen.set(false);
   }
@@ -494,11 +574,6 @@ export class CatalogComponent {
   }
 
   quickAdd(product: ProductDto): void {
-    if (!this.auth.isAuthenticated()) {
-      this.toast.info('Connexion requise', 'Connectez-vous pour ajouter des articles à votre panier pro.');
-      void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
-      return;
-    }
     if (!product.id) return;
     this.adding.set(product.id);
     this.cart

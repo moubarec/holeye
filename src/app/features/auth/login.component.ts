@@ -99,9 +99,12 @@ import { IconComponent } from '../../shared/components/icon.component';
               <div>
                 <div class="flex items-center justify-between">
                   <label class="label mb-1.5" for="password">Mot de passe</label>
-                  <button type="button" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900" (click)="showPassword.set(!showPassword())">
-                    {{ showPassword() ? 'Masquer' : 'Afficher' }}
-                  </button>
+                  <div class="flex items-center gap-3">
+                    <a routerLink="/auth/forgot-password" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900">Mot de passe oublié</a>
+                    <button type="button" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900" (click)="showPassword.set(!showPassword())">
+                      {{ showPassword() ? 'Masquer' : 'Afficher' }}
+                    </button>
+                  </div>
                 </div>
                 <input
                   id="password"
@@ -197,10 +200,11 @@ import { IconComponent } from '../../shared/components/icon.component';
             </form>
           }
 
-          <p class="mt-6 text-center text-xs text-ink-500">
-            Pas encore de compte professionnel ?
-            <a href="mailto:pro&#64;holyeye.fr" class="link">Demander une ouverture</a>
-          </p>
+          <div class="mt-6 space-y-2 text-center text-xs text-ink-500">
+            <p>Pas encore de compte professionnel ? <a routerLink="/auth/register" class="link">Créer un compte</a></p>
+            <p><a routerLink="/auth/mfa-reset" class="link">Problème avec la double authentification ?</a></p>
+            <p><a routerLink="/verify-email" class="link">Renvoyer un e-mail de vérification</a></p>
+          </div>
         </div>
       </section>
     </div>

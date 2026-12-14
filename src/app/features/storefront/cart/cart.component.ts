@@ -6,7 +6,7 @@ import { QuoteService } from '../../../core/services/quote.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { money, numberFr } from '../../../core/utils/format';
+import { money, moneyMinor, numberFr } from '../../../core/utils/format';
 import { CartLineView } from '../../../core/models/ui.models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { QuantityStepperComponent } from '../../../shared/components/quantity-stepper.component';
@@ -34,6 +34,11 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           <p class="mt-1 text-sm text-ink-500">
             {{ cart.lineCount() }} ligne(s) · {{ numberFr(cart.itemCount()) }} unité(s) — prix HT recalculés selon vos conditions.
           </p>
+          @if (cart.isGuest()) {
+            <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-steel-50 px-2.5 py-1.5 text-[11px] font-medium text-steel-800">
+              <app-icon name="shield" [size]="12" /> Panier invité : connectez-vous pour passer commande — vos articles seront conservés après connexion.
+            </p>
+          }
         </div>
         <a routerLink="/catalog" class="btn-outline">
           <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Continuer mes achats
@@ -216,8 +221,19 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-ink-500">Livraison</span>
-                  <span class="text-xs font-semibold text-emerald-700">Calculée au checkout</span>
+                  @if (cart.preview(); as preview) {
+                    <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(preview.shippingCostMinor, preview.currency) }}</span>
+                  } @else {
+                    <span class="text-xs font-semibold text-emerald-700">Calculée au checkout</span>
+                  }
                 </div>
+                @if (cart.preview(); as preview) {
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-ink-500">Total estimé (standard)</span>
+                    <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(preview.totalMinor, preview.currency) }}</span>
+                  </div>
+                  <p class="text-right text-[10px] text-ink-400">Estimation serveur — tarif définitif au checkout</p>
+                }
 
                 @if (cart.reverseCharge()) {
                   <div class="rounded-lg bg-steel-50 px-3 py-2 text-[11px] text-steel-800">
@@ -266,6 +282,7 @@ export class CartComponent {
   private readonly router = inject(Router);
 
   readonly money = money;
+  readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
   readonly quoteOpen = signal(false);

@@ -1,0 +1,112 @@
+import '@angular/compiler';
+import { DestroyRef, Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as ChangeDetectionScheduler, ɵEffectScheduler as EffectScheduler } from '@angular/core';
+import { Title, Meta } from '@angular/platform-browser';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { CartService } from '../../../core/services/cart.service';
+import { CatalogService } from '../../../core/services/catalog.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { UniverseService } from '../../../core/services/universe.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { CatalogComponent } from './catalog.component';
+
+type TreeNode = { id: string; name: string; parentId: string | null; children: TreeNode[]; createdAt: string };
+
+function node(id: string, parentId: string | null = null, children: TreeNode[] = []): TreeNode {
+  return { id, name: id, parentId, children, createdAt: '2026-01-01T00:00:00Z' };
+}
+
+function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: string }>; universe?: string } = {}) {
+  const filters = signal({
+    query: '',
+    categoryIds: [] as string[],
+    brandId: '',
+    tag: '',
+    minPrice: null,
+    maxPrice: null,
+    featured: false,
+    sort: 'featured,desc',
+    page: 0,
+    size: 12,
+    universe: options.universe ?? 'jewelry'
+  });
+  const catalogStub: Record<string, unknown> = {
+    categoryTree: signal(options.tree ?? []),
+    categories: signal(options.flat ?? []),
+    brands: signal([]),
+    tags: signal([]),
+    facets: signal(null),
+    products: signal([]),
+    filters,
+    loadTaxonomy: vi.fn(),
+    loadFacets: vi.fn(),
+    search: vi.fn(),
+    patchFilters: vi.fn((patch: Record<string, unknown>) => filters.update((current) => ({ ...current, ...patch })))
+  };
+  const universe = signal(options.universe ?? 'jewelry');
+  const injector = Injector.create({
+    providers: [
+      { provide: EffectScheduler, useValue: { schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
+      { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
+      { provide: CatalogService, useValue: catalogStub },
+      { provide: CartService, useValue: { add: vi.fn(() => of({})) } },
+      { provide: UniverseService, useValue: { universe, setUniverse: vi.fn((value: string) => universe.set(value)) } },
+      { provide: AuthService, useValue: { isAuthenticated: signal(false) } },
+      { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
+      { provide: Router, useValue: { url: '/catalog', navigate: vi.fn() } },
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+      { provide: Title, useValue: { setTitle: vi.fn() } },
+      { provide: Meta, useValue: { updateTag: vi.fn() } },
+      { provide: DestroyRef, useValue: { onDestroy: () => () => undefined } }
+    ]
+  });
+  const component = runInInjectionContext(injector, () => new CatalogComponent());
+  return { component, catalogStub, filters, universe };
+}
+
+describe('CatalogComponent.visibleCategories', () => {
+  it('flattens the category tree with depths and applies the jewelry universe filter', () => {
+    const { component } = setup({
+      tree: [
+        node('c-fermoirs', null, [node('c-bijoux', 'c-fermoirs')]),
+        node('c-chaines'),
+        node('c-outillage')
+      ],
+      universe: 'jewelry'
+    });
+
+    expect(component.visibleCategories().map((c) => `${c.id}@${c.depth}`)).toEqual(['c-fermoirs@0', 'c-bijoux@1', 'c-chaines@0']);
+  });
+
+  it('shows only beauty categories in the beauty universe', () => {
+    const { component } = setup({
+      tree: [node('c-fermoirs'), node('c-outillage'), node('c-consommables'), node('c-kits')],
+      universe: 'beauty'
+    });
+
+    expect(component.visibleCategories().map((c) => c.id)).toEqual(['c-outillage', 'c-consommables', 'c-kits']);
+  });
+
+  it('falls back to every tree category when ids are not demo universe ids (real backend UUIDs)', () => {
+    const { component } = setup({
+      tree: [node('11111111-1111-4111-8111-111111111111'), node('22222222-2222-4222-8222-222222222222', null, [node('33333333-3333-4333-8333-333333333333', '22222222-2222-4222-8222-222222222222')])],
+      universe: 'jewelry'
+    });
+
+    expect(component.visibleCategories().map((c) => c.id)).toHaveLength(3);
+  });
+
+  it('falls back to the flat category list when the tree is empty', () => {
+    const { component } = setup({
+      tree: [],
+      flat: [
+        { id: 'c-fermoirs', name: 'Fermoirs' },
+        { id: 'c-outillage', name: 'Outillage' }
+      ],
+      universe: 'jewelry'
+    });
+
+    expect(component.visibleCategories()).toEqual([{ id: 'c-fermoirs', name: 'Fermoirs', depth: 0 }]);
+  });
+});

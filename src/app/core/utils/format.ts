@@ -4,12 +4,23 @@ function formatter(currency: string | null): Intl.NumberFormat {
   const key = currency || 'EUR';
   let found = numberFormatters.get(key);
   if (!found) {
-    found = new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: key,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
+    try {
+      const fractionDigits =
+        new Intl.NumberFormat('fr-FR', { style: 'currency', currency: key }).resolvedOptions().maximumFractionDigits ?? 2;
+      found = new Intl.NumberFormat('fr-FR', {
+        style: 'currency',
+        currency: key,
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits
+      });
+    } catch {
+      found = new Intl.NumberFormat('fr-FR', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
     numberFormatters.set(key, found);
   }
   return found;

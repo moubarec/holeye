@@ -1,0 +1,432 @@
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { OrderService } from '../../../core/services/order.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { PaymentService } from '../../../core/services/payment.service';
+import { MediaApiService } from '../../../core/services/media-api.service';
+import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
+import { OrderDto, ProductDocumentDto } from '../../../api/models';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
+import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+
+@Component({
+  selector: 'app-order-detail',
+  standalone: true,
+  imports: [RouterLink, FormsModule, IconComponent, StatusBadgeComponent, VatNoticeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="container-page py-6">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <a routerLink="/account/orders" class="text-xs font-semibold text-ink-500 hover:text-ink-900">← Retour aux commandes</a>
+          <p class="eyebrow mt-2">Mon compte</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Détail commande</h1>
+          @if (orders.current(); as order) {
+            <p class="mt-1 text-sm text-ink-500">{{ order.id }} · {{ formatDate(order.createdAt) }}</p>
+          }
+        </div>
+        @if (orders.current(); as order) {
+          <div class="flex gap-2">
+            <button type="button" class="btn-outline" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id!)">
+              <app-icon name="download" [size]="15" /> Facture PDF
+            </button>
+            <button type="button" class="btn-primary" [disabled]="orders.busy()" (click)="reorder(order.id!)">
+              <app-icon name="cart" [size]="15" /> Réapprovisionner
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (orders.loading() && !orders.current()) {
+        <div class="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <div class="skeleton h-64 rounded-2xl"></div>
+          <div class="skeleton h-64 rounded-2xl"></div>
+        </div>
+      } @else {
+        @if (orders.current(); as order) {
+        <div class="mt-6 grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+          <section class="card overflow-hidden">
+            <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+              <p class="section-title text-sm">Articles</p>
+              <app-status-badge kind="order" [status]="order.status" />
+            </div>
+            <div class="divide-y divide-ink-100">
+              @for (item of order.items ?? []; track item.id) {
+                <div class="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+                  <div class="min-w-0">
+                    <p class="font-semibold text-ink-900">{{ item.productName }}</p>
+                    <p class="mt-0.5 text-xs text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
+                  </div>
+                  <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
+                </div>
+              }
+            </div>
+            <div class="space-y-1 border-t border-ink-200 px-4 py-3 text-sm">
+              <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+              <div class="flex justify-between border-t border-ink-200 pt-2"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
+            </div>
+            @if (order.reverseChargeApplied) {
+              <div class="border-t border-ink-200 p-4"><app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" /></div>
+            }
+          </section>
+
+          <aside class="space-y-5">
+            <section class="card p-4">
+              <p class="section-title text-sm">Statuts</p>
+              <div class="mt-3 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2"><span class="text-ink-500">Commande</span><app-status-badge kind="order" [status]="order.status" /></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-ink-500">Paiement</span><app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" /></div>
+                <div class="flex justify-between gap-2"><span class="text-ink-500">Transport</span><span class="font-semibold text-ink-900">{{ order.shippingCarrier || order.shippingMethod || '—' }}</span></div>
+                @if (order.customerPoNumber) { <div class="flex justify-between gap-2"><span class="text-ink-500">N° PO</span><span class="font-semibold text-ink-900">{{ order.customerPoNumber }}</span></div> }
+              </div>
+              @if (orders.allowedTransitions()?.allowedStatuses?.length) {
+                <p class="mt-3 text-[11px] text-ink-500">Transitions autorisées : <span class="font-semibold text-ink-700">{{ orders.allowedTransitions()?.allowedStatuses?.join(', ') }}</span></p>
+              }
+              <div class="mt-4 grid gap-2">
+                @if (canPay(order)) {
+                  <button type="button" class="btn-primary w-full" [disabled]="orders.busy()" (click)="pay(order.id!)">Payer / confirmer (virement)</button>
+                }
+                @if (canCancel(order.status)) {
+                  <button type="button" class="btn-ghost w-full text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order.id!)">
+                    <app-icon name="x" [size]="14" /> Annuler la commande
+                  </button>
+                }
+              </div>
+            </section>
+
+            <section class="card p-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="section-title text-sm">Suivi d’expédition</p>
+                <button type="button" class="btn-ghost text-xs" (click)="orders.loadTracking(order.id!)">Actualiser</button>
+              </div>
+              @if (orders.tracking(); as tracking) {
+                @if (tracking.shipments.length > 0) {
+                  <div class="mt-3 space-y-2">
+                    @for (shipment of tracking.shipments; track shipment.id) {
+                      <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
+                        <div class="flex items-center justify-between gap-2"><span class="font-semibold text-ink-800">{{ shipment.carrier || 'Transporteur' }}</span><app-status-badge kind="shipment" [status]="shipment.status" /></div>
+                        <p class="mt-1 text-ink-500">{{ shipment.shippingMethodLabel || shipment.serviceCode || 'Livraison standard' }}</p>
+                        @if (shipment.trackingNumber) { <p class="mt-1 font-mono text-[10px] text-ink-500">{{ shipment.trackingNumber }}</p> }
+                        @if (shipment.trackingUrl) { <a class="mt-1 inline-block text-[10px] text-primary-700 underline" [href]="shipment.trackingUrl" target="_blank" rel="noopener">Suivre le colis</a> }
+                        @if (shipment.estimatedDeliveryStart || shipment.estimatedDeliveryEnd) {
+                          <p class="mt-1 text-ink-600">Livraison estimée : {{ formatDate(shipment.estimatedDeliveryStart) }} → {{ formatDate(shipment.estimatedDeliveryEnd) }}</p>
+                        }
+                        @if (shipment.deliveredAt) { <p class="mt-1 font-semibold text-emerald-700">Livrée le {{ formatDate(shipment.deliveredAt) }}</p> }
+                        @if (shipment.lastTrackingSyncAt) { <p class="mt-1 text-[10px] text-ink-400">Dernière synchro : {{ formatDate(shipment.lastTrackingSyncAt) }}</p> }
+                        <div class="mt-2 space-y-1 border-l border-ink-200 pl-2">
+                          @for (event of shipment.trackingEvents ?? []; track event.id) {
+                            <p class="text-ink-600"><span class="font-semibold">{{ event.status }}</span> · {{ event.description || event.location || 'Étape de suivi' }} <span class="text-ink-400">— {{ formatDate(event.occurredAt) }}</span></p>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="mt-3 text-xs text-ink-500">Aucune expédition disponible pour le moment.</p>
+                }
+              } @else {
+                <p class="mt-3 text-xs text-ink-500">Aucun suivi chargé.</p>
+              }
+            </section>
+
+            <section class="card p-4">
+              <p class="section-title text-sm">Historique</p>
+              <div class="mt-3 space-y-2">
+                @for (h of orders.history(); track h.changedAt + '-' + h.status) {
+                  <div class="text-[11px] text-ink-600">
+                    <span class="font-semibold text-ink-800">{{ h.status }}</span>
+                    <span class="text-ink-400"> · {{ formatDate(h.changedAt ?? undefined) }}</span>
+                    @if (h.reason) { <p class="text-ink-500">{{ h.reason }}</p> }
+                  </div>
+                } @empty {
+                  <p class="text-xs text-ink-500">Aucun historique.</p>
+                }
+              </div>
+            </section>
+
+            <section class="card p-4">
+              <p class="section-title text-sm">Messages</p>
+              <div class="mt-3 space-y-2 max-h-48 overflow-auto">
+                @for (m of orders.messages(); track m.id) {
+                  <div class="rounded-lg bg-ink-50 p-2 text-[11px]">
+                    <p class="font-semibold text-ink-700">{{ m.senderName || m.senderType || 'Message' }} <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
+                    <p class="mt-0.5 text-ink-700">{{ m.message }}</p>
+                  </div>
+                } @empty {
+                  <p class="text-xs text-ink-500">Aucun message.</p>
+                }
+              </div>
+              <form class="mt-3 flex gap-2" (submit)="sendMessage($event, order.id!)">
+                <input class="input" name="msg" placeholder="Écrire un message…" [ngModel]="messageDraft()" (ngModelChange)="messageDraft.set($event)" />
+                <button class="btn-secondary shrink-0" type="submit">Envoyer</button>
+              </form>
+            </section>
+
+            <section class="card p-4">
+              <p class="section-title text-sm">Retours / échanges / remboursements</p>
+              <div class="mt-3 space-y-2 text-[11px]">
+                @for (r of orders.returns(); track r.id) {
+                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">Retour {{ r.status }}</span> <span class="text-ink-400">{{ formatDate(r.createdAt) }}</span>@if (r.reason) { <div class="text-ink-500">{{ r.reason }}</div> }</div>
+                }
+                @for (e of orders.exchanges(); track e.id) {
+                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">Échange {{ e.status }}</span> <span class="text-ink-400">{{ formatDate(e.createdAt) }}</span></div>
+                }
+                @for (r of orders.refunds(); track r.id) {
+                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">Remboursement {{ r.status }}</span> <span class="text-ink-400">{{ moneyMinor(r.amountMinor ?? r.refundedAmountMinor, r.currency ?? order.currency) }}</span></div>
+                }
+                @if (orders.returns().length === 0 && orders.exchanges().length === 0 && orders.refunds().length === 0) {
+                  <p class="text-xs text-ink-500">Aucun retour, échange ou remboursement.</p>
+                }
+              </div>
+
+              @if (canRequestReturn(order.status)) {
+                <div class="mt-4 border-t border-ink-100 pt-3 space-y-3">
+                  <div>
+                    <p class="text-xs font-semibold text-ink-800">Demander un retour</p>
+                    <form class="mt-2 space-y-2" (submit)="requestReturn($event, order)">
+                      @for (item of order.items ?? []; track item.id) {
+                        <div class="grid grid-cols-[1fr_4rem] items-center gap-2 rounded-lg border border-ink-100 p-2">
+                          <div class="min-w-0">
+                            <p class="truncate text-[11px] font-semibold text-ink-800">{{ item.productName }}</p>
+                            <p class="text-[10px] text-ink-500">Max {{ item.quantity }}</p>
+                          </div>
+                          <input class="input input-sm" type="number" min="0" [attr.max]="item.quantity" [attr.aria-label]="'Quantité retour pour ' + item.productName" [ngModel]="returnQuantities()[item.id] ?? 0" (ngModelChange)="setReturnQuantity(item.id, $event)" [name]="'return-' + item.id" />
+                        </div>
+                      }
+                      <input class="input input-sm" name="returnReason" placeholder="Motif (optionnel)" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
+                      <input class="input input-sm" name="returnNotes" placeholder="Notes (optionnelles)" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || !(order.items?.length)">Demander un retour</button>
+                    </form>
+                  </div>
+
+                  <div class="border-t border-ink-100 pt-3">
+                    <p class="text-xs font-semibold text-ink-800">Demander un échange</p>
+                    <form class="mt-2 space-y-2" (submit)="requestExchange($event, order)">
+                      @for (item of order.items ?? []; track item.id) {
+                        <div class="space-y-1.5 rounded-lg border border-ink-100 p-2">
+                          <div class="grid grid-cols-[1fr_4rem] items-center gap-2">
+                            <div class="min-w-0">
+                              <p class="truncate text-[11px] font-semibold text-ink-800">{{ item.productName }}</p>
+                              <p class="text-[10px] text-ink-500">Max {{ item.quantity }}</p>
+                            </div>
+                            <input class="input input-sm" type="number" min="0" [attr.max]="item.quantity" [attr.aria-label]="'Quantité échange pour ' + item.productName" [ngModel]="exchangeQuantities()[item.id] ?? 0" (ngModelChange)="setExchangeQuantity(item.id, $event)" [name]="'exchange-' + item.id" />
+                          </div>
+                          @if ((exchangeQuantities()[item.id] ?? 0) > 0) {
+                            <input class="input input-sm w-full" placeholder="ID du produit de remplacement" [ngModel]="exchangeReplacements()[item.id] ?? ''" (ngModelChange)="setExchangeReplacement(item.id, $event)" [name]="'replacement-' + item.id" />
+                          }
+                        </div>
+                      }
+                      <div class="grid grid-cols-2 gap-2">
+                        <input class="input input-sm" name="exchangeReason" placeholder="Motif (optionnel)" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
+                        <input class="input input-sm" name="exchangeNotes" placeholder="Notes (optionnelles)" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
+                      </div>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || !(order.items?.length)">Demander un échange</button>
+                    </form>
+                    <p class="mt-1 text-[10px] text-ink-500">Saisissez l’ID du produit de remplacement pour chaque ligne sélectionnée (amélioration UX catalogue à faire).</p>
+                  </div>
+                </div>
+              }
+            </section>
+
+            <section class="card p-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="section-title text-sm">Documents de conformité</p>
+                <button type="button" class="btn-ghost text-xs" (click)="orders.loadComplianceDocuments(order.id!)">Charger</button>
+              </div>
+              <div class="mt-3 space-y-1">
+                @for (document of orders.complianceDocuments(); track document.id) {
+                  <button type="button" class="flex w-full items-center gap-2 rounded-lg border border-ink-200 px-2.5 py-1.5 text-left text-[11px] hover:bg-ink-50" (click)="downloadDocument(document)">
+                    <app-icon name="file" [size]="12" class="text-ink-400" />
+                    <span class="min-w-0 flex-1 truncate font-semibold text-ink-700">{{ document.title }}</span>
+                    <app-icon name="download" [size]="12" class="text-ink-400" />
+                  </button>
+                } @empty {
+                  <p class="text-xs text-ink-500">Aucun document chargé.</p>
+                }
+              </div>
+            </section>
+          </aside>
+        </div>
+        } @else {
+          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Commande introuvable.</div>
+        }
+      }
+    </div>
+  `
+})
+export class OrderDetailComponent {
+  readonly orders = inject(OrderService);
+  private readonly mediaApi = inject(MediaApiService);
+  private readonly toast = inject(ToastService);
+  private readonly payments = inject(PaymentService);
+  private readonly router = inject(Router);
+  readonly id = input.required<string>();
+  readonly messageDraft = signal('');
+  readonly returnReason = signal('');
+  readonly returnNotes = signal('');
+  readonly returnQuantities = signal<Record<string, number | undefined>>({});
+  readonly exchangeReason = signal('');
+  readonly exchangeNotes = signal('');
+  readonly exchangeQuantities = signal<Record<string, number | undefined>>({});
+  readonly exchangeReplacements = signal<Record<string, string | undefined>>({});
+  readonly formatDate = formatDate;
+  readonly moneyMinor = moneyMinor;
+  readonly numberFr = numberFr;
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      if (!id) return;
+      this.orders.loadOne(id);
+      this.orders.loadTracking(id);
+      this.orders.loadComplianceDocuments(id);
+      this.orders.loadPostPurchase(id);
+    });
+  }
+
+  canCancel(status?: string): boolean {
+    return ['CREATED', 'PENDING_PAYMENT', 'CONFIRMED', 'PAID'].includes(status ?? '');
+  }
+
+  canPay(order: { status?: string; paymentStatus?: string | null }): boolean {
+    const st = (order.status ?? '').toUpperCase();
+    const ps = (order.paymentStatus ?? '').toUpperCase();
+    return ['CREATED', 'PENDING_PAYMENT'].includes(st) && ps !== 'PAID' && ps !== 'SUCCEEDED';
+  }
+
+  reorder(id: string): void {
+    this.orders.reorder(id).subscribe({ next: () => this.router.navigateByUrl('/cart') });
+  }
+
+  cancel(id: string): void {
+    this.orders.cancelOrder(id).subscribe({
+      next: () => this.toast.success('Commande annulée.'),
+      error: () => this.toast.error('Annulation impossible pour cette commande.')
+    });
+  }
+
+  pay(id: string): void {
+    // Real provider flow (Stripe/3DS/SEPA) is not wired in this client; use backend intent as a contract-backed pre-step, then record manual/WIRE_TRANSFER when applicable.
+    this.payments.createIntent(id).subscribe({
+      next: (intent) => {
+        if (intent?.clientSecret) {
+          this.toast.info('Intent de paiement créé', 'Confirmation carte/SEPA non intégrée dans ce client. Utilisez le virement ou finalisez côté prestataire.');
+        }
+        this.orders.payOrder(id).subscribe({
+          next: () => { this.toast.success('Paiement enregistré.'); this.orders.loadPostPurchase(id); },
+          error: () => this.toast.error('Paiement impossible pour cette commande.')
+        });
+      },
+      error: () => {
+        this.orders.payOrder(id).subscribe({
+          next: () => { this.toast.success('Paiement enregistré.'); this.orders.loadPostPurchase(id); },
+          error: () => this.toast.error('Paiement impossible pour cette commande.')
+        });
+      }
+    });
+  }
+
+  sendMessage(event: Event, id: string): void {
+    event.preventDefault();
+    const msg = this.messageDraft().trim();
+    if (!msg) return;
+    this.orders.postOrderMessage(id, msg).subscribe({
+      next: () => { this.messageDraft.set(''); this.toast.success('Message envoyé.'); },
+      error: () => this.toast.error('Message non envoyé.')
+    });
+  }
+
+  canRequestReturn(status?: string): boolean {
+    return ['DELIVERED', 'CLOSED', 'PARTIALLY_SHIPPED', 'SHIPPED'].includes((status ?? '').toUpperCase());
+  }
+
+  setReturnQuantity(itemId: string, value: string | number): void {
+    const quantity = Math.max(0, Math.floor(Number(value) || 0));
+    this.returnQuantities.update((current) => ({ ...current, [itemId]: quantity }));
+  }
+
+  setExchangeQuantity(itemId: string, value: string | number): void {
+    const quantity = Math.max(0, Math.floor(Number(value) || 0));
+    this.exchangeQuantities.update((current) => ({ ...current, [itemId]: quantity }));
+  }
+
+  setExchangeReplacement(itemId: string, value: string): void {
+    this.exchangeReplacements.update((current) => ({ ...current, [itemId]: value }));
+  }
+
+  requestReturn(event: Event, order: OrderDto): void {
+    event.preventDefault();
+    const quantities = this.returnQuantities();
+    const items = (order.items ?? [])
+      .filter((item) => (quantities[item.id] ?? 0) > 0)
+      .map((item) => ({ orderItemId: item.id, quantity: Math.min(quantities[item.id] ?? 0, item.quantity) }));
+    if (items.length === 0) {
+      this.toast.warning('Retour impossible', 'Sélectionnez au moins une ligne à retourner.');
+      return;
+    }
+    this.orders.requestReturn(order.id, {
+      items,
+      reason: this.returnReason().trim() || undefined,
+      notes: this.returnNotes().trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.returnQuantities.set({});
+        this.returnReason.set('');
+        this.returnNotes.set('');
+        this.toast.success('Demande de retour envoyée.');
+        this.orders.loadReturns(order.id);
+      },
+      error: () => this.toast.error('Demande de retour impossible.')
+    });
+  }
+
+  requestExchange(event: Event, order: OrderDto): void {
+    event.preventDefault();
+    const quantities = this.exchangeQuantities();
+    const replacements = this.exchangeReplacements();
+    const selected = (order.items ?? []).filter((item) => (quantities[item.id] ?? 0) > 0);
+    if (selected.length === 0) {
+      this.toast.warning('Échange incomplet', 'Sélectionnez au moins une ligne à échanger.');
+      return;
+    }
+    const missing = selected.filter((item) => !(replacements[item.id] ?? '').trim());
+    if (missing.length > 0) {
+      this.toast.warning('Échange incomplet', `Indiquez le produit de remplacement pour : ${missing.map((item) => item.productName).join(', ')}.`);
+      return;
+    }
+    const items = selected.map((item) => ({
+      orderItemId: item.id,
+      quantity: Math.min(quantities[item.id] ?? 0, item.quantity),
+      replacementProductId: (replacements[item.id] ?? '').trim()
+    }));
+    this.orders.requestExchange(order.id, {
+      items,
+      reason: this.exchangeReason().trim() || undefined,
+      notes: this.exchangeNotes().trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.exchangeQuantities.set({});
+        this.exchangeReplacements.set({});
+        this.exchangeReason.set('');
+        this.exchangeNotes.set('');
+        this.toast.success('Demande d’échange envoyée.');
+        this.orders.loadExchanges(order.id);
+      },
+      error: () => this.toast.error('Demande d’échange impossible.')
+    });
+  }
+
+  downloadInvoice(id: string): void { this.orders.downloadInvoice(id); }
+
+  downloadDocument(document: ProductDocumentDto): void {
+    if (!document.mediaId) return;
+    this.mediaApi.download(document.mediaId).subscribe({
+      next: (blob) => downloadBlob(blob, `${document.title || 'document'}.pdf`),
+      error: () => this.toast.error('Téléchargement impossible', 'Le document demandé est indisponible.')
+    });
+  }
+}

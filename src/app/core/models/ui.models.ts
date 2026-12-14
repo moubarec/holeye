@@ -20,6 +20,7 @@ export interface CatalogFilters {
   query: string;
   categoryIds: string[];
   brandId: string;
+  tag: string;
   minPrice: number | null;
   maxPrice: number | null;
   featured: boolean;

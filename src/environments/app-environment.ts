@@ -3,6 +3,14 @@ export interface AppEnvironment {
   apiUrl: string;
   defaultCurrency: string;
   siteName: string;
+  /**
+   * Backend base URL.
+   * - '' (empty, default for dev): same-origin requests; with `ng serve` the dev proxy
+   *   (proxy.conf.js) forwards /api to the local backend. Change proxy target via BACKEND_URL.
+   * - 'https://api.example.com': call a deployed backend directly (typical for production).
+   */
+  // (see apiUrl above)
+
   /** Active le back-end de démonstration en mémoire (aucun serveur requis). */
   demoMode: boolean;
   demoEmail: string;

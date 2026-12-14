@@ -1,0 +1,378 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AdminFinanceService, ReportFormat, ReportType } from '../../../core/services/admin-finance.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
+import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models';
+
+@Component({
+  selector: 'app-b2b-finance',
+  standalone: true,
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="space-y-5">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Paiements, litiges &amp; rapports</h1>
+        <p class="mt-1 text-sm text-ink-500">Suivez les encaissements, les litiges et les indicateurs de la période.</p>
+      </div>
+
+      <div class="card flex flex-wrap items-end gap-3 p-4">
+        <label class="block">
+          <span class="label">Du</span>
+          <input class="input input-sm mt-1" type="date" [ngModel]="periodStart()" (ngModelChange)="periodStart.set($event)" name="periodStart" />
+        </label>
+        <label class="block">
+          <span class="label">Au</span>
+          <input class="input input-sm mt-1" type="date" [ngModel]="periodEnd()" (ngModelChange)="periodEnd.set($event)" name="periodEnd" />
+        </label>
+        <button class="btn-secondary btn-sm" type="button" [disabled]="finance.loading()" (click)="load()">{{ finance.loading() ? 'Chargement…' : 'Charger' }}</button>
+        <div class="ml-auto flex flex-wrap items-end gap-2">
+          <select class="input input-sm w-auto" name="reportType" [ngModel]="reportType()" (ngModelChange)="reportType.set($event)">
+            <option value="dashboard">Tableau de bord</option>
+            <option value="products">Produits</option>
+            <option value="promotions">Promotions</option>
+            <option value="abandoned_carts">Paniers abandonnés</option>
+          </select>
+          <select class="input input-sm w-auto" name="reportFormat" [ngModel]="reportFormat()" (ngModelChange)="reportFormat.set($event)">
+            <option value="csv">CSV</option>
+            <option value="xlsx">XLSX</option>
+          </select>
+          <button class="btn-primary btn-sm" type="button" (click)="exportReport()">Télécharger</button>
+        </div>
+      </div>
+
+      @if (finance.dashboard(); as dashboard) {
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <div class="card p-3"><p class="label">Commandes</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalOrders }}</p></div>
+          <div class="card p-3"><p class="label">Clients</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalCustomers }} <span class="text-xs font-normal text-ink-500">(+{{ dashboard.newCustomers }})</span></p></div>
+          <div class="card p-3"><p class="label">Produits vendus</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalProductsSold }}</p></div>
+          <div class="card p-3"><p class="label">Paniers abandonnés</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.abandonedCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.abandonmentRate) }} %</span></p></div>
+          <div class="card p-3"><p class="label">Paniers récupérés</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.recoveredCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.recoveryRate) }} %</span></p></div>
+          <div class="card p-3"><p class="label">Promotions utilisées</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalPromotionsUsed }}</p></div>
+        </div>
+        @if (dashboard.byCurrency?.length) {
+          <div class="card overflow-hidden">
+            <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Chiffre d’affaires par devise</p></div>
+            <div class="divide-y divide-ink-100">
+              @for (row of dashboard.byCurrency ?? []; track row.currency) {
+                <div class="grid grid-cols-2 gap-2 px-4 py-2 text-xs sm:grid-cols-5">
+                  <span class="font-semibold text-ink-900">{{ row.currency }}</span>
+                  <span>CA {{ moneyMinor(row.revenueMinor, row.currency) }}</span>
+                  <span>Net {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
+                  <span>Marge {{ numberFr(row.grossMarginPercent ?? 0) }} %</span>
+                  <span>{{ row.orderCount }} commandes</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      <div class="grid items-start gap-4 xl:grid-cols-2">
+        <div class="card overflow-hidden">
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Revenus</p></div>
+          @if (finance.revenue(); as revenue) {
+            <div class="divide-y divide-ink-100">
+              @for (row of revenue.byCurrency; track row.currency) {
+                <div class="grid grid-cols-2 gap-2 px-4 py-2 text-xs sm:grid-cols-4">
+                  <span class="font-semibold text-ink-900">{{ row.currency }}</span>
+                  <span>Brut {{ moneyMinor(row.totalRevenueMinor, row.currency) }}</span>
+                  <span>Remboursé {{ moneyMinor(row.totalRefundedMinor, row.currency) }}</span>
+                  <span>Net {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
+                  <span>Panier moyen {{ moneyMinor(row.avgOrderValueMinor, row.currency) }}</span>
+                  <span>TVA {{ moneyMinor(row.totalTaxMinor, row.currency) }}</span>
+                  <span>Port {{ moneyMinor(row.totalShippingMinor, row.currency) }}</span>
+                  <span>Marge {{ numberFr(row.grossMarginPercent) }} %</span>
+                </div>
+              } @empty { <p class="p-4 text-xs text-ink-500">Aucun revenu sur la période.</p> }
+            </div>
+          } @else { <p class="p-4 text-xs text-ink-500">Chargement des revenus…</p> }
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Règlements &amp; payouts</p></div>
+          @if (finance.settlements(); as settlements) {
+            <div class="space-y-2 p-4 text-xs text-ink-600">
+              <p>{{ settlements.paidOrders }} commandes payées · {{ settlements.refundedOrders }} remboursées · {{ settlements.disputedOrders }} en litige · {{ settlements.invoiceCount }} factures</p>
+              @for (row of settlements.byCurrency ?? []; track row.currency) {
+                <p>{{ row.currency }} : net {{ moneyMinor(row.netSettlementMinor, row.currency) }} (payé {{ moneyMinor(row.totalPaidMinor, row.currency) }} / remboursé {{ moneyMinor(row.totalRefundedMinor, row.currency) }} / litige {{ moneyMinor(row.totalDisputedMinor, row.currency) }})</p>
+              }
+            </div>
+          }
+          @if (finance.payouts(); as payouts) {
+            <div class="space-y-1 border-t border-ink-100 p-4 text-xs text-ink-600">
+              <p>{{ payouts.paymentCount }} paiements · {{ payouts.disputeCount }} litiges</p>
+              @for (row of payouts.byProvider ?? []; track $index) {
+                <p>{{ row.provider || '—' }} ({{ row.currency || '—' }}) : {{ row.count }} paiements · capturé {{ moneyMinor(row.capturedMinor, row.currency) }}</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Meilleures ventes</p></div>
+          @if (finance.productReport(); as report) {
+            <div class="divide-y divide-ink-100">
+              @for (row of report.topSellers; track $index) {
+                <div class="flex items-center justify-between gap-2 px-4 py-2 text-xs">
+                  <span class="min-w-0 truncate text-ink-800">{{ row.productName || row.sku || row.productId }} <span class="text-ink-500">×{{ row.quantitySold }}</span></span>
+                  <span class="shrink-0 tabular-nums text-ink-700">{{ moneyMinor(row.revenueMinor, row.currency) }}</span>
+                </div>
+              } @empty { <p class="p-4 text-xs text-ink-500">Aucune vente sur la période.</p> }
+            </div>
+          }
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Paniers abandonnés</p></div>
+          @if (finance.abandonedCarts(); as report) {
+            <div class="space-y-1 p-4 text-xs text-ink-600">
+              <p>{{ report.abandonedCarts }} abandonnés / {{ report.totalCartsCreated }} créés · {{ numberFr(report.abandonmentRate) }} %</p>
+              <p>{{ report.recoveredCarts }} récupérés · {{ numberFr(report.recoveryRate) }} %</p>
+              @for (row of report.estimatedRecoveredRevenueByCurrency ?? []; track row.currency) {
+                <p>{{ row.currency }} : CA estimé {{ moneyMinor(row.revenueMinor, row.currency) }} · remboursé {{ moneyMinor(row.refundedMinor, row.currency) }}</p>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="grid items-start gap-4 xl:grid-cols-2">
+        <div class="card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">Paiements</p>
+            <span class="flex gap-1">
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() === 0" (click)="finance.loadPayments(finance.paymentPage() - 1)">Précédent</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() + 1 >= finance.paymentTotalPages()" (click)="finance.loadPayments(finance.paymentPage() + 1)">Suivant</button>
+            </span>
+          </div>
+          <div class="divide-y divide-ink-100">
+            @for (payment of finance.payments(); track payment.id) {
+              <div class="px-4 py-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate font-semibold text-ink-900">{{ payment.orderId || payment.id }}</span>
+                  <span class="shrink-0 tabular-nums text-ink-700">{{ moneyMinor(payment.amountMinor, payment.currency) }}</span>
+                </div>
+                <p class="mt-0.5 text-[10px] text-ink-500">{{ payment.paymentMethodType || payment.manualPaymentMethod || '—' }} · {{ payment.provider || '—' }} · {{ payment.status }} · {{ formatDate(payment.createdAt) }}</p>
+                @if (payment.failureMessage) { <p class="text-[10px] text-red-600">{{ payment.failureMessage }}</p> }
+              </div>
+            } @empty { <p class="p-4 text-xs text-ink-500">Aucun paiement.</p> }
+          </div>
+          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.paymentPage() + 1 }} / {{ finance.paymentTotalPages() }} · {{ finance.paymentTotalElements() }} paiements</p>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">Litiges</p>
+            <span class="flex gap-1">
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() === 0" (click)="finance.loadDisputes(finance.disputePage() - 1)">Précédent</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() + 1 >= finance.disputeTotalPages()" (click)="finance.loadDisputes(finance.disputePage() + 1)">Suivant</button>
+            </span>
+          </div>
+          <div class="divide-y divide-ink-100">
+            @for (dispute of finance.disputes(); track dispute.id) {
+              <button class="block w-full px-4 py-2 text-left text-xs hover:bg-ink-50" type="button" [class.bg-primary-50]="selectedDispute()?.id === dispute.id" (click)="selectDispute(dispute)">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate font-semibold text-ink-900">{{ dispute.orderId || dispute.id }}</span>
+                  <span class="shrink-0 tabular-nums text-ink-700">{{ moneyMinor(dispute.amountMinor, dispute.currency) }}</span>
+                </div>
+                <p class="mt-0.5 text-[10px] text-ink-500">{{ dispute.status }} · {{ dispute.reason || 'Sans motif' }} · échéance {{ formatDate(dispute.dueBy) }}</p>
+              </button>
+            } @empty { <p class="p-4 text-xs text-ink-500">Aucun litige.</p> }
+          </div>
+          @if (selectedDispute(); as dispute) {
+            <div class="space-y-2 border-t border-ink-200 p-4">
+              <p class="label">Preuves — {{ dispute.id }}</p>
+              @for (entry of evidenceEntries(); track entry.key) {
+                <p class="rounded bg-ink-50 p-1.5 text-[10px] text-ink-600"><span class="font-semibold">{{ entry.key }} :</span> {{ entry.value }}</p>
+              } @empty { <p class="text-[10px] text-ink-500">Aucune preuve ajoutée.</p> }
+              <div class="flex gap-1.5">
+                <input class="input input-sm flex-1" placeholder="Clé (ex: tracking_number)" [ngModel]="evidenceKey()" (ngModelChange)="evidenceKey.set($event)" name="evidenceKey" />
+                <input class="input input-sm flex-1" placeholder="Valeur" [ngModel]="evidenceValue()" (ngModelChange)="evidenceValue.set($event)" name="evidenceValue" />
+                <button class="btn-ghost btn-xs" type="button" (click)="addEvidence()">Ajouter</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1.5 text-[10px] text-ink-600"><input type="checkbox" [checked]="submitEvidence()" (change)="submitEvidence.set($any($event.target).checked)" /> Soumettre au prestataire</label>
+                <button class="btn-secondary btn-xs" type="button" [disabled]="finance.saving() || evidenceEntries().length === 0" (click)="saveEvidence(dispute)">Enregistrer</button>
+              </div>
+            </div>
+          }
+          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.disputePage() + 1 }} / {{ finance.disputeTotalPages() }} · {{ finance.disputeTotalElements() }} litiges</p>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+          <p class="section-title text-sm">Rapports programmés</p>
+          <span class="flex gap-1">
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() === 0" (click)="finance.loadSchedules(finance.schedulePage() - 1)">Précédent</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() + 1 >= finance.scheduleTotalPages()" (click)="finance.loadSchedules(finance.schedulePage() + 1)">Suivant</button>
+          </span>
+        </div>
+        <div class="flex flex-wrap items-end gap-2 border-b border-ink-100 px-4 py-3">
+          <label class="block">
+            <span class="label">Rapport</span>
+            <select class="input input-sm mt-1 w-auto" name="scheduleReportType" [ngModel]="scheduleReportType()" (ngModelChange)="scheduleReportType.set($event)">
+              <option value="dashboard">Tableau de bord</option>
+              <option value="products">Produits</option>
+              <option value="promotions">Promotions</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="label">Fréquence</span>
+            <select class="input input-sm mt-1 w-auto" name="scheduleFrequency" [ngModel]="scheduleFrequency()" (ngModelChange)="scheduleFrequency.set($event)">
+              <option value="daily">Quotidien</option>
+              <option value="weekly">Hebdomadaire</option>
+              <option value="monthly">Mensuel</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="label">Format</span>
+            <select class="input input-sm mt-1 w-auto" name="scheduleFormat" [ngModel]="scheduleFormat()" (ngModelChange)="scheduleFormat.set($event)">
+              <option value="csv">CSV</option>
+              <option value="xlsx">XLSX</option>
+            </select>
+          </label>
+          <label class="min-w-48 flex-1 block">
+            <span class="label">E-mail destinataire</span>
+            <input class="input input-sm mt-1" type="email" placeholder="admin@exemple.fr" [ngModel]="scheduleRecipient()" (ngModelChange)="scheduleRecipient.set($event)" name="scheduleRecipient" />
+          </label>
+          <button class="btn-secondary btn-sm" type="button" [disabled]="finance.saving() || !scheduleRecipient().trim()" (click)="createSchedule()">Programmer</button>
+        </div>
+        <div class="divide-y divide-ink-100">
+          @for (schedule of finance.schedules(); track schedule.id) {
+            <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
+              <span class="font-semibold text-ink-900">{{ scheduleLabel(schedule.reportType) }}</span>
+              <span class="text-ink-600">{{ frequencyLabel(schedule.frequency) }} · {{ schedule.format || '—' }}</span>
+              <span class="min-w-0 truncate text-ink-500">{{ schedule.recipientEmail || '—' }}</span>
+              <span class="text-[10px] text-ink-400">Créé le {{ formatDate(schedule.createdAt) }}@if (schedule.lastSentAt) { · dernier envoi {{ formatDate(schedule.lastSentAt) }} }</span>
+              <span class="ml-auto flex items-center gap-1.5">
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="schedule.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ schedule.active ? 'Actif' : 'Inactif' }}</span>
+                <button class="btn-ghost btn-xs" type="button" [disabled]="finance.saving()" (click)="toggleSchedule(schedule)">{{ schedule.active ? 'Désactiver' : 'Activer' }}</button>
+                <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="finance.saving()" (click)="deleteSchedule(schedule)">Supprimer</button>
+              </span>
+            </div>
+          } @empty { <p class="p-4 text-xs text-ink-500">Aucun rapport programmé.</p> }
+        </div>
+        <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.schedulePage() + 1 }} / {{ finance.scheduleTotalPages() }} · {{ finance.scheduleTotalElements() }} programmations · envoi selon la configuration du serveur</p>
+      </div>
+    </div>
+  `
+})
+export class B2bFinanceComponent {
+  readonly finance = inject(AdminFinanceService);
+  private readonly toast = inject(ToastService);
+  readonly formatDate = formatDate;
+  readonly moneyMinor = moneyMinor;
+  readonly numberFr = numberFr;
+
+  readonly periodStart = signal('');
+  readonly periodEnd = signal('');
+  readonly reportType = signal<ReportType>('dashboard');
+  readonly reportFormat = signal<ReportFormat>('csv');
+  readonly selectedDispute = signal<PaymentDisputeDto | null>(null);
+  readonly evidenceEntries = signal<Array<{ key: string; value: string }>>([]);
+  readonly evidenceKey = signal('');
+  readonly evidenceValue = signal('');
+  readonly submitEvidence = signal(false);
+  readonly scheduleReportType = signal<'dashboard' | 'products' | 'promotions'>('dashboard');
+  readonly scheduleFrequency = signal<'daily' | 'weekly' | 'monthly'>('weekly');
+  readonly scheduleFormat = signal<ReportFormat>('csv');
+  readonly scheduleRecipient = signal('');
+
+  constructor() {
+    this.load();
+    this.finance.loadPayments();
+    this.finance.loadDisputes();
+    this.finance.loadSchedules();
+  }
+
+  load(): void {
+    this.finance.loadReports(this.periodStart() || undefined, this.periodEnd() || undefined);
+  }
+
+  exportReport(): void {
+    this.finance.exportReport(this.reportType(), this.reportFormat(), this.periodStart() || undefined, this.periodEnd() || undefined).subscribe({
+      next: (blob) => {
+        downloadBlob(blob, `holyeye-${this.reportType()}.${this.reportFormat()}`);
+        this.toast.success('Rapport téléchargé.');
+      },
+      error: (error: unknown) => this.toast.error('Export impossible', apiErrorMessage(error))
+    });
+  }
+
+  selectDispute(dispute: PaymentDisputeDto): void {
+    this.selectedDispute.set(dispute);
+    this.evidenceEntries.set([]);
+    this.evidenceKey.set('');
+    this.evidenceValue.set('');
+    this.submitEvidence.set(false);
+  }
+
+  addEvidence(): void {
+    const key = this.evidenceKey().trim();
+    const value = this.evidenceValue().trim();
+    if (!key || !value) return;
+    this.evidenceEntries.update((items) => [...items.filter((item) => item.key !== key), { key, value }]);
+    this.evidenceKey.set('');
+    this.evidenceValue.set('');
+  }
+
+  saveEvidence(dispute: PaymentDisputeDto): void {
+    const body: Record<string, string> = {};
+    for (const entry of this.evidenceEntries()) body[entry.key] = entry.value;
+    this.finance.addDisputeEvidence(dispute.id, body, this.submitEvidence()).subscribe({
+      next: (updated) => {
+        this.finance.disputes.update((items) => items.map((item) => (item.id === updated.id ? updated : item)));
+        this.selectedDispute.set(updated);
+        this.evidenceEntries.set([]);
+        this.toast.success('Preuves enregistrées.');
+      },
+      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+    });
+  }
+
+  scheduleLabel(reportType: string | null | undefined): string {
+    const labels: Record<string, string> = { dashboard: 'Tableau de bord', products: 'Produits', promotions: 'Promotions', abandoned_carts: 'Paniers abandonnés' };
+    return reportType ? labels[reportType] ?? reportType : '—';
+  }
+
+  frequencyLabel(frequency: string | null | undefined): string {
+    const labels: Record<string, string> = { daily: 'Quotidien', weekly: 'Hebdomadaire', monthly: 'Mensuel' };
+    return frequency ? labels[frequency] ?? frequency : '—';
+  }
+
+  createSchedule(): void {
+    const recipientEmail = this.scheduleRecipient().trim().toLowerCase();
+    if (!recipientEmail) return;
+    this.finance.createSchedule({
+      reportType: this.scheduleReportType(),
+      frequency: this.scheduleFrequency(),
+      format: this.scheduleFormat(),
+      recipientEmail
+    }).subscribe({
+      next: () => {
+        this.scheduleRecipient.set('');
+        this.toast.success('Rapport programmé.');
+      },
+      error: (error: unknown) => this.toast.error('Programmation impossible', apiErrorMessage(error))
+    });
+  }
+
+  toggleSchedule(schedule: ReportScheduleConfigDto): void {
+    this.finance.toggleSchedule(schedule.id, !schedule.active).subscribe({
+      next: () => this.toast.success(schedule.active ? 'Rapport désactivé.' : 'Rapport activé.'),
+      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+    });
+  }
+
+  deleteSchedule(schedule: ReportScheduleConfigDto): void {
+    this.finance.deleteSchedule(schedule.id).subscribe({
+      next: () => this.toast.success('Rapport programmé supprimé.'),
+      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+    });
+  }
+}

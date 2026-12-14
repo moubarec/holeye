@@ -5,15 +5,31 @@ import {
   AdminQuoteCreateRequest,
   AdminQuoteUpdateItemsRequest,
   B2BCompanyProfileDto,
+  BoxtalConfigDto,
+  BoxtalRelaySyncRequest,
+  CreatePromotionRequest,
+  CurrencyRateDto,
   CustomerGroupPriceDto,
   CreateCustomerGroupPriceRequest,
   CreateNegotiatedPriceRequest,
+  MultiPriceDto,
+  OrderFilterRequest,
+  PromotionDto,
   NegotiatedPriceDto,
   OrderDto,
+  OrderMessageDto,
   PagedModelOrderDto,
   PagedModelQuoteDto,
   PagedModelUserDto,
   QuoteDto,
+  RefundRequest,
+  ShipOrderRequest,
+  ShippingConfigDto,
+  ShippingConfigDtoRequest,
+  PickupRelayDto,
+  PickupRelayRequest,
+  ReturnRequestDto,
+  ExchangeRequestDto,
   UserDto,
   KybStatusUpdateRequest,
   UpdateCustomerGroupRequest
@@ -26,6 +42,13 @@ import { pricingAdminControllerListCustomerGroupPricesPage as listCustomerGroupP
 import { pricingAdminControllerListNegotiatedPricesPage as listNegotiatedPrices } from '../../api/fn/admin-pricing/pricing-admin-controller-list-negotiated-prices-page';
 import { pricingAdminControllerUpdateCustomerGroupPrice as updateCustomerGroupPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-customer-group-price';
 import { pricingAdminControllerUpdateNegotiatedPrice as updateNegotiatedPrice } from '../../api/fn/admin-pricing/pricing-admin-controller-update-negotiated-price';
+import { pricingAdminControllerListPromotionsPage as listPromotionsPage } from '../../api/fn/admin-pricing/pricing-admin-controller-list-promotions-page';
+import { pricingAdminControllerCreatePromotion as createPromotionRequest } from '../../api/fn/admin-pricing/pricing-admin-controller-create-promotion';
+import { pricingAdminControllerListCurrencyRates as listCurrencyRates } from '../../api/fn/admin-pricing/pricing-admin-controller-list-currency-rates';
+import { pricingAdminControllerListMultiPricesPage as listMultiPricesPage } from '../../api/fn/admin-pricing/pricing-admin-controller-list-multi-prices-page';
+import { adminExportControllerExportOrders$Csv as exportOrdersCsv } from '../../api/fn/admin-exports/admin-export-controller-export-orders-csv';
+import { adminExportControllerExportOrders$Json as exportOrdersJson } from '../../api/fn/admin-exports/admin-export-controller-export-orders-json';
+import { adminExportControllerExportOrders$VndOpenxmlformatsOfficedocumentSpreadsheetmlSheet as exportOrdersXlsx } from '../../api/fn/admin-exports/admin-export-controller-export-orders-vnd-openxmlformats-officedocument-spreadsheetml-sheet';
 import { quoteAdminControllerListAllQuotes as listAllQuotes } from '../../api/fn/admin-quotes/quote-admin-controller-list-all-quotes';
 import { quoteAdminControllerCreateForCustomer as createForCustomer } from '../../api/fn/admin-quotes/quote-admin-controller-create-for-customer';
 import { quoteAdminControllerPdf as quotePdf } from '../../api/fn/admin-quotes/quote-admin-controller-pdf';
@@ -38,6 +61,65 @@ import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup 
 import { userEnabledAdminControllerToggleEnabled as toggleEnabled } from '../../api/fn/admin-users/user-enabled-admin-controller-toggle-enabled';
 import { adminUserControllerSetCustomerKybStatus as setCustomerKybStatus } from '../../api/fn/admin-users/admin-user-controller-set-customer-kyb-status';
 import { orderAdminControllerSearch as search } from '../../api/fn/admin-orders/order-admin-controller-search';
+import { orderAdminControllerSetAutoShipEnabled as setAutoShipEnabled } from '../../api/fn/admin-orders/order-admin-controller-set-auto-ship-enabled';
+import { orderAdminControllerValidate as validateOrder } from '../../api/fn/admin-orders/order-admin-controller-validate';
+import { orderAdminControllerPack as packOrder } from '../../api/fn/admin-orders/order-admin-controller-pack';
+import { orderAdminControllerShip as shipOrder } from '../../api/fn/admin-orders/order-admin-controller-ship';
+import { orderAdminControllerDeliver as deliverOrder } from '../../api/fn/admin-orders/order-admin-controller-deliver';
+import { orderAdminControllerClose as closeOrder } from '../../api/fn/admin-orders/order-admin-controller-close';
+import { orderAdminControllerHold as holdOrder } from '../../api/fn/admin-orders/order-admin-controller-hold';
+import { orderAdminControllerRelease as releaseOrder } from '../../api/fn/admin-orders/order-admin-controller-release';
+import { orderAdminControllerPick as pickOrder } from '../../api/fn/admin-orders/order-admin-controller-pick';
+import { orderControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/orders/order-controller-get-allowed-transitions';
+import { orderAdminControllerListMessages as listAdminOrderMessages } from '../../api/fn/admin-orders/order-admin-controller-list-messages';
+import { orderAdminControllerPostMessage as postAdminOrderMessage } from '../../api/fn/admin-orders/order-admin-controller-post-message';
+import { orderAdminControllerGetReturns as getAdminReturns } from '../../api/fn/admin-orders/order-admin-controller-get-returns';
+import { orderAdminControllerGetExchanges as getAdminExchanges } from '../../api/fn/admin-orders/order-admin-controller-get-exchanges';
+import { orderAdminControllerApproveReturn as approveReturn } from '../../api/fn/admin-orders/order-admin-controller-approve-return';
+import { orderAdminControllerRejectReturn as rejectReturn } from '../../api/fn/admin-orders/order-admin-controller-reject-return';
+import { orderAdminControllerApproveExchange as approveExchange } from '../../api/fn/admin-orders/order-admin-controller-approve-exchange';
+import { orderAdminControllerRejectExchange as rejectExchange } from '../../api/fn/admin-orders/order-admin-controller-reject-exchange';
+import { orderAdminControllerReceiveReturn as receiveReturn } from '../../api/fn/admin-orders/order-admin-controller-receive-return';
+import { orderAdminControllerRefundReturn as refundReturn } from '../../api/fn/admin-orders/order-admin-controller-refund-return';
+import { orderAdminControllerProcessExchange as processExchange } from '../../api/fn/admin-orders/order-admin-controller-process-exchange';
+import { orderAdminControllerShipExchange as shipExchange } from '../../api/fn/admin-orders/order-admin-controller-ship-exchange';
+import { orderAdminControllerCompleteExchange as completeExchange } from '../../api/fn/admin-orders/order-admin-controller-complete-exchange';
+import { orderAdminControllerCancelExchange as cancelExchange } from '../../api/fn/admin-orders/order-admin-controller-cancel-exchange';
+import { emailResendControllerResendOrderConfirmation as resendOrderConfirmation } from '../../api/fn/admin-orders/email-resend-controller-resend-order-confirmation';
+import { emailResendControllerResendInvoice as resendInvoice } from '../../api/fn/admin-orders/email-resend-controller-resend-invoice';
+import { emailResendControllerGetAllowedEmailTypes as getAllowedEmailTypes } from '../../api/fn/admin-orders/email-resend-controller-get-allowed-email-types';
+import { emailResendControllerResendEmail as resendEmail } from '../../api/fn/admin-orders/email-resend-controller-resend-email';
+import { orderAdminControllerRefund as refundOrder } from '../../api/fn/admin-orders/order-admin-controller-refund';
+import { orderAdminControllerManualReview as manualReviewOrder } from '../../api/fn/admin-orders/order-admin-controller-manual-review';
+import { shipmentAdminControllerListOrderShipments as listOrderShipments } from '../../api/fn/admin-shipments/shipment-admin-controller-list-order-shipments';
+import { shipmentAdminControllerGetTracking as getOrderTracking } from '../../api/fn/admin-shipments/shipment-admin-controller-get-tracking';
+import { shipmentAdminControllerSyncTracking as syncShipmentTracking } from '../../api/fn/admin-shipments/shipment-admin-controller-sync-tracking';
+import { orderAdminControllerPartialShip as partialShipOrder } from '../../api/fn/admin-orders/order-admin-controller-partial-ship';
+import { orderAdminControllerPartialRefund as partialRefundOrder } from '../../api/fn/admin-orders/order-admin-controller-partial-refund';
+import { orderAdminControllerFraudReview as fraudReviewOrder } from '../../api/fn/admin-orders/order-admin-controller-fraud-review';
+import { shipmentAdminControllerGetShipment as getShipment } from '../../api/fn/admin-shipments/shipment-admin-controller-get-shipment';
+import { shipmentAdminControllerUpdateShipment as updateShipment } from '../../api/fn/admin-shipments/shipment-admin-controller-update-shipment';
+import { shipmentAdminControllerVoidShipment as voidShipment } from '../../api/fn/admin-shipments/shipment-admin-controller-void-shipment';
+import { shipmentAdminControllerAddTrackingEvent as addTrackingEvent } from '../../api/fn/admin-shipments/shipment-admin-controller-add-tracking-event';
+import { shipmentAdminControllerQuoteRates as quoteShippingRates } from '../../api/fn/admin-shipments/shipment-admin-controller-quote-rates';
+import { shippingConfigControllerList as listShippingConfig } from '../../api/fn/shipping-config/shipping-config-controller-list';
+import { shippingConfigControllerUpsert as upsertShippingConfig } from '../../api/fn/shipping-config/shipping-config-controller-upsert';
+import { boxtalAdminControllerGetConfig as getBoxtalConfig } from '../../api/fn/admin-boxtal/boxtal-admin-controller-get-config';
+import { boxtalAdminControllerTestConnection as testBoxtalConnection } from '../../api/fn/admin-boxtal/boxtal-admin-controller-test-connection';
+import { boxtalAdminControllerSyncRelays as syncBoxtalRelays } from '../../api/fn/admin-boxtal/boxtal-admin-controller-sync-relays';
+import { shippingControllerGetRelays as listRelays } from '../../api/fn/shipping/shipping-controller-get-relays';
+import { pickupRelayAdminControllerListAll as listAdminPickupRelays } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-list-all';
+import { pickupRelayAdminControllerCreate as createPickupRelayRequest } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-create';
+import { pickupRelayAdminControllerUpdate as updatePickupRelayRequest } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-update';
+import { pickupRelayAdminControllerSetActive as setPickupRelayActiveRequest } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-set-active';
+import { userRoleAdminControllerListUsers as listUsersForRoles } from '../../api/fn/admin-users/user-role-admin-controller-list-users';
+import { userRoleAdminControllerUpdateRole as updateUserRole } from '../../api/fn/admin-users/user-role-admin-controller-update-role';
+import { adminSiteSettingsControllerGet as getAdminSiteSettings } from '../../api/fn/site-settings/admin-site-settings-controller-get';
+import { adminSiteSettingsControllerUpdate as updateAdminSiteSettings } from '../../api/fn/site-settings/admin-site-settings-controller-update';
+import { emailResendControllerResendShipmentNotification as resendShipmentNotification } from '../../api/fn/admin-orders/email-resend-controller-resend-shipment-notification';
+import { emailResendControllerResendRefundNotification as resendRefundNotification } from '../../api/fn/admin-orders/email-resend-controller-resend-refund-notification';
+import { orderControllerGetRefunds as getOrderRefunds } from '../../api/fn/orders/order-controller-get-refunds';
+
 import { apiErrorMessage } from '../utils/api-error';
 import { minorToMajor } from '../utils/format';
 
@@ -50,6 +132,16 @@ export class AdminB2bService {
 
   readonly negotiatedPrices = signal<NegotiatedPriceDto[]>([]);
   readonly groupPrices = signal<CustomerGroupPriceDto[]>([]);
+  readonly promotions = signal<PromotionDto[]>([]);
+  readonly promotionPage = signal(0);
+  readonly promotionTotalPages = signal(1);
+  readonly promotionTotalElements = signal(0);
+  readonly currencyRates = signal<CurrencyRateDto[]>([]);
+  readonly multiPrices = signal<MultiPriceDto[]>([]);
+  readonly adminPickupRelays = signal<PickupRelayDto[]>([]);
+  readonly multiPricePage = signal(0);
+  readonly multiPriceTotalPages = signal(1);
+  readonly multiPriceTotalElements = signal(0);
   readonly users = signal<UserDto[]>([]);
   readonly quotes = signal<QuoteDto[]>([]);
   readonly orders = signal<OrderDto[]>([]);
@@ -239,5 +331,198 @@ export class AdminB2bService {
     return this.api
       .invoke(quotePdf, { id })
       .pipe(map((body) => body as unknown as Blob));
+  }
+
+  loadOrderAllowedTransitions(orderId: string) {
+    return this.api.invoke(getAllowedTransitions, { id: orderId });
+  }
+
+  runOrderAction(orderId: string, action: 'validate' | 'pick' | 'pack' | 'ship' | 'deliver' | 'close' | 'hold' | 'release', payload?: { reason?: string; carrier?: string; trackingNumber?: string }) {
+    this.saving.set(true);
+    let req$: Observable<any>;
+    switch (action) {
+      case 'validate': req$ = this.api.invoke(validateOrder, { id: orderId }); break;
+      case 'pick': req$ = this.api.invoke(pickOrder, { id: orderId }); break;
+      case 'pack': req$ = this.api.invoke(packOrder, { id: orderId }); break;
+      case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber } }); break;
+      case 'deliver': req$ = this.api.invoke(deliverOrder, { id: orderId }); break;
+      case 'close': req$ = this.api.invoke(closeOrder, { id: orderId }); break;
+      case 'hold': req$ = this.api.invoke(holdOrder, { id: orderId, body: { reason: payload?.reason || 'Mise en attente back-office' } }); break;
+      case 'release': req$ = this.api.invoke(releaseOrder, { id: orderId }); break;
+    }
+    return req$.pipe(
+      tap((order: any) => {
+        if (order && order.id) this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)));
+      }),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  listOrderMessages(orderId: string) { return this.api.invoke(listAdminOrderMessages, { id: orderId, page: 0, size: 100, sort: ['createdAt,asc'] }); }
+  postOrderMessage(orderId: string, message: string) { return this.api.invoke(postAdminOrderMessage, { id: orderId, body: { message } }); }
+  listOrderReturns(orderId: string) { return this.api.invoke(getAdminReturns, { id: orderId }); }
+  listOrderExchanges(orderId: string) { return this.api.invoke(getAdminExchanges, { id: orderId }); }
+  approveReturn(id: string) { return this.api.invoke(approveReturn, { id }); }
+  rejectReturn(id: string) { return this.api.invoke(rejectReturn, { id }); }
+  receiveReturn(id: string) { return this.api.invoke(receiveReturn, { id }); }
+  refundReturn(id: string) { return this.api.invoke(refundReturn, { id, 'Idempotency-Key': globalThis.crypto.randomUUID() }); }
+  approveExchange(id: string) { return this.api.invoke(approveExchange, { id }); }
+  rejectExchange(id: string) { return this.api.invoke(rejectExchange, { id }); }
+  processExchange(id: string) { return this.api.invoke(processExchange, { id }); }
+  shipExchange(id: string) { return this.api.invoke(shipExchange, { id }); }
+  completeExchange(id: string) { return this.api.invoke(completeExchange, { id }); }
+  cancelExchange(id: string) { return this.api.invoke(cancelExchange, { id }); }
+  resendOrderConfirmation(orderId: string) { return this.api.invoke(resendOrderConfirmation, { orderId }); }
+  resendInvoice(orderId: string) { return this.api.invoke(resendInvoice, { orderId }); }
+  resendEmail(orderId: string, emailType: any) { return this.api.invoke(resendEmail, { orderId, body: { emailType } }); }
+  getAllowedEmailTypes(orderId: string) { return this.api.invoke(getAllowedEmailTypes, { orderId }); }
+  resendShipmentNotification(orderId: string) { return this.api.invoke(resendShipmentNotification, { orderId }); }
+  listOrderShipments(orderId: string) { return this.api.invoke(listOrderShipments, { id: orderId }); }
+  getOrderTracking(orderId: string) { return this.api.invoke(getOrderTracking, { id: orderId }); }
+  syncShipmentTracking(shipmentId: string) { return this.api.invoke(syncShipmentTracking, { shipmentId }); }
+  partialShip(orderId: string, body: any) { return this.api.invoke(partialShipOrder, { id: orderId, body }); }
+  partialRefund(orderId: string, body: any) { return this.api.invoke(partialRefundOrder, { id: orderId, 'Idempotency-Key': globalThis.crypto.randomUUID(), body }); }
+  fraudReview(orderId: string, reason: string) { return this.api.invoke(fraudReviewOrder, { id: orderId, body: { reason } }); }
+  getShipment(shipmentId: string) { return this.api.invoke(getShipment, { shipmentId }); }
+  updateShipment(shipmentId: string, body: any) { return this.api.invoke(updateShipment, { shipmentId, body }); }
+  voidShipment(shipmentId: string) { return this.api.invoke(voidShipment, { shipmentId }); }
+  addTrackingEvent(shipmentId: string, body: any) { return this.api.invoke(addTrackingEvent, { shipmentId, body }); }
+  quoteShippingRates(orderId: string, body?: any) { return this.api.invoke(quoteShippingRates, { id: orderId, body }); }
+  listShippingConfig(): Observable<ShippingConfigDto[]> { return this.api.invoke(listShippingConfig, {}); }
+  saveShippingConfig(body: ShippingConfigDtoRequest[]): Observable<ShippingConfigDto[]> {
+    this.saving.set(true);
+    return this.api.invoke(upsertShippingConfig, { body }).pipe(finalize(() => this.saving.set(false)));
+  }
+  getBoxtalConfig(): Observable<BoxtalConfigDto> { return this.api.invoke(getBoxtalConfig, {}); }
+  testBoxtalConnection(): Observable<any> {
+    this.saving.set(true);
+    return this.api.invoke(testBoxtalConnection, {}).pipe(finalize(() => this.saving.set(false)));
+  }
+  syncBoxtalRelays(body: BoxtalRelaySyncRequest): Observable<Record<string, any>> {
+    this.saving.set(true);
+    return this.api.invoke(syncBoxtalRelays, { body }).pipe(finalize(() => this.saving.set(false)));
+  }
+  listPickupRelays(params?: { countryCode?: string; postalCode?: string }): Observable<PickupRelayDto[]> {
+    return this.api.invoke(listRelays, params ?? {});
+  }
+  shipOrderWithRate(orderId: string, body: ShipOrderRequest) {
+    this.saving.set(true);
+    return this.api.invoke(shipOrder, { id: orderId, body }).pipe(
+      tap((order: any) => {
+        if (order?.id) this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)));
+      }),
+      finalize(() => this.saving.set(false))
+    );
+  }
+  listUsersForRoles() { return this.api.invoke(listUsersForRoles, { page: 0, size: 100, sort: ['name,asc'] }); }
+  changeUserRole(userId: string, role: any) { return this.api.invoke(updateUserRole, { userId, body: { role } }); }
+  loadAdminSiteSettings() { return this.api.invoke(getAdminSiteSettings, {}); }
+  saveAdminSiteSettings(body: any) { return this.api.invoke(updateAdminSiteSettings, { body }); }
+  refundOrder(orderId: string, body: RefundRequest) {
+    this.saving.set(true);
+    return this.api.invoke(refundOrder, { id: orderId, 'Idempotency-Key': globalThis.crypto.randomUUID(), body }).pipe(
+      tap((order) => this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+  listOrderRefunds(orderId: string) { return this.api.invoke(getOrderRefunds, { id: orderId }); }
+  resendRefundNotification(orderId: string) { return this.api.invoke(resendRefundNotification, { orderId }); }
+  loadPromotions(page = this.promotionPage()) {
+    this.promotionPage.set(Math.max(0, page));
+    this.api.invoke(listPromotionsPage, { page: this.promotionPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+      next: (res) => {
+        this.promotions.set(res.content ?? []);
+        this.promotionTotalPages.set(res.page?.totalPages ?? 1);
+        this.promotionTotalElements.set(res.page?.totalElements ?? res.content?.length ?? 0);
+      },
+      error: () => this.promotions.set([])
+    });
+  }
+
+  createPromotion(body: CreatePromotionRequest): Observable<PromotionDto> {
+    this.saving.set(true);
+    return this.api.invoke(createPromotionRequest, { body }).pipe(
+      tap(() => this.loadPromotions(this.promotionPage())),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  loadCurrencyRates() {
+    this.api.invoke(listCurrencyRates, {}).subscribe({
+      next: (rates) => this.currencyRates.set(rates ?? []),
+      error: () => this.currencyRates.set([])
+    });
+  }
+
+  loadMultiPrices(page = this.multiPricePage()) {
+    this.multiPricePage.set(Math.max(0, page));
+    this.api.invoke(listMultiPricesPage, { page: this.multiPricePage(), size: 20 }).subscribe({
+      next: (res) => {
+        this.multiPrices.set(res.content ?? []);
+        this.multiPriceTotalPages.set(res.page?.totalPages ?? 1);
+        this.multiPriceTotalElements.set(res.page?.totalElements ?? res.content?.length ?? 0);
+      },
+      error: () => this.multiPrices.set([])
+    });
+  }
+
+  exportOrders(format: 'csv' | 'xlsx' | 'json', filter: OrderFilterRequest = {}): Observable<Blob> {
+    // The generated client sends `filter` as a single query parameter, which the
+    // backend ignores (it binds OrderFilterRequest fields individually); exports
+    // therefore cover all orders. Documented in the roadmap.
+    const response$ =
+      format === 'xlsx'
+        ? this.api.invoke(exportOrdersXlsx, { format, filter })
+        : format === 'json'
+          ? this.api.invoke(exportOrdersJson, { format, filter })
+          : this.api.invoke(exportOrdersCsv, { format, filter });
+    return response$.pipe(map((blob) => blob as unknown as Blob));
+  }
+
+  loadAdminPickupRelays() {
+    this.api.invoke(listAdminPickupRelays, {}).subscribe({
+      next: (relays) => this.adminPickupRelays.set(relays ?? []),
+      error: () => this.adminPickupRelays.set([])
+    });
+  }
+
+  createPickupRelay(body: PickupRelayRequest): Observable<PickupRelayDto> {
+    this.saving.set(true);
+    return this.api.invoke(createPickupRelayRequest, { body }).pipe(
+      tap(() => this.loadAdminPickupRelays()),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  updatePickupRelay(id: string, body: PickupRelayRequest): Observable<PickupRelayDto> {
+    this.saving.set(true);
+    return this.api.invoke(updatePickupRelayRequest, { id, body }).pipe(
+      tap((updated) => this.adminPickupRelays.update((items) => items.map((item) => (item.id === updated.id ? updated : item)))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  setPickupRelayActive(id: string, active: boolean): Observable<PickupRelayDto> {
+    this.saving.set(true);
+    return this.api.invoke(setPickupRelayActiveRequest, { id, active }).pipe(
+      tap((updated) => this.adminPickupRelays.update((items) => items.map((item) => (item.id === updated.id ? updated : item)))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  setAutoShipEnabled(orderId: string, enabled: boolean): Observable<OrderDto> {
+    this.saving.set(true);
+    return this.api.invoke(setAutoShipEnabled, { id: orderId, enabled }).pipe(
+      tap((order) => this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  manualReview(orderId: string, reason: string) {
+    this.saving.set(true);
+    return this.api.invoke(manualReviewOrder, { id: orderId, body: { reason } }).pipe(
+      tap((order) => this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)))),
+      finalize(() => this.saving.set(false))
+    );
   }
 }

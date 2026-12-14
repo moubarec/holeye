@@ -2,6 +2,23 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
+export const adminRoles = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
+export const supportRoles = ['ROLE_SUPPORT', ...adminRoles];
+export const backOfficeRoles = supportRoles;
+export const moderationRoles = ['ROLE_MODERATOR', ...adminRoles];
+
+function requireAnyRole(roles: string[]): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (!auth.isAuthenticated()) {
+      return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: router.url } });
+    }
+    if (auth.hasAnyRole(roles)) return true;
+    return router.createUrlTree(['/']);
+  };
+}
+
 export const roleGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -13,12 +30,7 @@ export const roleGuard: CanActivateFn = (route) => {
   return router.createUrlTree(['/']);
 };
 
-export const adminGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  if (!auth.isAuthenticated()) {
-    return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: router.url } });
-  }
-  if (auth.isAdmin()) return true;
-  return router.createUrlTree(['/']);
-};
+export const adminGuard = requireAnyRole(adminRoles);
+export const supportGuard = requireAnyRole(supportRoles);
+export const backOfficeGuard = requireAnyRole(backOfficeRoles);
+export const moderationGuard = requireAnyRole(moderationRoles);

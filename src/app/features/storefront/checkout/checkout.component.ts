@@ -500,6 +500,9 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   <div class="rounded-xl bg-ink-50 p-3 text-xs">
                     <div class="flex justify-between py-0.5"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.subtotalMinor != null ? moneyMinor(preview()!.subtotalMinor, preview()?.currency) : money(cart.totalHt()) }}</span></div>
+                    @if (preview()?.promotionDiscountAmountMinor) {
+                      <div class="flex justify-between py-0.5 text-emerald-700"><span>Remise promotion{{ preview()!.promotionCode ? ' (' + preview()!.promotionCode + ')' : '' }}</span><span class="font-semibold tabular-nums">-{{ moneyMinor(preview()!.promotionDiscountAmountMinor, preview()?.currency) }}</span></div>
+                    }
                     <div class="flex justify-between py-0.5"><span class="text-ink-500">Livraison HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.shippingCostMinor != null ? moneyMinor(preview()!.shippingCostMinor, preview()?.currency) : money(selectedShipping().price) }}</span></div>
                     <div class="flex justify-between py-0.5"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.totalTaxMinor != null ? moneyMinor(preview()!.totalTaxMinor, preview()?.currency) : money(cart.totalTax()) }}</span></div>
                     <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ preview()?.totalMinor != null ? moneyMinor(preview()!.totalMinor, preview()?.currency) : money(cart.totalTtc() + selectedShipping().price) }}</span></div>

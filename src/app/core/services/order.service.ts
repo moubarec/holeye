@@ -1,13 +1,34 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
 import { Api } from '../../api/api';
-import { OrderDto, ProductDocumentDto, ReorderResult, TrackingDto } from '../../api/models';
+import {
+  AllowedTransitionsResponse,
+  ExchangeRequestDto,
+  OrderDto,
+  OrderMessageDto,
+  OrderStatusHistoryDto,
+  ProductDocumentDto,
+  RefundHistoryDto,
+  ReorderResult,
+  ReturnRequestDto,
+  TrackingDto
+} from '../../api/models';
 import { orderPaymentControllerCancel as cancel } from '../../api/fn/orders/order-payment-controller-cancel';
+import { orderPaymentControllerPay as pay } from '../../api/fn/orders/order-payment-controller-pay';
 import { orderControllerGetComplianceDocuments as getComplianceDocuments } from '../../api/fn/orders/order-controller-get-compliance-documents';
 import { orderControllerGetOrder as getOrder } from '../../api/fn/orders/order-controller-get-order';
 import { orderControllerGetTracking as getTracking } from '../../api/fn/orders/order-controller-get-tracking';
 import { orderControllerMyOrdersPage as myOrders } from '../../api/fn/orders/order-controller-my-orders-page';
 import { orderControllerReorder as reorder3 } from '../../api/fn/orders/order-controller-reorder';
+import { orderHistoryControllerHistory as getHistory } from '../../api/fn/orders/order-history-controller-history';
+import { orderControllerListMessages as listMessages } from '../../api/fn/orders/order-controller-list-messages';
+import { orderControllerPostMessage as postMessage } from '../../api/fn/orders/order-controller-post-message';
+import { orderControllerGetReturns as getReturns } from '../../api/fn/orders/order-controller-get-returns';
+import { orderControllerGetExchanges as getExchanges } from '../../api/fn/orders/order-controller-get-exchanges';
+import { orderControllerGetRefunds as getRefunds } from '../../api/fn/orders/order-controller-get-refunds';
+import { orderControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/orders/order-controller-get-allowed-transitions';
+import { orderControllerRequestReturn as requestReturn } from '../../api/fn/orders/order-controller-request-return';
+import { orderControllerRequestExchange as requestExchange } from '../../api/fn/orders/order-controller-request-exchange';
 import { invoiceControllerOrderInvoicePdf as orderInvoicePdf } from '../../api/fn/invoices/invoice-controller-order-invoice-pdf';
 import { apiErrorMessage } from '../utils/api-error';
 import { downloadBlob } from '../utils/format';
@@ -24,10 +45,18 @@ export class OrderService {
   readonly current = signal<OrderDto | null>(null);
   readonly complianceDocuments = signal<ProductDocumentDto[]>([]);
   readonly tracking = signal<TrackingDto | null>(null);
+  readonly history = signal<OrderStatusHistoryDto[]>([]);
+  readonly messages = signal<OrderMessageDto[]>([]);
+  readonly returns = signal<ReturnRequestDto[]>([]);
+  readonly exchanges = signal<ExchangeRequestDto[]>([]);
+  readonly refunds = signal<RefundHistoryDto[]>([]);
+  readonly allowedTransitions = signal<AllowedTransitionsResponse | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly downloadingInvoiceId = signal<string | null>(null);
+  readonly page = signal(0);
+  readonly hasMore = signal(false);
 
   readonly sortedOrders = computed(() =>
     [...this.orders()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -42,13 +71,28 @@ export class OrderService {
 
   load(force = false): void {
     if (this.orders().length > 0 && !force) return;
+    this.fetchPage(0, true);
+  }
+
+  loadMore(): void {
+    if (this.loading() || !this.hasMore()) return;
+    this.fetchPage(this.page() + 1, false);
+  }
+
+  private fetchPage(pageIndex: number, reset: boolean): void {
     this.loading.set(true);
     this.error.set(null);
     this.api
-      .invoke(myOrders, { currency: 'EUR', page: 0, size: 100, sort: ['createdAt,desc'] })
+      .invoke(myOrders, { currency: 'EUR', page: pageIndex, size: 20, sort: ['createdAt,desc'] })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (result) => this.orders.set(result.content ?? []),
+        next: (result) => {
+          const content = result.content ?? [];
+          this.orders.update((curr) => (reset ? content : [...curr, ...content]));
+          this.page.set(result.page?.number ?? pageIndex);
+          const totalPages = result.page?.totalPages ?? 1;
+          this.hasMore.set((result.page?.number ?? pageIndex) + 1 < totalPages);
+        },
         error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Vos commandes sont indisponibles.'))
       });
   }
@@ -95,6 +139,17 @@ export class OrderService {
     );
   }
 
+  payOrder(id: string): Observable<OrderDto> {
+    this.busy.set(true);
+    return this.api.invoke(pay, { id, 'Idempotency-Key': globalThis.crypto.randomUUID(), body: { method: 'WIRE_TRANSFER' } }).pipe(
+      tap((order) => {
+        this.orders.update((orders) => orders.map((item) => (item.id === id ? order : item)));
+        if (this.current()?.id === id) this.current.set(order);
+      }),
+      finalize(() => this.busy.set(false))
+    );
+  }
+
   downloadInvoice(orderId: string): void {
     this.downloadingInvoiceId.set(orderId);
     this.api
@@ -109,7 +164,7 @@ export class OrderService {
   loadComplianceDocuments(orderId: string): void {
     this.api.invoke(getComplianceDocuments, { id: orderId }).subscribe({
       next: (documents) => this.complianceDocuments.set(documents ?? []),
-      error: (error: unknown) => this.toast.error('Dossier de conformité indisponible', apiErrorMessage(error))
+      error: () => this.complianceDocuments.set([])
     });
   }
 
@@ -118,5 +173,55 @@ export class OrderService {
       next: (tracking) => this.tracking.set(tracking),
       error: () => this.tracking.set(null)
     });
+  }
+
+  loadHistory(orderId: string): void {
+    this.api.invoke(getHistory, { id: orderId, page: 0, size: 50, sort: ['changedAt,desc'] }).subscribe({
+      next: (res) => this.history.set(res.content ?? []),
+      error: () => this.history.set([])
+    });
+  }
+
+  loadMessages(orderId: string): void {
+    this.api.invoke(listMessages, { id: orderId, page: 0, size: 50, sort: ['createdAt,asc'] }).subscribe({
+      next: (res) => this.messages.set(res.content ?? []),
+      error: () => this.messages.set([])
+    });
+  }
+
+  postOrderMessage(orderId: string, message: string): Observable<OrderMessageDto> {
+    return this.api.invoke(postMessage, { id: orderId, body: { message } }).pipe(
+      tap((msg) => this.messages.update((items) => [...items, msg]))
+    );
+  }
+
+  loadReturns(orderId: string): void {
+    this.api.invoke(getReturns, { id: orderId }).subscribe({ next: (items) => this.returns.set(items ?? []), error: () => this.returns.set([]) });
+  }
+  loadExchanges(orderId: string): void {
+    this.api.invoke(getExchanges, { id: orderId }).subscribe({ next: (items) => this.exchanges.set(items ?? []), error: () => this.exchanges.set([]) });
+  }
+  loadRefunds(orderId: string): void {
+    this.api.invoke(getRefunds, { id: orderId }).subscribe({ next: (items) => this.refunds.set(items ?? []), error: () => this.refunds.set([]) });
+  }
+  loadAllowedTransitions(orderId: string): void {
+    this.api.invoke(getAllowedTransitions, { id: orderId }).subscribe({ next: (res) => this.allowedTransitions.set(res), error: () => this.allowedTransitions.set(null) });
+  }
+
+  requestReturn(orderId: string, body: { items: Array<{ orderItemId: string; quantity: number }>; reason?: string; notes?: string }): Observable<ReturnRequestDto> {
+    return this.api.invoke(requestReturn, { id: orderId, body }).pipe(tap((item) => this.returns.update((items) => [item, ...items])));
+  }
+
+  requestExchange(orderId: string, body: { items: Array<{ orderItemId: string; quantity: number; replacementProductId: string }>; reason?: string; notes?: string }): Observable<ExchangeRequestDto> {
+    return this.api.invoke(requestExchange, { id: orderId, body }).pipe(tap((item) => this.exchanges.update((items) => [item, ...items])));
+  }
+
+  loadPostPurchase(orderId: string): void {
+    this.loadHistory(orderId);
+    this.loadMessages(orderId);
+    this.loadReturns(orderId);
+    this.loadExchanges(orderId);
+    this.loadRefunds(orderId);
+    this.loadAllowedTransitions(orderId);
   }
 }

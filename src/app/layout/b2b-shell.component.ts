@@ -161,8 +161,14 @@ import { FormsModule } from '@angular/forms';
                       <p class="truncate text-sm font-bold text-ink-900">{{ auth.displayName() }}</p>
                       <p class="truncate text-xs text-ink-500">{{ auth.user()?.email }}</p>
                     </div>
+                    <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                      <app-icon name="user" [size]="16" /> Mon profil & sécurité
+                    </a>
                     <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
                       <app-icon name="building" [size]="16" /> Profil société
+                    </a>
+                    <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                      <app-icon name="mail" [size]="16" /> Support
                     </a>
                     <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
                       <app-icon name="file" [size]="16" /> Mes devis
@@ -221,6 +227,12 @@ import { FormsModule } from '@angular/forms';
                 <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
                   <app-icon name="box" [size]="17" /> Mes commandes
                 </a>
+                <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                  <app-icon name="mail" [size]="17" /> Support
+                </a>
+                <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                  <app-icon name="user" [size]="17" /> Mon profil & sécurité
+                </a>
                 <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
                   <app-icon name="building" [size]="17" /> Profil société
                 </a>
@@ -260,6 +272,7 @@ import { FormsModule } from '@angular/forms';
             <p class="eyebrow">Compte</p>
             <ul class="mt-3 space-y-2 text-sm text-ink-600">
               <li><a routerLink="/account/company" class="hover:text-ink-900">Profil société & TVA</a></li>
+              <li><a routerLink="/contact" class="hover:text-ink-900">Contact support</a></li>
               <li><a routerLink="/account/quotes" class="hover:text-ink-900">Devis B2B</a></li>
               <li><a routerLink="/account/orders" class="hover:text-ink-900">Commandes & factures</a></li>
               <li><a href="mailto:pro&#64;holyeye.fr" class="hover:text-ink-900">pro&#64;holyeye.fr</a></li>

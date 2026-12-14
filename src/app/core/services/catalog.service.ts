@@ -4,15 +4,23 @@ import { Api } from '../../api/api';
 import {
   BrandDto,
   CategoryDto,
+  CategoryHierarchyDto,
   EffectivePriceResponse,
   PagedModelProductDto,
   ProductDocumentDto,
   ProductDto,
+  ProductMediaDto,
   ProductSearchFacets,
-  ProductVariantDto
+  ProductVariantDto,
+  SeoMetadataDto,
+  TagDto
 } from '../../api/models';
 import { brandControllerGetAll as getAll } from '../../api/fn/brands/brand-controller-get-all';
+import { brandControllerGetBySlug as getBrandBySlug } from '../../api/fn/brands/brand-controller-get-by-slug';
 import { categoryControllerList as list4 } from '../../api/fn/categories/category-controller-list';
+import { categoryHierarchyControllerGetCategoryTree as getCategoryTree } from '../../api/fn/category-hierarchy/category-hierarchy-controller-get-category-tree';
+import { tagControllerList as listTags } from '../../api/fn/tags/tag-controller-list';
+import { seoMetadataControllerGetByUrlSlug as getSeoBySlug } from '../../api/fn/seo-metadata/seo-metadata-controller-get-by-url-slug';
 import { quoteControllerGetEffectivePrice as getEffectivePrice } from '../../api/fn/quotes/quote-controller-get-effective-price';
 import { productControllerGetById as getById3 } from '../../api/fn/products/product-controller-get-by-id';
 import { productSearchControllerGetFacets as getFacets } from '../../api/fn/product-search/product-search-controller-get-facets';
@@ -20,6 +28,7 @@ import { productSearchControllerSearch as search1 } from '../../api/fn/product-s
 import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../api/fn/product-variants/product-variant-controller-get-active-variants';
 import { productDocumentControllerListByProduct as listByProduct } from '../../api/fn/product-documents/product-document-controller-list-by-product';
 import { productDocumentControllerListByVariant as listByVariant } from '../../api/fn/product-documents/product-document-controller-list-by-variant';
+import { productMediaControllerGetProductMedia as getProductMedia } from '../../api/fn/product-media/product-media-controller-get-product-media';
 import { apiErrorMessage } from '../utils/api-error';
 import { CatalogFilters, Universe } from '../models/ui.models';
 import { UniverseService } from './universe.service';
@@ -28,6 +37,7 @@ export const DEFAULT_FILTERS: CatalogFilters = {
   query: '',
   categoryIds: [],
   brandId: '',
+  tag: '',
   minPrice: null,
   maxPrice: null,
   featured: false,
@@ -53,7 +63,9 @@ export class CatalogService {
   readonly filters = signal<CatalogFilters>({ ...DEFAULT_FILTERS });
   readonly products = signal<ProductDto[]>([]);
   readonly categories = signal<CategoryDto[]>([]);
+  readonly categoryTree = signal<CategoryHierarchyDto[]>([]);
   readonly brands = signal<BrandDto[]>([]);
+  readonly tags = signal<TagDto[]>([]);
   readonly facets = signal<ProductSearchFacets | null>(null);
   readonly pageInfo = signal({ totalElements: 0, totalPages: 0, page: 0, size: 12 });
   readonly loading = signal(false);
@@ -64,6 +76,11 @@ export class CatalogService {
   readonly variants = signal<ProductVariantDto[]>([]);
   readonly variantsLoaded = signal(false);
   readonly documents = signal<ProductDocumentDto[]>([]);
+  readonly media = signal<ProductMediaDto[]>([]);
+  readonly related = signal<ProductDto[]>([]);
+  readonly brand = signal<BrandDto | null>(null);
+  readonly brandProducts = signal<ProductDto[]>([]);
+  readonly brandLoading = signal(false);
   readonly effectivePrice = signal<EffectivePriceResponse | null>(null);
   readonly productLoading = signal(false);
   readonly priceLoading = signal(false);
@@ -74,6 +91,7 @@ export class CatalogService {
     if (filters.query.trim()) count += 1;
     if (filters.categoryIds.length > 0) count += 1;
     if (filters.brandId) count += 1;
+    if (filters.tag) count += 1;
     if (filters.minPrice != null || filters.maxPrice != null) count += 1;
     if (filters.featured) count += 1;
     return count;
@@ -97,6 +115,14 @@ export class CatalogService {
       next: (brands) => this.brands.set(brands.filter((brand) => brand.active !== false)),
       error: () => this.brands.set([])
     });
+    this.api.invoke(getCategoryTree, {}).subscribe({
+      next: (tree) => this.categoryTree.set(tree ?? []),
+      error: () => this.categoryTree.set([])
+    });
+    this.api.invoke(listTags, {}).subscribe({
+      next: (tags) => this.tags.set(tags ?? []),
+      error: () => this.tags.set([])
+    });
   }
 
   loadFacets(): void {
@@ -106,6 +132,7 @@ export class CatalogService {
         query: filters.query || undefined,
         categoryId: filters.categoryIds.length ? filters.categoryIds : undefined,
         brandId: filters.brandId || undefined,
+        tag: filters.tag || undefined,
         minPrice: filters.minPrice ?? undefined,
         maxPrice: filters.maxPrice ?? undefined,
         featured: filters.featured || undefined,
@@ -144,6 +171,7 @@ export class CatalogService {
         query: filters.query.trim() || undefined,
         categoryId: filters.categoryIds.length ? filters.categoryIds : undefined,
         brandId: filters.brandId || undefined,
+        tag: filters.tag || undefined,
         minPrice: filters.minPrice ?? undefined,
         maxPrice: filters.maxPrice ?? undefined,
         featured: filters.featured || undefined,
@@ -186,6 +214,8 @@ export class CatalogService {
     this.variants.set([]);
     this.variantsLoaded.set(false);
     this.documents.set([]);
+    this.media.set([]);
+    this.related.set([]);
     this.effectivePrice.set(null);
     this.api
       .invoke(getById3, { id })
@@ -194,6 +224,7 @@ export class CatalogService {
         next: (product) => {
           this.product.set(product);
           this.documents.set(product.documents ?? []);
+          this.loadRelated(product);
         },
         error: (error: unknown) => {
           this.error.set(apiErrorMessage(error, 'Fiche produit indisponible.'));
@@ -209,6 +240,68 @@ export class CatalogService {
       next: (documents) => this.documents.set(documents),
       error: () => undefined
     });
+    this.api.invoke(getProductMedia, { productId: id }).subscribe({
+      next: (media) =>
+        this.media.set(
+          [...(media ?? [])].sort((a, b) => {
+            const primary = Number(b.isPrimary ?? false) - Number(a.isPrimary ?? false);
+            return primary !== 0 ? primary : (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+          })
+        ),
+      error: () => this.media.set([])
+    });
+  }
+
+  resolveSlug(slug: string): Observable<SeoMetadataDto> {
+    return this.api.invoke(getSeoBySlug, { slug });
+  }
+
+  loadBrand(slug: string): void {
+    this.brandLoading.set(true);
+    this.brand.set(null);
+    this.brandProducts.set([]);
+    this.api
+      .invoke(getBrandBySlug, { slug })
+      .pipe(finalize(() => this.brandLoading.set(false)))
+      .subscribe({
+        next: (brand) => {
+          this.brand.set(brand);
+          if (!brand.id) return;
+          this.api
+            .invoke(search1, { brandId: brand.id, status: 'PUBLISHED', page: 0, size: 24 })
+            .subscribe({
+              next: (result) => this.brandProducts.set(result.content ?? []),
+              error: () => this.brandProducts.set([])
+            });
+        },
+        error: () => {
+          this.brand.set(null);
+          this.brandProducts.set([]);
+        }
+      });
+  }
+
+  primaryMediaUrl(product: ProductDto): string | null {
+    const items = product.productMedia ?? [];
+    const image =
+      items.find((item) => item.isPrimary && item.mediaAsset?.fileType === 'IMAGE' && item.mediaAsset.url) ??
+      items.find((item) => item.mediaAsset?.fileType === 'IMAGE' && item.mediaAsset.url);
+    return image?.mediaAsset.url ?? null;
+  }
+
+  loadRelated(product: ProductDto): void {
+    const categoryIds = (product.categoryIds ?? []).filter(Boolean) as string[];
+    if (categoryIds.length === 0) {
+      this.related.set([]);
+      return;
+    }
+    this.api
+      .invoke(search1, { categoryId: categoryIds, status: 'PUBLISHED', page: 0, size: 8 })
+      .subscribe({
+        next: (result) =>
+          this.related.set((result.content ?? []).filter((item) => item.id !== product.id).slice(0, 4)),
+        error: () => this.related.set([])
+      });
   }
 
   loadVariantDocuments(variantId: string): void {

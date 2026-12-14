@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Meta, Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
@@ -26,10 +27,11 @@ import {
   numberFr,
   priceSourceLabel
 } from '../../../core/utils/format';
-import { ProductDocumentDto, ProductVariantDto } from '../../../api/models';
+import { ProductDocumentDto, ProductDto, ProductMediaDto, ProductVariantDto } from '../../../api/models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { QuantityStepperComponent } from '../../../shared/components/quantity-stepper.component';
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
+import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
 @Component({
@@ -41,6 +43,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
     IconComponent,
     QuantityStepperComponent,
     ProductVisualComponent,
+    PriceDisplayComponent,
     EmptyStateComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,7 +83,46 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           <div class="grid gap-6 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
             <!-- Visuel + conformité -->
             <div>
-              <app-product-visual [product]="product" ratio="4 / 3" rounded="2xl" [showLabel]="true" />
+              @if (selectedMediaImage(); as image) {
+                <img
+                  [src]="image.url"
+                  [alt]="image.altText || product.name"
+                  class="aspect-[4/3] w-full rounded-2xl border border-ink-200 object-cover"
+                />
+              } @else {
+                <app-product-visual [product]="product" ratio="4 / 3" rounded="2xl" [showLabel]="true" />
+              }
+              @if (galleryMedia().length > 1) {
+                <div class="mt-2 flex flex-wrap gap-2">
+                  @for (item of galleryMedia(); track item.id; let index = $index) {
+                    <button
+                      type="button"
+                      class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition"
+                      [class]="selectedMediaIndex() === index ? 'border-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                      [attr.aria-label]="'Média ' + (index + 1)"
+                      (click)="selectMedia(index)"
+                    >
+                      @if (item.mediaAsset.fileType === 'IMAGE' && item.mediaAsset.url) {
+                        <img [src]="item.mediaAsset.url" [alt]="item.mediaAsset.altText || item.caption || ''" class="h-full w-full object-cover" />
+                      } @else {
+                        <span class="flex h-full w-full items-center justify-center bg-ink-100 text-ink-500">
+                          <app-icon [name]="item.mediaAsset.fileType === 'VIDEO' ? 'box' : 'file'" [size]="18" />
+                        </span>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+              @if (selectedMedia(); as selected) {
+                @if (selected.caption) {
+                  <p class="mt-2 text-xs text-ink-500">{{ selected.caption }}</p>
+                }
+                @if (selected.mediaAsset.fileType !== 'IMAGE') {
+                  <button type="button" class="btn-secondary btn-sm mt-2" (click)="downloadMedia(selected)">
+                    <app-icon name="download" [size]="14" /> Télécharger le fichier
+                  </button>
+                }
+              }
 
               <div class="mt-3 grid grid-cols-3 gap-2">
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
@@ -133,7 +175,11 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
             <!-- Informations & achat -->
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">{{ product.brandName }}</span>
+                @if (brandSlug(); as slug) {
+                  <a [routerLink]="['/brand', slug]" class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500 hover:text-ink-900">{{ product.brandName }}</a>
+                } @else {
+                  <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">{{ product.brandName }}</span>
+                }
                 @if (product.bestSeller) {
                   <span class="badge bg-brass-100 text-brass-800">Best-seller</span>
                 }
@@ -285,6 +331,35 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
               </div>
             </div>
           </div>
+
+          @if (catalog.related().length > 0) {
+            <section class="mt-10">
+              <h2 class="font-display text-lg font-black tracking-tight text-ink-900">Produits similaires</h2>
+              <p class="mt-0.5 text-xs text-ink-500">Même catégorie, publiés et disponibles au catalogue.</p>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @for (related of catalog.related(); track related.id) {
+                  <a [routerLink]="['/product', related.id]" class="card block overflow-hidden transition hover:border-ink-400">
+                    @if (primaryMediaUrl(related); as imageUrl) {
+                      <img [src]="imageUrl" [alt]="related.name" class="aspect-[4/3] w-full object-cover" />
+                    } @else {
+                      <app-product-visual [product]="related" ratio="4 / 3" />
+                    }
+                    <div class="p-3">
+                      <p class="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">{{ related.brandName }}</p>
+                      <p class="mt-0.5 line-clamp-2 min-h-[2.2rem] text-sm font-bold leading-snug text-ink-900">{{ related.name }}</p>
+                      <p class="mt-0.5 font-mono text-[10px] text-ink-400">{{ related.sku }}</p>
+                      <app-price-display
+                        class="mt-2 block"
+                        [amount]="minorToMajor(related.priceMinor, related.currency) ?? 0"
+                        [amountTtc]="minorToMajor(related.priceIncludingTaxMinor, related.currency) ?? 0"
+                        size="sm"
+                      />
+                    </div>
+                  </a>
+                }
+              </div>
+            </section>
+          }
         }
       }
     </div>
@@ -298,14 +373,18 @@ export class ProductDetailComponent {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly pageTitle = inject(Title);
+  private readonly meta = inject(Meta);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly money = money;
+  readonly minorToMajor = minorToMajor;
   readonly numberFr = numberFr;
 
   readonly quantity = signal(1);
   readonly selectedVariantId = signal('');
+  readonly selectedMediaIndex = signal(0);
   readonly effective = signal<{ priceMinor?: number | null; priceSource?: string | null; currency?: string | null } | null>(null);
   readonly adding = signal(false);
   readonly requestingQuote = signal(false);
@@ -322,6 +401,25 @@ export class ProductDetailComponent {
   readonly selectedVariant = computed<ProductVariantDto | undefined>(() =>
     this.variants().find((variant) => variant.id === this.selectedVariantId())
   );
+
+  readonly brandSlug = computed(() => {
+    const brandId = this.catalog.product()?.brandId;
+    if (!brandId) return null;
+    return this.catalog.brands().find((brand) => brand.id === brandId)?.slug ?? null;
+  });
+
+  readonly galleryMedia = computed(() => this.catalog.media().filter((item) => Boolean(item.mediaAsset)));
+
+  readonly selectedMedia = computed<ProductMediaDto | undefined>(() => {
+    const items = this.galleryMedia();
+    if (items.length === 0) return undefined;
+    return items[Math.min(this.selectedMediaIndex(), items.length - 1)];
+  });
+
+  readonly selectedMediaImage = computed(() => {
+    const media = this.selectedMedia()?.mediaAsset;
+    return media?.fileType === 'IMAGE' && media.url ? media : null;
+  });
 
   readonly unitPrice = computed(() => {
     const currency =
@@ -362,6 +460,7 @@ export class ProductDetailComponent {
   });
 
   constructor() {
+    this.catalog.loadTaxonomy();
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       if (!id) return;
@@ -369,6 +468,7 @@ export class ProductDetailComponent {
       this.activeProductId = '';
       this.variantInitialized = false;
       this.selectedVariantId.set('');
+      this.selectedMediaIndex.set(0);
       this.effective.set(null);
       this.quantity.set(1);
       this.catalog.loadProduct(id);
@@ -380,7 +480,13 @@ export class ProductDetailComponent {
       if (this.activeProductId !== product.id) {
         this.activeProductId = product.id;
         this.variantInitialized = false;
+        this.selectedMediaIndex.set(0);
         this.quantity.set(product.minOrderQuantity ?? 1);
+        this.pageTitle.setTitle(`${product.name} — Holyeye Pro`);
+        const description = (product.description ?? '').replace(/\s+/g, ' ').trim();
+        if (description) {
+          this.meta.updateTag({ name: 'description', content: description.length > 160 ? `${description.slice(0, 157)}…` : description });
+        }
       }
     });
 
@@ -402,6 +508,13 @@ export class ProductDetailComponent {
     });
   }
 
+  primaryMediaUrl(product: ProductDto): string | null {
+    const items = product.productMedia ?? [];
+    const image = items.find((item) => item.isPrimary && item.mediaAsset?.fileType === 'IMAGE' && item.mediaAsset.url)
+      ?? items.find((item) => item.mediaAsset?.fileType === 'IMAGE' && item.mediaAsset.url);
+    return image?.mediaAsset.url ?? null;
+  }
+
   variantLabel(variant: ProductVariantDto): string {
     const values = (variant.attributeValues ?? [])
       .map((attribute) => attribute.attributeValue)
@@ -415,7 +528,29 @@ export class ProductDetailComponent {
     const step = variant.quantityStep ?? 1;
     this.quantity.set(clampQuantity(Math.max(this.quantity(), minimum), minimum, step));
     this.catalog.loadVariantDocuments(variant.id ?? '');
+    const variantMediaIndex = this.galleryMedia().findIndex((item) => item.variantId === variant.id);
+    if (variantMediaIndex >= 0) this.selectedMediaIndex.set(variantMediaIndex);
     this.refreshPrice();
+  }
+
+  selectMedia(index: number): void {
+    this.selectedMediaIndex.set(index);
+  }
+
+  downloadMedia(item: ProductMediaDto): void {
+    const media = item.mediaAsset;
+    this.mediaApi
+      .getMetadata(media.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (metadata) => {
+          this.mediaApi.download(media.id).subscribe({
+            next: (blob) => downloadBlob(blob, metadata.fileName || media.fileName),
+            error: (error: unknown) => this.toast.error('Fichier indisponible', apiErrorMessage(error))
+          });
+        },
+        error: (error: unknown) => this.toast.error('Fichier indisponible', apiErrorMessage(error))
+      });
   }
 
   onQuantityChange(value: number): void {
@@ -426,7 +561,6 @@ export class ProductDetailComponent {
   addToCart(): void {
     const product = this.catalog.product();
     if (!product?.id) return;
-    if (!this.ensureAuthenticated()) return;
     this.adding.set(true);
     this.cart
       .add(product.id, this.quantity(), this.selectedVariantId() || undefined)
