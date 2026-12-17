@@ -24,7 +24,10 @@ import { seoMetadataControllerGetByUrlSlug as getSeoBySlug } from '../../api/fn/
 import { quoteControllerGetEffectivePrice as getEffectivePrice } from '../../api/fn/quotes/quote-controller-get-effective-price';
 import { productControllerGetById as getById3 } from '../../api/fn/products/product-controller-get-by-id';
 import { productSearchControllerGetFacets as getFacets } from '../../api/fn/product-search/product-search-controller-get-facets';
-import { productSearchControllerSearch as search1 } from '../../api/fn/product-search/product-search-controller-search';
+import {
+  ProductSearchControllerSearch$Params,
+  productSearchControllerSearch as search1
+} from '../../api/fn/product-search/product-search-controller-search';
 import { productVariantControllerGetActiveVariants as getActiveVariants } from '../../api/fn/product-variants/product-variant-controller-get-active-variants';
 import { productDocumentControllerListByProduct as listByProduct } from '../../api/fn/product-documents/product-document-controller-list-by-product';
 import { productDocumentControllerListByVariant as listByVariant } from '../../api/fn/product-documents/product-document-controller-list-by-variant';
@@ -156,6 +159,16 @@ export class CatalogService {
     this.filters.set({ ...DEFAULT_FILTERS, universe: universe ?? this.universeService.universe() });
   }
 
+  /**
+   * Canonical storefront search. The backend has no separate
+   * `/products/search-published` route; published-only results are requested
+   * from `/products/search` with `published=true` (and `status=PUBLISHED` for
+   * older backend versions). Admin screens keep using full search directly.
+   */
+  private searchPublished(params: ProductSearchControllerSearch$Params): Observable<PagedModelProductDto> {
+    return this.api.invoke(search1, { ...params, published: true, status: 'PUBLISHED' });
+  }
+
   search(append = false): void {
     const filters = this.filters();
     const page = append ? filters.page + 1 : 0;
@@ -166,20 +179,18 @@ export class CatalogService {
     }
     this.error.set(null);
 
-    this.api
-      .invoke(search1, {
-        query: filters.query.trim() || undefined,
-        categoryId: filters.categoryIds.length ? filters.categoryIds : undefined,
-        brandId: filters.brandId || undefined,
-        tag: filters.tag || undefined,
-        minPrice: filters.minPrice ?? undefined,
-        maxPrice: filters.maxPrice ?? undefined,
-        featured: filters.featured || undefined,
-        sort: filters.sort || undefined,
-        status: 'PUBLISHED',
-        page,
-        size: filters.size
-      })
+    this.searchPublished({
+      query: filters.query.trim() || undefined,
+      categoryId: filters.categoryIds.length ? filters.categoryIds : undefined,
+      brandId: filters.brandId || undefined,
+      tag: filters.tag || undefined,
+      minPrice: filters.minPrice ?? undefined,
+      maxPrice: filters.maxPrice ?? undefined,
+      featured: filters.featured || undefined,
+      sort: filters.sort || undefined,
+      page,
+      size: filters.size
+    })
       .pipe(
         finalize(() => {
           this.loading.set(false);
@@ -267,8 +278,7 @@ export class CatalogService {
         next: (brand) => {
           this.brand.set(brand);
           if (!brand.id) return;
-          this.api
-            .invoke(search1, { brandId: brand.id, status: 'PUBLISHED', page: 0, size: 24 })
+          this.searchPublished({ brandId: brand.id, page: 0, size: 24 })
             .subscribe({
               next: (result) => this.brandProducts.set(result.content ?? []),
               error: () => this.brandProducts.set([])
@@ -295,8 +305,7 @@ export class CatalogService {
       this.related.set([]);
       return;
     }
-    this.api
-      .invoke(search1, { categoryId: categoryIds, status: 'PUBLISHED', page: 0, size: 8 })
+    this.searchPublished({ categoryId: categoryIds, page: 0, size: 8 })
       .subscribe({
         next: (result) =>
           this.related.set((result.content ?? []).filter((item) => item.id !== product.id).slice(0, 4)),

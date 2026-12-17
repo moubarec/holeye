@@ -11,6 +11,12 @@ export interface AppEnvironment {
    */
   // (see apiUrl above)
 
+  /**
+   * Stripe publishable key (`pk_test_…` / `pk_live_…`). Leave empty to hide the
+   * browser-side card/IBAN form; the backend still creates PaymentIntents.
+   */
+  stripePublishableKey: string;
+
   /** Active le back-end de démonstration en mémoire (aucun serveur requis). */
   demoMode: boolean;
   demoEmail: string;

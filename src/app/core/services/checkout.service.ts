@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, tap } from 'rxjs';
+import { Observable, finalize, forkJoin, tap, throwError } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Api } from '../../api/api';
-import { CheckoutPricingPreviewDto,
+import {
+  CheckoutPricingPreviewDto,
   CheckoutRequest,
   CheckoutSessionView,
   OrderDto,
@@ -22,6 +24,8 @@ import { minorToMajor } from '../utils/format';
 import { ShippingOption } from '../models/ui.models';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
+
+const ACTIVE_CHECKOUT_SESSION_KEY = 'holeye.checkout.sessionId.v1';
 
 @Injectable({ providedIn: 'root' })
 export class CheckoutService {
@@ -44,7 +48,7 @@ export class CheckoutService {
     { index: 4 as CheckoutStep, label: 'Confirmation', hint: 'Commande créée' }
   ];
 
-  reset(): void {
+  reset(clearPersisted = true): void {
     this.session.set(null);
     this.preview.set(null);
     this.confirmedOrder.set(null);
@@ -53,6 +57,36 @@ export class CheckoutService {
     this.shippingOffersLoading.set(false);
     this.step.set(1);
     this.error.set(null);
+    if (clearPersisted) this.clearPersistedSessionId();
+  }
+
+  getPersistedSessionId(): string | null {
+    try {
+      return sessionStorage.getItem(ACTIVE_CHECKOUT_SESSION_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  persistSessionId(sessionId: string): void {
+    try {
+      sessionStorage.setItem(ACTIVE_CHECKOUT_SESSION_KEY, sessionId);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  clearPersistedSessionId(): void {
+    try {
+      sessionStorage.removeItem(ACTIVE_CHECKOUT_SESSION_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  isExpiredSessionError(error: unknown): boolean {
+    const status = (error as { status?: number })?.status;
+    return status === 404 || status === 410;
   }
 
   goTo(step: CheckoutStep): void {
@@ -62,41 +96,45 @@ export class CheckoutService {
   start(request: CheckoutRequest & { email: string }): Observable<CheckoutSessionView> {
     this.busy.set(true);
     this.error.set(null);
-    return this.api
-      .invoke(createSession, {
-        body: {
-          email: request.email,
-          currency: request.currency ?? 'EUR',
-          shippingAddress: request.shippingAddress,
-          billingAddress: request.billingAddress,
-          shippingCarrier: request.shippingCarrier,
-          shippingMethod: request.shippingMethod,
-          shippingServiceCode: request.shippingServiceCode,
-          deliveryMode: request.deliveryMode,
-          pickupRelayId: request.pickupRelayId,
-          pickupRelayCode: request.pickupRelayCode,
-          customerPoNumber: request.customerPoNumber,
-          paymentMethod: request.paymentMethod,
-          manualPaymentMethod: request.manualPaymentMethod,
-          couponCode: request.couponCode,
-          notes: request.notes
-        }
-      })
-      .pipe(
-        tap((session) => {
-          this.session.set(session);
-          this.step.set(2);
-        }),
-        finalize(() => this.busy.set(false))
-      );
+    const shipping: UpdateShippingRequest = {
+      shippingAddress: request.shippingAddress,
+      billingAddress: request.billingAddress,
+      shippingCarrier: request.shippingCarrier,
+      shippingMethod: request.shippingMethod,
+      shippingServiceCode: request.shippingServiceCode,
+      deliveryMode: request.deliveryMode,
+      pickupRelayId: request.pickupRelayId,
+      pickupRelayCode: request.pickupRelayCode
+    };
+    const existingId = this.session()?.id ?? this.getPersistedSessionId();
+    const session$ = existingId
+      ? this.api.invoke(updateShipping, { sessionId: existingId, body: shipping }).pipe(
+          catchError((error: unknown) => {
+            if (!this.isExpiredSessionError(error)) return throwError(() => error);
+            this.clearPersistedSessionId();
+            this.session.set(null);
+            return this.api.invoke(createSession, { body: { email: request.email, currency: request.currency ?? 'EUR' } }).pipe(
+              switchMap((created) => this.api.invoke(updateShipping, { sessionId: created.id!, body: shipping }))
+            );
+          })
+        )
+      : this.api.invoke(createSession, { body: { email: request.email, currency: request.currency ?? 'EUR' } }).pipe(
+          switchMap((created) => this.api.invoke(updateShipping, { sessionId: created.id!, body: shipping }))
+        );
+
+    return session$.pipe(
+      tap((session) => {
+        this.applySession(session, 2);
+      }),
+      finalize(() => this.busy.set(false))
+    );
   }
 
   saveShipping(sessionId: string, request: UpdateShippingRequest): Observable<CheckoutSessionView> {
     this.busy.set(true);
     return this.api.invoke(updateShipping, { sessionId, body: request }).pipe(
       tap((session) => {
-        this.session.set(session);
-        this.step.set(2);
+        this.applySession(session, 2);
       }),
       finalize(() => this.busy.set(false))
     );
@@ -106,8 +144,7 @@ export class CheckoutService {
     this.busy.set(true);
     return this.api.invoke(updatePayment, { sessionId, body: request }).pipe(
       tap((session) => {
-        this.session.set(session);
-        this.step.set(3);
+        this.applySession(session, 3);
       }),
       finalize(() => this.busy.set(false))
     );
@@ -115,7 +152,7 @@ export class CheckoutService {
 
   loadReview(sessionId: string): void {
     this.api.invoke(review, { sessionId }).subscribe({
-      next: (session) => this.session.set(session),
+      next: (session) => this.applySession(session, this.inferStep(session, 3)),
       error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Impossible de charger la revue.'))
     });
   }
@@ -205,20 +242,70 @@ export class CheckoutService {
     this.error.set(null);
     return this.api.invoke(confirm, {
       sessionId,
-      'Idempotency-Key': globalThis.crypto.randomUUID()
+      'Idempotency-Key': this.confirmIdempotencyKey(sessionId)
     }).pipe(
       tap((order) => {
         this.confirmedOrder.set(order);
         this.step.set(4);
+        this.clearPersistedSessionId();
       }),
       finalize(() => this.busy.set(false))
     );
   }
 
-  loadSession(sessionId: string): void {
-    this.api.invoke(getSession, { sessionId }).subscribe({
-      next: (session) => this.session.set(session),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Session de paiement introuvable.'))
-    });
+  loadSession(sessionId: string): Observable<CheckoutSessionView> {
+    this.busy.set(true);
+    this.error.set(null);
+    return this.resumeSession(sessionId).pipe(
+      finalize(() => this.busy.set(false))
+    );
+  }
+
+  /**
+   * Restore a checkout from a deep link or refresh. GET session restores the
+   * draft while GET review restores the authoritative totals/step.
+   */
+  resumeSession(sessionId: string): Observable<CheckoutSessionView> {
+    return forkJoin([
+      this.api.invoke(getSession, { sessionId }),
+      this.api.invoke(review, { sessionId })
+    ]).pipe(
+      tap(([session, reviewed]) => this.applySession(reviewed ?? session, this.inferStep(session, 1))),
+      map(([session]) => session),
+      catchError((error: unknown) => {
+        if (this.isExpiredSessionError(error)) this.clearPersistedSessionId();
+        return throwError(() => error);
+      })
+    );
+  }
+
+  private applySession(session: CheckoutSessionView, fallbackStep: CheckoutStep): void {
+    this.session.set(session);
+    if (session.id) this.persistSessionId(session.id);
+    this.step.set(this.inferStep(session, fallbackStep));
+  }
+
+  private inferStep(session: CheckoutSessionView | null, fallback: CheckoutStep): CheckoutStep {
+    const step = (session?.step ?? '').toUpperCase();
+    if (step.includes('CONFIRM')) return 4;
+    if (step.includes('REVIEW')) return 3;
+    if (step.includes('PAYMENT')) return 2;
+    if (step.includes('SHIPPING') || step.includes('ADDRESS')) return 1;
+    if (session?.paymentMethod) return 3;
+    if (session?.shippingAddress) return 2;
+    return fallback;
+  }
+
+  private confirmIdempotencyKey(sessionId: string): string {
+    const keyName = `holeye.checkout.confirm.${sessionId}`;
+    try {
+      const existing = sessionStorage.getItem(keyName);
+      if (existing) return existing;
+      const created = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+      sessionStorage.setItem(keyName, created);
+      return created;
+    } catch {
+      return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+    }
   }
 }

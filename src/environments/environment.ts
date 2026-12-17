@@ -11,6 +11,8 @@ export const environment: AppEnvironment = {
   apiUrl: '',
   defaultCurrency: 'EUR',
   siteName: 'Holyeye Pro',
+  // Set to a pk_test_… key to enable the browser-side Stripe card/IBAN confirmation.
+  stripePublishableKey: 'pk_test_PKlAw0MJmeF0w1CCi7dMCep400W3grdByk',
   // Set false to use the real (local) backend; true uses the in-memory demo backend.
   demoMode: false,
   demoEmail: 'contact@atelier-lumiere.fr',

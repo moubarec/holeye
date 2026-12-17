@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { PaymentService } from '../../../core/services/payment.service';
+import { PaymentFlowService, isSuccessfulPaymentStatus } from '../../../core/services/payment-flow.service';
+import { CheckoutPaymentMethod } from '../../../core/services/payment.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
@@ -88,7 +90,29 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
               }
               <div class="mt-4 grid gap-2">
                 @if (canPay(order)) {
-                  <button type="button" class="btn-primary w-full" [disabled]="orders.busy()" (click)="pay(order.id!)">Payer / confirmer (virement)</button>
+                  <button type="button" class="btn-primary w-full" [disabled]="paymentFlow.busy()" (click)="pay(order)">Payer en ligne</button>
+                } @else if (isPayableStatus(order.status)) {
+                  <p class="rounded-lg bg-ink-50 p-2 text-[11px] text-ink-600">
+                    Paiement différé : le règlement sera validé par l’administration. Aucun encaissement en ligne pour cette commande.
+                  </p>
+                }
+                @if (paymentFlow.clientSecret() && !paymentSucceeded()) {
+                  <div class="rounded-lg border border-brass-200 bg-brass-50 p-2 text-[11px]">
+                    @if (paymentFlow.stripeConfigured()) {
+                      <div #orderStripeContainer class="min-h-[2.5rem] bg-white"></div>
+                      <button
+                        type="button"
+                        class="btn-primary btn-xs mt-2 w-full"
+                        [disabled]="paymentFlow.stripeConfirming() || !paymentFlow.stripeMounted()"
+                        (click)="confirmOnlinePayment()"
+                      >Confirmer le paiement</button>
+                    } @else {
+                      <p>Clé publique Stripe non configurée : finalisez le paiement depuis le lien envoyé par le prestataire.</p>
+                    }
+                    @if (paymentFlow.error()) {
+                      <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
+                    }
+                  </div>
                 }
                 @if (canCancel(order.status)) {
                   <button type="button" class="btn-ghost w-full text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order.id!)">
@@ -262,8 +286,12 @@ export class OrderDetailComponent {
   readonly orders = inject(OrderService);
   private readonly mediaApi = inject(MediaApiService);
   private readonly toast = inject(ToastService);
-  private readonly payments = inject(PaymentService);
+  private readonly auth = inject(AuthService);
+  readonly paymentFlow = inject(PaymentFlowService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly orderStripeContainer = viewChild<ElementRef<HTMLDivElement>>('orderStripeContainer');
+  readonly paymentSucceeded = computed(() => isSuccessfulPaymentStatus(this.paymentFlow.status()));
   readonly id = input.required<string>();
   readonly messageDraft = signal('');
   readonly returnReason = signal('');
@@ -278,6 +306,13 @@ export class OrderDetailComponent {
   readonly numberFr = numberFr;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.paymentFlow.stop());
+    effect(() => {
+      const container = this.orderStripeContainer()?.nativeElement;
+      if (container && this.paymentFlow.clientSecret()) {
+        void this.paymentFlow.mountStripeElement(container);
+      }
+    });
     effect(() => {
       const id = this.id();
       if (!id) return;
@@ -292,10 +327,19 @@ export class OrderDetailComponent {
     return ['CREATED', 'PENDING_PAYMENT', 'CONFIRMED', 'PAID'].includes(status ?? '');
   }
 
-  canPay(order: { status?: string; paymentStatus?: string | null }): boolean {
-    const st = (order.status ?? '').toUpperCase();
+  isPayableStatus(status?: string): boolean {
+    const st = (status ?? '').toUpperCase();
+    return ['CREATED', 'PENDING_PAYMENT'].includes(st);
+  }
+
+  canPay(order: OrderDto): boolean {
     const ps = (order.paymentStatus ?? '').toUpperCase();
-    return ['CREATED', 'PENDING_PAYMENT'].includes(st) && ps !== 'PAID' && ps !== 'SUCCEEDED';
+    return (
+      this.isPayableStatus(order.status) &&
+      ps !== 'PAID' &&
+      ps !== 'SUCCEEDED' &&
+      (order.paymentMethod === 'CREDIT_CARD' || order.paymentMethod === 'SEPA_DEBIT')
+    );
   }
 
   reorder(id: string): void {
@@ -309,25 +353,17 @@ export class OrderDetailComponent {
     });
   }
 
-  pay(id: string): void {
-    // Real provider flow (Stripe/3DS/SEPA) is not wired in this client; use backend intent as a contract-backed pre-step, then record manual/WIRE_TRANSFER when applicable.
-    this.payments.createIntent(id).subscribe({
-      next: (intent) => {
-        if (intent?.clientSecret) {
-          this.toast.info('Intent de paiement créé', 'Confirmation carte/SEPA non intégrée dans ce client. Utilisez le virement ou finalisez côté prestataire.');
-        }
-        this.orders.payOrder(id).subscribe({
-          next: () => { this.toast.success('Paiement enregistré.'); this.orders.loadPostPurchase(id); },
-          error: () => this.toast.error('Paiement impossible pour cette commande.')
-        });
-      },
-      error: () => {
-        this.orders.payOrder(id).subscribe({
-          next: () => { this.toast.success('Paiement enregistré.'); this.orders.loadPostPurchase(id); },
-          error: () => this.toast.error('Paiement impossible pour cette commande.')
-        });
-      }
+  pay(order: OrderDto): void {
+    if (!order.id || !this.canPay(order)) return;
+    const method = order.paymentMethod as CheckoutPaymentMethod;
+    this.paymentFlow.start(order.id, method, {
+      name: this.auth.displayName(),
+      email: this.auth.user()?.email ?? undefined
     });
+  }
+
+  confirmOnlinePayment(): void {
+    void this.paymentFlow.confirmStripePayment();
   }
 
   sendMessage(event: Event, id: string): void {
