@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import {
   AllowedTransitionsResponse,
@@ -182,11 +182,16 @@ export class OrderService {
     });
   }
 
-  loadMessages(orderId: string): void {
-    this.api.invoke(listMessages, { id: orderId, page: 0, size: 50, sort: ['createdAt,asc'] }).subscribe({
-      next: (res) => this.messages.set(res.content ?? []),
-      error: () => this.messages.set([])
-    });
+  /** Re-reads the order messages and emits them so callers can restore scroll. */
+  loadMessages(orderId: string): Observable<OrderMessageDto[]> {
+    return this.api.invoke(listMessages, { id: orderId, page: 0, size: 50, sort: ['createdAt,asc'] }).pipe(
+      map((res) => res.content ?? []),
+      tap((messages) => this.messages.set(messages)),
+      catchError(() => {
+        this.messages.set([]);
+        return of([]);
+      })
+    );
   }
 
   postOrderMessage(orderId: string, message: string): Observable<OrderMessageDto> {
@@ -218,7 +223,7 @@ export class OrderService {
 
   loadPostPurchase(orderId: string): void {
     this.loadHistory(orderId);
-    this.loadMessages(orderId);
+    this.loadMessages(orderId).subscribe();
     this.loadReturns(orderId);
     this.loadExchanges(orderId);
     this.loadRefunds(orderId);

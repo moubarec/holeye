@@ -14,9 +14,9 @@ export interface AuthResponse {
   refreshToken: string;
 
   /**
-   * API role value, prefixed like Spring Security authorities.
+   * API role value, prefixed like Spring Security authorities (derived from Role).
    */
-  role: 'ROLE_SUPER_ADMIN' | 'ROLE_ADMIN' | 'ROLE_MODERATOR' | 'ROLE_SUPPORT' | 'ROLE_BUSINESS';
+  role: string;
   roleDisplay?: string;
   tokenType?: string;
   userId?: string;

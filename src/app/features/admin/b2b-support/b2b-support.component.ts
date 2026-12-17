@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminSupportService } from '../../../core/services/admin-support.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatDate } from '../../../core/utils/format';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { SupportTicketDto } from '../../../api/models';
 
 @Component({
@@ -37,6 +38,9 @@ import { SupportTicketDto } from '../../../api/models';
                 <option [ngValue]="100">100</option>
               </select>
               <button class="btn-ghost text-[11px]" type="button" [disabled]="support.ticketLoading()" (click)="refresh()">Actualiser</button>
+              <label class="flex items-center gap-1 text-[11px] text-ink-600">
+                <input type="checkbox" [checked]="autoRefreshEnabled()" (change)="toggleAutoRefresh()" /> Auto (30 s)
+              </label>
             </div>
           </div>
           <div class="divide-y divide-ink-100">
@@ -79,7 +83,7 @@ import { SupportTicketDto } from '../../../api/models';
               </div>
               @if (t.description) { <p class="text-sm text-ink-700">{{ t.description }}</p> }
             </div>
-            <div class="max-h-[28rem] space-y-2 overflow-auto p-4">
+            <div #ticketMessages class="max-h-[28rem] space-y-2 overflow-auto p-4">
               @for (m of support.messages(); track m.id) {
                 <div class="rounded-lg p-3 text-sm" [class]="m.internal ? 'bg-amber-50 border border-amber-100' : 'bg-ink-50'">
                   <p class="text-[11px] font-semibold text-ink-700">{{ m.senderName || 'Support' }} @if (m.internal) { <span class="text-amber-700">(interne)</span> } <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
@@ -100,10 +104,13 @@ import { SupportTicketDto } from '../../../api/models';
     </div>
   `
 })
-export class B2bSupportComponent {
+export class B2bSupportComponent implements OnDestroy {
   readonly support = inject(AdminSupportService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
+  private readonly messagePanel = viewChild<ElementRef<HTMLDivElement>>('ticketMessages');
+  private readonly autoRefresh = createAutoRefresh(() => this.refreshPreservingSelection());
+  readonly autoRefreshEnabled = this.autoRefresh.enabled;
   readonly replyText = signal('');
   readonly internal = signal(false);
   readonly status = signal<'OPEN' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED'>('OPEN');
@@ -111,8 +118,33 @@ export class B2bSupportComponent {
 
   constructor() { this.support.load(); }
 
+  toggleAutoRefresh(): void {
+    this.autoRefresh.toggle();
+  }
+
   refresh(): void {
     this.support.load(this.support.ticketPage(), true);
+  }
+
+  private refreshPreservingSelection(): void {
+    const selectedId = this.support.current()?.id;
+    const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
+    this.refresh();
+    if (selectedId) {
+      this.support.loadMessages(selectedId).subscribe({
+        complete: () => this.restoreScroll(scrollTop)
+      });
+    }
+  }
+
+  private restoreScroll(scrollTop: number | null): void {
+    if (scrollTop !== null && this.messagePanel()) {
+      this.messagePanel()!.nativeElement.scrollTop = scrollTop;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.autoRefresh.stop();
   }
 
   goToPage(page: number): void {
@@ -124,7 +156,7 @@ export class B2bSupportComponent {
     if (!t.id) return;
     this.status.set((t.status as any) ?? 'OPEN');
     this.assigneeId.set(t.assignedToId ?? '');
-    this.support.select(t.id);
+    this.support.select(t.id).subscribe();
   }
 
   reply(event: Event, ticketId: string): void {

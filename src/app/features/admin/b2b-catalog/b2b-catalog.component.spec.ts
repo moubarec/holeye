@@ -1,8 +1,8 @@
 import '@angular/compiler';
-import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { Injector, WritableSignal, runInInjectionContext, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { CategoryHierarchyDto } from '../../../api/models';
+import { CategoryHierarchyDto, CategoryMediaDto } from '../../../api/models';
 import { AdminCatalogService } from '../../../core/services/admin-catalog.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
@@ -50,7 +50,13 @@ function setup(tree: CategoryHierarchyDto[]) {
     variantProductId: signal(''),
     mediaProductId: signal(''),
     categoryMediaCategoryId: signal(''),
-    categoryMedia: signal([])
+    categoryMedia: signal<CategoryMediaDto[]>([]),
+    loadCategoryMedia: vi.fn(),
+    updateCategoryMedia: vi.fn(() => of({})),
+    removeCategoryMedia: vi.fn(() => of(undefined)),
+    reorderCategoryMedia: vi.fn(() => of(undefined)),
+    uploadMedia: vi.fn(() => of({ id: 'asset-1' })),
+    addCategoryMedia: vi.fn(() => of({}))
   };
   const injector = Injector.create({
     providers: [
@@ -102,5 +108,42 @@ describe('B2bCatalogComponent category tree', () => {
 
     expect(catalogStub.reorderCategoryRoots).not.toHaveBeenCalled();
     expect(catalogStub.reorderCategoryChildren).not.toHaveBeenCalled();
+  });
+});
+
+describe('B2bCatalogComponent category media', () => {
+  const media = (id: string, displayOrder: number) =>
+    ({ id, categoryId: 'a', displayOrder, caption: '' }) as CategoryMediaDto;
+
+  it('loads media for the selected category and reorders by display order', () => {
+    const { component, catalogStub } = setup([node('a', null)]);
+    (catalogStub.categoryMedia as WritableSignal<CategoryMediaDto[]>).set([
+      media('cm-1', 0),
+      media('cm-2', 1),
+      media('cm-3', 2)
+    ]);
+
+    const category = node('a', null);
+    component.openCategoryMedia(category);
+    expect(catalogStub.loadCategoryMedia).toHaveBeenCalledWith('a');
+
+    component.moveCategoryMedia('cm-2', -1);
+    expect(catalogStub.reorderCategoryMedia).toHaveBeenCalledWith('a', ['cm-2', 'cm-1', 'cm-3']);
+  });
+
+  it('removes a media link and reports success', () => {
+    const { component, catalogStub } = setup([node('a', null)]);
+
+    component.removeCategoryMedia(media('cm-2', 1));
+
+    expect(catalogStub.removeCategoryMedia).toHaveBeenCalledWith('cm-2');
+  });
+
+  it('sets a media as primary through the update endpoint', () => {
+    const { component, catalogStub } = setup([node('a', null)]);
+
+    component.setPrimaryCategoryMedia(media('cm-2', 1));
+
+    expect(catalogStub.updateCategoryMedia).toHaveBeenCalledWith('cm-2', { isPrimary: true });
   });
 });

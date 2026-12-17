@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminSupportService } from '../../../core/services/admin-support.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { majorToMinor, formatDate, moneyMinor, paymentStatusLabel } from '../../../core/utils/format';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { OrderDto } from '../../../api/models';
@@ -39,6 +40,9 @@ import { OrderDto } from '../../../api/models';
                 <option [ngValue]="100">100</option>
               </select>
               <button class="btn-ghost text-[11px]" type="button" [disabled]="support.orderLoading()" (click)="refresh()">Actualiser</button>
+              <label class="flex items-center gap-1 text-[11px] text-ink-600">
+                <input type="checkbox" [checked]="autoRefreshEnabled()" (change)="toggleAutoRefresh()" /> Auto (30 s)
+              </label>
             </div>
           </div>
           <div class="divide-y divide-ink-100">
@@ -118,7 +122,7 @@ import { OrderDto } from '../../../api/models';
 
               <div>
                 <p class="label">Messages</p>
-                <div class="mt-2 space-y-2">
+                <div #orderMessages class="mt-2 space-y-2">
                   @for (message of support.orderMessages(); track message.id) {
                     <div class="rounded-lg bg-ink-50 p-2.5 text-xs">
                       <p class="text-[10px] font-semibold text-ink-700">{{ message.senderName || message.senderType || 'Message' }} · {{ formatDate(message.createdAt, true) }}</p>
@@ -184,10 +188,13 @@ import { OrderDto } from '../../../api/models';
     </div>
   `
 })
-export class B2bSupportOrdersComponent {
+export class B2bSupportOrdersComponent implements OnDestroy {
   readonly support = inject(AdminSupportService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
+  private readonly messagePanel = viewChild<ElementRef<HTMLDivElement>>('orderMessages');
+  private readonly autoRefresh = createAutoRefresh(() => this.refreshPreservingSelection());
+  readonly autoRefreshEnabled = this.autoRefresh.enabled;
   readonly moneyMinor = moneyMinor;
   readonly paymentStatusLabel = paymentStatusLabel;
 
@@ -211,8 +218,33 @@ export class B2bSupportOrdersComponent {
 
   constructor() { this.support.loadOrders(); }
 
+  toggleAutoRefresh(): void {
+    this.autoRefresh.toggle();
+  }
+
   refresh(): void {
     this.support.loadOrders(this.support.orderPage(), true);
+  }
+
+  private refreshPreservingSelection(): void {
+    const selectedId = this.support.currentOrder()?.id;
+    const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
+    this.refresh();
+    if (selectedId) {
+      this.support.refreshOrderDetails(selectedId).subscribe({
+        complete: () => this.restoreScroll(scrollTop)
+      });
+    }
+  }
+
+  private restoreScroll(scrollTop: number | null): void {
+    if (scrollTop !== null && this.messagePanel()) {
+      this.messagePanel()!.nativeElement.scrollTop = scrollTop;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.autoRefresh.stop();
   }
 
   goToPage(page: number): void {
@@ -227,7 +259,7 @@ export class B2bSupportOrdersComponent {
     this.refundAmount.set('');
     this.restock.set(false);
     this.restockDamaged.set(false);
-    this.support.selectOrder(order.id);
+    this.support.selectOrder(order.id).subscribe();
   }
 
   reply(event: Event, orderId: string): void {

@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import {
+  AttributeDto,
   BrandDto,
   CategoryDto,
   CategoryHierarchyDto,
@@ -15,6 +16,7 @@ import {
   SeoMetadataDto,
   TagDto
 } from '../../api/models';
+import { attributeControllerGetAll as getAttributes } from '../../api/fn/product-attributes/attribute-controller-get-all';
 import { brandControllerGetAll as getAll } from '../../api/fn/brands/brand-controller-get-all';
 import { brandControllerGetBySlug as getBrandBySlug } from '../../api/fn/brands/brand-controller-get-by-slug';
 import { categoryControllerList as list4 } from '../../api/fn/categories/category-controller-list';
@@ -69,6 +71,7 @@ export class CatalogService {
   readonly categoryTree = signal<CategoryHierarchyDto[]>([]);
   readonly brands = signal<BrandDto[]>([]);
   readonly tags = signal<TagDto[]>([]);
+  readonly attributes = signal<AttributeDto[]>([]);
   readonly facets = signal<ProductSearchFacets | null>(null);
   readonly pageInfo = signal({ totalElements: 0, totalPages: 0, page: 0, size: 12 });
   readonly loading = signal(false);
@@ -123,8 +126,14 @@ export class CatalogService {
       error: () => this.categoryTree.set([])
     });
     this.api.invoke(listTags, {}).subscribe({
-      next: (tags) => this.tags.set(tags ?? []),
+      next: (tags) => this.tags.set(Array.isArray(tags) ? tags : []),
       error: () => this.tags.set([])
+    });
+    // Attribute metadata is used by the product detail page to group variant
+    // values under their human-readable attribute names.
+    this.api.invoke(getAttributes, {}).subscribe({
+      next: (attributes) => this.attributes.set(Array.isArray(attributes) ? attributes : []),
+      error: () => this.attributes.set([])
     });
   }
 

@@ -33,6 +33,13 @@ import { QuantityStepperComponent } from '../../../shared/components/quantity-st
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import {
+  AttributeSelection,
+  attributeValuesOf,
+  buildAttributeOptions,
+  isAttributeValueAvailable as canSelectAttributeValue,
+  resolveVariant
+} from './variant-selection';
 
 @Component({
   selector: 'app-product-detail',
@@ -231,21 +238,45 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                   @if (variants().length > 0) {
                     <div>
                       <p class="label">Variante / finition</p>
-                      <div class="flex flex-wrap gap-1.5">
-                        @for (variant of variants(); track variant.id) {
-                          <button
-                            type="button"
-                            class="chip"
-                            [class.chip-active]="selectedVariantId() === variant.id"
-                            (click)="selectVariant(variant)"
-                          >
-                            {{ variantLabel(variant) }}
-                            @if (variant.stock === 0) {
-                              <span class="text-[9px] opacity-70">(rupture)</span>
-                            }
-                          </button>
+                      @if (attributeOptions().length > 0) {
+                        @for (option of attributeOptions(); track option.id) {
+                          <div class="mt-3">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">{{ option.name }}</p>
+                            <div class="mt-1 flex flex-wrap gap-1.5">
+                              @for (value of option.values; track value) {
+                                <button
+                                  type="button"
+                                  class="chip disabled:cursor-not-allowed disabled:opacity-40"
+                                  [class.chip-active]="selectedAttributeValues()[option.id] === value"
+                                  [disabled]="!isAttributeValueAvailable(option.id, value)"
+                                  (click)="selectAttributeValue(option.id, value)"
+                                >
+                                  {{ value }}
+                                </button>
+                              }
+                            </div>
+                          </div>
                         }
-                      </div>
+                      } @else {
+                        <div class="flex flex-wrap gap-1.5">
+                          @for (variant of variants(); track variant.id) {
+                            <button
+                              type="button"
+                              class="chip"
+                              [class.chip-active]="selectedVariantId() === variant.id"
+                              (click)="selectVariant(variant)"
+                            >
+                              {{ variantLabel(variant) }}
+                              @if (variant.stock === 0) {
+                                <span class="text-[9px] opacity-70">(rupture)</span>
+                              }
+                            </button>
+                          }
+                        </div>
+                      }
+                      @if (selectedVariant(); as variant) {
+                        <p class="mt-2 text-[11px] text-ink-500">Sélection : {{ variantLabel(variant) }} · {{ variant.sku }}</p>
+                      }
                     </div>
                   }
 
@@ -384,6 +415,7 @@ export class ProductDetailComponent {
 
   readonly quantity = signal(1);
   readonly selectedVariantId = signal('');
+  readonly selectedAttributeValues = signal<AttributeSelection>({});
   readonly selectedMediaIndex = signal(0);
   readonly effective = signal<{ priceMinor?: number | null; priceSource?: string | null; currency?: string | null } | null>(null);
   readonly adding = signal(false);
@@ -397,6 +429,11 @@ export class ProductDetailComponent {
     const loaded = this.catalog.variants();
     return loaded.length > 0 ? loaded : this.catalog.product()?.variants ?? [];
   });
+
+  /** Variant attributes grouped by id, with backend attribute names when available. */
+  readonly attributeOptions = computed(() =>
+    buildAttributeOptions(this.variants(), this.catalog.attributes())
+  );
 
   readonly selectedVariant = computed<ProductVariantDto | undefined>(() =>
     this.variants().find((variant) => variant.id === this.selectedVariantId())
@@ -468,6 +505,7 @@ export class ProductDetailComponent {
       this.activeProductId = '';
       this.variantInitialized = false;
       this.selectedVariantId.set('');
+      this.selectedAttributeValues.set({});
       this.selectedMediaIndex.set(0);
       this.effective.set(null);
       this.quantity.set(1);
@@ -480,6 +518,7 @@ export class ProductDetailComponent {
       if (this.activeProductId !== product.id) {
         this.activeProductId = product.id;
         this.variantInitialized = false;
+        this.selectedAttributeValues.set({});
         this.selectedMediaIndex.set(0);
         this.quantity.set(product.minOrderQuantity ?? 1);
         this.pageTitle.setTitle(`${product.name} — Holyeye Pro`);
@@ -498,9 +537,11 @@ export class ProductDetailComponent {
       const first = list[0];
       if (first) {
         this.selectedVariantId.set(first.id ?? '');
+        this.selectedAttributeValues.set(attributeValuesOf(first));
         this.quantity.set(first.minOrderQuantity ?? product.minOrderQuantity ?? 1);
       } else {
         this.selectedVariantId.set('');
+        this.selectedAttributeValues.set({});
         this.quantity.set(product.minOrderQuantity ?? 1);
       }
       this.variantInitialized = true;
@@ -522,8 +563,21 @@ export class ProductDetailComponent {
     return values.length > 0 ? values.join(' · ') : variant.sku ?? '—';
   }
 
+  isAttributeValueAvailable(attributeId: string, value: string): boolean {
+    return canSelectAttributeValue(this.variants(), this.selectedAttributeValues(), attributeId, value);
+  }
+
+  selectAttributeValue(attributeId: string, value: string): void {
+    const selected = { ...this.selectedAttributeValues(), [attributeId]: value };
+    const match = resolveVariant(this.variants(), selected);
+    if (!match) return;
+    this.selectedAttributeValues.set(selected);
+    this.selectVariant(match);
+  }
+
   selectVariant(variant: ProductVariantDto): void {
     this.selectedVariantId.set(variant.id ?? '');
+    this.selectedAttributeValues.set(attributeValuesOf(variant));
     const minimum = variant.minOrderQuantity ?? 1;
     const step = variant.quantityStep ?? 1;
     this.quantity.set(clampQuantity(Math.max(this.quantity(), minimum), minimum, step));

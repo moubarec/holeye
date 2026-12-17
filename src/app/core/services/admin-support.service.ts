@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import {
   ExchangeRequestDto,
@@ -89,19 +89,34 @@ export class AdminSupportService {
     this.load(0, true);
   }
 
-  select(ticketId: string): void {
+  /** Re-reads the selected ticket and its conversation (caller subscribes). */
+  select(ticketId: string): Observable<void> {
     this.loading.set(true);
-    this.api.invoke(getTicket, { ticketId }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (t) => { this.current.set(t); this.loadMessages(ticketId); },
-      error: () => this.current.set(null)
-    });
+    return this.api.invoke(getTicket, { ticketId }).pipe(
+      finalize(() => this.loading.set(false)),
+      switchMap((ticket) => {
+        this.current.set(ticket);
+        return this.loadMessages(ticketId).pipe(map(() => undefined));
+      }),
+      catchError(() => {
+        this.current.set(null);
+        this.messages.set([]);
+        return of(undefined);
+      })
+    );
   }
 
-  loadMessages(ticketId: string): void {
-    this.api.invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] }).subscribe({
-      next: (res) => this.messages.set(res.content ?? []),
-      error: () => this.messages.set([])
-    });
+  loadMessages(ticketId: string): Observable<TicketMessageDto[]> {
+    return this.api
+      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .pipe(
+        map((res) => res.content ?? []),
+        tap((messages) => this.messages.set(messages)),
+        catchError(() => {
+          this.messages.set([]);
+          return of([]);
+        })
+      );
   }
 
   reply(ticketId: string, content: string, internal = false): Observable<TicketMessageDto> {
@@ -162,21 +177,25 @@ export class AdminSupportService {
     this.loadOrders(0, true);
   }
 
-  selectOrder(orderId: string): void {
+  /** Re-reads the selected support order and returns its message stream. */
+  selectOrder(orderId: string): Observable<OrderMessageDto[]> {
     this.loading.set(true);
-    this.api.invoke(getSupportOrder, { id: orderId })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (order) => {
-          this.currentOrder.set(order);
-          this.supportOrders.update((items) => items.map((item) => (item.id === order.id ? order : item)));
-          this.loadOrderDetails(orderId);
-        },
-        error: () => this.currentOrder.set(null)
-      });
+    return this.api.invoke(getSupportOrder, { id: orderId }).pipe(
+      finalize(() => this.loading.set(false)),
+      switchMap((order) => {
+        this.currentOrder.set(order);
+        this.supportOrders.update((items) => items.map((item) => (item.id === order.id ? order : item)));
+        return this.refreshOrderDetails(orderId);
+      }),
+      catchError(() => {
+        this.currentOrder.set(null);
+        return of([]);
+      })
+    );
   }
 
-  private loadOrderDetails(orderId: string): void {
+  /** Refreshes the order side panels; the emitted messages allow scroll restore. */
+  refreshOrderDetails(orderId: string): Observable<OrderMessageDto[]> {
     this.api.invoke(getSupportOrderUser, { orderId }).subscribe({
       next: (user) => this.orderCustomer.set(user),
       error: () => this.orderCustomer.set(null)
@@ -184,10 +203,6 @@ export class AdminSupportService {
     this.api.invoke(getSupportOrderHistory, { orderId, page: 0, size: 100, sort: ['changedAt,asc'] }).subscribe({
       next: (res) => this.orderHistory.set(res.content ?? []),
       error: () => this.orderHistory.set([])
-    });
-    this.api.invoke(getSupportOrderMessages, { orderId, page: 0, size: 100, sort: ['createdAt,asc'] }).subscribe({
-      next: (res) => this.orderMessages.set(res.content ?? []),
-      error: () => this.orderMessages.set([])
     });
     this.api.invoke(getSupportOrderReturns, { orderId, page: 0, size: 100 }).subscribe({
       next: (res) => this.orderReturns.set(res.content ?? []),
@@ -197,6 +212,16 @@ export class AdminSupportService {
       next: (res) => this.orderExchanges.set(res.content ?? []),
       error: () => this.orderExchanges.set([])
     });
+    return this.api
+      .invoke(getSupportOrderMessages, { orderId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .pipe(
+        map((res) => res.content ?? []),
+        tap((messages) => this.orderMessages.set(messages)),
+        catchError(() => {
+          this.orderMessages.set([]);
+          return of([]);
+        })
+      );
   }
 
   replyToOrder(orderId: string, message: string): Observable<OrderMessageDto> {

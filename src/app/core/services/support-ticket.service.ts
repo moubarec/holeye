@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import { SupportTicketDto, TicketMessageDto } from '../../api/models';
 import { supportTicketControllerCreateTicket as createTicket } from '../../api/fn/tickets/support-ticket-controller-create-ticket';
@@ -58,19 +58,34 @@ export class SupportTicketService {
     this.load(0, true);
   }
 
-  select(ticketId: string): void {
+  /** Re-reads the selected ticket and its conversation (caller subscribes). */
+  select(ticketId: string): Observable<void> {
     this.loading.set(true);
-    this.api.invoke(getTicket, { ticketId }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (ticket) => { this.current.set(ticket); this.loadMessages(ticketId); },
-      error: () => this.current.set(null)
-    });
+    return this.api.invoke(getTicket, { ticketId }).pipe(
+      finalize(() => this.loading.set(false)),
+      switchMap((ticket) => {
+        this.current.set(ticket);
+        return this.loadMessages(ticketId).pipe(map(() => undefined));
+      }),
+      catchError(() => {
+        this.current.set(null);
+        this.messages.set([]);
+        return of(undefined);
+      })
+    );
   }
 
-  loadMessages(ticketId: string): void {
-    this.api.invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] }).subscribe({
-      next: (res) => this.messages.set((res.content ?? []).filter((m) => !m.internal)),
-      error: () => this.messages.set([])
-    });
+  loadMessages(ticketId: string): Observable<TicketMessageDto[]> {
+    return this.api
+      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .pipe(
+        map((res) => (res.content ?? []).filter((message) => !message.internal)),
+        tap((messages) => this.messages.set(messages)),
+        catchError(() => {
+          this.messages.set([]);
+          return of([]);
+        })
+      );
   }
 
   create(body: { subject: string; description: string; orderId?: string; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' }): Observable<SupportTicketDto> {

@@ -20,23 +20,39 @@ interface StripeConfirmResult {
   error?: { message?: string };
 }
 
+/**
+ * Legacy `card`/`iban` Elements are confirmed with the method-specific APIs.
+ * `confirmPayment({ elements })` only works with a Payment Element, which would
+ * also ignore the payment method selected in checkout (the backend intent
+ * enables both `card` and `sepa_debit`).
+ */
 interface StripeApi {
   elements(options?: Record<string, unknown>): StripeElements;
-  confirmPayment(options: {
-    elements: StripeElements;
-    clientSecret: string;
-    redirect: 'if_required';
-    confirmParams: {
+  confirmCardPayment(
+    clientSecret: string,
+    data: {
+      payment_method: {
+        card: StripeElement;
+        billing_details?: { name?: string; email?: string };
+      };
       return_url: string;
-      payment_method?: { billing_details?: { name?: string; email?: string } };
-    };
-  }): Promise<StripeConfirmResult>;
+    }
+  ): Promise<StripeConfirmResult>;
+  confirmSepaDebitPayment(
+    clientSecret: string,
+    data: {
+      payment_method: {
+        sepa_debit: StripeElement;
+        billing_details: { name: string; email: string };
+      };
+      return_url: string;
+    }
+  ): Promise<StripeConfirmResult>;
 }
 
 type StripeWindow = Window & { Stripe?: (publishableKey: string) => StripeApi };
 
 export interface StripePaymentContext {
-  readonly elements: StripeElements;
   readonly element: StripeElement;
   readonly method: 'CREDIT_CARD' | 'SEPA_DEBIT';
   destroy(): void;
@@ -93,7 +109,6 @@ export class StripeService {
           });
     element.mount(container);
     return {
-      elements,
       element,
       method,
       destroy: () => {
@@ -115,16 +130,35 @@ export class StripeService {
     const stripe = await this.load();
     if (!stripe) return { succeeded: false, error: 'Stripe n’est pas configuré.' };
 
+    const details = {
+      ...(billing.name?.trim() ? { name: billing.name.trim() } : {}),
+      ...(billing.email?.trim() ? { email: billing.email.trim() } : {})
+    };
+    const returnUrl = this.returnUrl(orderId);
+
     try {
-      const result = await stripe.confirmPayment({
-        elements: context.elements,
-        clientSecret,
-        redirect: 'if_required',
-        confirmParams: {
-          return_url: this.returnUrl(orderId),
-          payment_method: { billing_details: billing }
+      let result: StripeConfirmResult;
+      if (context.method === 'SEPA_DEBIT') {
+        // Stripe requires the account holder name and email for SEPA Direct Debit.
+        if (!details.name || !details.email) {
+          return { succeeded: false, error: 'Le nom et l’email sont requis pour le prélèvement SEPA.' };
         }
-      });
+        result = await stripe.confirmSepaDebitPayment(clientSecret, {
+          payment_method: {
+            sepa_debit: context.element,
+            billing_details: { name: details.name, email: details.email }
+          },
+          return_url: returnUrl
+        });
+      } else {
+        result = await stripe.confirmCardPayment(clientSecret, {
+          payment_method: {
+            card: context.element,
+            ...(Object.keys(details).length ? { billing_details: details } : {})
+          },
+          return_url: returnUrl
+        });
+      }
       if (result.error) {
         return { succeeded: false, error: result.error.message || 'Paiement refusé.' };
       }

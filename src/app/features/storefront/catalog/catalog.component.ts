@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
-import { CatalogService } from '../../../core/services/catalog.service';
+import { CatalogService, DEFAULT_FILTERS } from '../../../core/services/catalog.service';
 import { CartService } from '../../../core/services/cart.service';
 import { UniverseService } from '../../../core/services/universe.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -22,7 +22,8 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { ProductDto } from '../../../api/models';
+import { ProductDto, TagDto } from '../../../api/models';
+import { CatalogFilters } from '../../../core/models/ui.models';
 
 @Component({
   selector: 'app-catalog',
@@ -170,7 +171,7 @@ import { ProductDto } from '../../../api/models';
               </div>
             </div>
 
-            @if (catalog.tags().length > 0) {
+            @if (tagGroups().length > 0) {
               <div class="mt-5 border-t border-ink-100 pt-4">
                 <p class="label">Tags</p>
                 <div class="flex flex-wrap gap-1.5">
@@ -182,17 +183,24 @@ import { ProductDto } from '../../../api/models';
                   >
                     Tous
                   </button>
-                  @for (tag of catalog.tags(); track tag.id) {
-                    <button
-                      type="button"
-                      class="chip"
-                      [class.chip-active]="catalog.filters().tag === tag.name"
-                      (click)="setTag(tag.name)"
-                    >
-                      {{ tag.name }}
-                    </button>
-                  }
                 </div>
+                @for (group of tagGroups(); track group.id) {
+                  <div class="mt-3">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">{{ group.name }}</p>
+                    <div class="mt-1 flex flex-wrap gap-1.5">
+                      @for (tag of group.tags; track tag.id) {
+                        <button
+                          type="button"
+                          class="chip"
+                          [class.chip-active]="catalog.filters().tag === tag.name"
+                          (click)="setTag(tag.name)"
+                        >
+                          {{ tag.name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             }
 
@@ -445,6 +453,20 @@ export class CatalogComponent {
       .filter((category) => category.id && this.catalog.filters().categoryIds.includes(category.id))
   );
 
+  /** Tags grouped by their backend tag group, preserving backend display order. */
+  readonly tagGroups = computed(() => {
+    const groups = new Map<string, { id: string; name: string; tags: TagDto[] }>();
+    for (const tag of [...this.catalog.tags()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))) {
+      const id = tag.groupId || '';
+      const group = groups.get(id) ?? { id, name: tag.groupName || 'Autres', tags: [] };
+      group.tags.push(tag);
+      groups.set(id, group);
+    }
+    return [...groups.values()];
+  });
+
+  private appliedQueryKey = '';
+
   private readonly pageTitle = inject(Title);
   private readonly meta = inject(Meta);
 
@@ -471,16 +493,29 @@ export class CatalogComponent {
       if (universeParam === 'jewelry' || universeParam === 'beauty') {
         this.universe.setUniverse(universeParam);
       }
-      const q = params.get('q') ?? this.catalog.filters().query;
-      this.query.set(q);
-      const categoryParam = params.get('category');
-      this.catalog.patchFilters({
+      const patch = {
         universe: this.universe.universe(),
-        query: q,
-        ...(categoryParam ? { categoryIds: [categoryParam] } : {})
-      });
-      this.catalog.search();
-      this.catalog.loadFacets();
+        query: params.get('q') ?? '',
+        categoryIds: (params.get('category') ?? '').split(',').filter(Boolean),
+        brandId: params.get('brand') ?? '',
+        tag: params.get('tag') ?? '',
+        minPrice: this.parseNumberParam(params.get('minPrice')),
+        maxPrice: this.parseNumberParam(params.get('maxPrice')),
+        featured: params.get('featured') === '1' || params.get('featured') === 'true',
+        sort: params.get('sort') || DEFAULT_FILTERS.sort
+      };
+      const key = this.filtersQueryKey({ ...this.catalog.filters(), ...patch });
+      const changed = key !== this.appliedQueryKey;
+      this.appliedQueryKey = key;
+      this.query.set(patch.query);
+      this.minPrice.set(patch.minPrice);
+      this.maxPrice.set(patch.maxPrice);
+      this.catalog.patchFilters(patch);
+      // Avoid a second search when the change was produced by syncQueryParams().
+      if (changed) {
+        this.catalog.search();
+        this.catalog.loadFacets();
+      }
     });
   }
 
@@ -590,7 +625,52 @@ export class CatalogComponent {
       });
   }
 
+  private parseNumberParam(value: string | null): number | null {
+    if (value == null || value.trim() === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private filtersQueryKey(filters: CatalogFilters): string {
+    return JSON.stringify({
+      universe: filters.universe,
+      q: filters.query.trim(),
+      category: [...filters.categoryIds].sort(),
+      brand: filters.brandId,
+      tag: filters.tag,
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      featured: filters.featured,
+      sort: filters.sort
+    });
+  }
+
+  /** Keeps filter state shareable and restores it on back/forward navigation. */
+  private syncQueryParams(): void {
+    const filters = this.catalog.filters();
+    const key = this.filtersQueryKey(filters);
+    if (key === this.appliedQueryKey) return;
+    this.appliedQueryKey = key;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        universe: filters.universe,
+        q: filters.query.trim() || null,
+        category: filters.categoryIds.length ? filters.categoryIds.join(',') : null,
+        brand: filters.brandId || null,
+        tag: filters.tag || null,
+        minPrice: filters.minPrice != null ? String(filters.minPrice) : null,
+        maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : null,
+        featured: filters.featured ? '1' : null,
+        sort: filters.sort !== DEFAULT_FILTERS.sort ? filters.sort : null
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+  }
+
   private refresh(): void {
+    this.syncQueryParams();
     this.catalog.search();
     this.catalog.loadFacets();
   }

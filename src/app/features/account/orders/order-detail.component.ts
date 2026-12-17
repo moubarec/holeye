@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { OrderService } from '../../../core/services/order.service';
@@ -7,11 +7,14 @@ import { PaymentFlowService, isSuccessfulPaymentStatus } from '../../../core/ser
 import { CheckoutPaymentMethod } from '../../../core/services/payment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
+import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-order-detail',
@@ -173,8 +176,13 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
             </section>
 
             <section class="card p-4">
-              <p class="section-title text-sm">Messages</p>
-              <div class="mt-3 space-y-2 max-h-48 overflow-auto">
+              <div class="flex items-center justify-between gap-2">
+                <p class="section-title text-sm">Messages</p>
+                <label class="flex items-center gap-1 text-[11px] text-ink-600">
+                  <input type="checkbox" [checked]="autoRefreshEnabled()" (change)="toggleAutoRefresh()" /> Auto (30 s)
+                </label>
+              </div>
+              <div #orderMessages class="mt-3 space-y-2 max-h-48 overflow-auto">
                 @for (m of orders.messages(); track m.id) {
                   <div class="rounded-lg bg-ink-50 p-2 text-[11px]">
                     <p class="font-semibold text-ink-700">{{ m.senderName || m.senderType || 'Message' }} <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
@@ -186,7 +194,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
               </div>
               <form class="mt-3 flex gap-2" (submit)="sendMessage($event, order.id!)">
                 <input class="input" name="msg" placeholder="Écrire un message…" [ngModel]="messageDraft()" (ngModelChange)="messageDraft.set($event)" />
-                <button class="btn-secondary shrink-0" type="submit">Envoyer</button>
+                <button class="btn-secondary shrink-0" type="submit" [disabled]="sendingMessage() || !messageDraft().trim()">{{ sendingMessage() ? 'Envoi…' : 'Envoyer' }}</button>
               </form>
             </section>
 
@@ -223,7 +231,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                       }
                       <input class="input input-sm" name="returnReason" placeholder="Motif (optionnel)" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
                       <input class="input input-sm" name="returnNotes" placeholder="Notes (optionnelles)" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || !(order.items?.length)">Demander un retour</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? 'Envoi…' : 'Demander un retour' }}</button>
                     </form>
                   </div>
 
@@ -248,7 +256,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                         <input class="input input-sm" name="exchangeReason" placeholder="Motif (optionnel)" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
                         <input class="input input-sm" name="exchangeNotes" placeholder="Notes (optionnelles)" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
                       </div>
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || !(order.items?.length)">Demander un échange</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? 'Envoi…' : 'Demander un échange' }}</button>
                     </form>
                     <p class="mt-1 text-[10px] text-ink-500">Saisissez l’ID du produit de remplacement pour chaque ligne sélectionnée (amélioration UX catalogue à faire).</p>
                   </div>
@@ -282,7 +290,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
     </div>
   `
 })
-export class OrderDetailComponent {
+export class OrderDetailComponent implements OnDestroy {
   readonly orders = inject(OrderService);
   private readonly mediaApi = inject(MediaApiService);
   private readonly toast = inject(ToastService);
@@ -291,9 +299,15 @@ export class OrderDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly orderStripeContainer = viewChild<ElementRef<HTMLDivElement>>('orderStripeContainer');
+  private readonly messagePanel = viewChild<ElementRef<HTMLDivElement>>('orderMessages');
+  private readonly autoRefresh = createAutoRefresh(() => this.refreshMessages());
+  readonly autoRefreshEnabled = this.autoRefresh.enabled;
   readonly paymentSucceeded = computed(() => isSuccessfulPaymentStatus(this.paymentFlow.status()));
   readonly id = input.required<string>();
   readonly messageDraft = signal('');
+  readonly sendingMessage = signal(false);
+  readonly submittingReturn = signal(false);
+  readonly submittingExchange = signal(false);
   readonly returnReason = signal('');
   readonly returnNotes = signal('');
   readonly returnQuantities = signal<Record<string, number | undefined>>({});
@@ -306,7 +320,10 @@ export class OrderDetailComponent {
   readonly numberFr = numberFr;
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.paymentFlow.stop());
+    this.destroyRef.onDestroy(() => {
+      this.paymentFlow.stop();
+      this.autoRefresh.stop();
+    });
     effect(() => {
       const container = this.orderStripeContainer()?.nativeElement;
       if (container && this.paymentFlow.clientSecret()) {
@@ -321,6 +338,28 @@ export class OrderDetailComponent {
       this.orders.loadComplianceDocuments(id);
       this.orders.loadPostPurchase(id);
     });
+  }
+
+  toggleAutoRefresh(): void {
+    this.autoRefresh.toggle();
+  }
+
+  private refreshMessages(): void {
+    const id = this.id();
+    if (!id) return;
+    const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
+    this.orders.loadOne(id);
+    this.orders.loadMessages(id).subscribe({
+      complete: () => {
+        if (scrollTop !== null && this.messagePanel()) {
+          this.messagePanel()!.nativeElement.scrollTop = scrollTop;
+        }
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.autoRefresh.stop();
   }
 
   canCancel(status?: string): boolean {
@@ -349,7 +388,7 @@ export class OrderDetailComponent {
   cancel(id: string): void {
     this.orders.cancelOrder(id).subscribe({
       next: () => this.toast.success('Commande annulée.'),
-      error: () => this.toast.error('Annulation impossible pour cette commande.')
+      error: (error: unknown) => this.toast.error('Annulation impossible', apiErrorMessage(error, 'Cette commande ne peut pas être annulée.'))
     });
   }
 
@@ -369,10 +408,11 @@ export class OrderDetailComponent {
   sendMessage(event: Event, id: string): void {
     event.preventDefault();
     const msg = this.messageDraft().trim();
-    if (!msg) return;
-    this.orders.postOrderMessage(id, msg).subscribe({
+    if (!msg || this.sendingMessage()) return;
+    this.sendingMessage.set(true);
+    this.orders.postOrderMessage(id, msg).pipe(finalize(() => this.sendingMessage.set(false))).subscribe({
       next: () => { this.messageDraft.set(''); this.toast.success('Message envoyé.'); },
-      error: () => this.toast.error('Message non envoyé.')
+      error: (error: unknown) => this.toast.error('Message non envoyé', apiErrorMessage(error))
     });
   }
 
@@ -396,6 +436,7 @@ export class OrderDetailComponent {
 
   requestReturn(event: Event, order: OrderDto): void {
     event.preventDefault();
+    if (this.submittingReturn()) return;
     const quantities = this.returnQuantities();
     const items = (order.items ?? [])
       .filter((item) => (quantities[item.id] ?? 0) > 0)
@@ -404,11 +445,12 @@ export class OrderDetailComponent {
       this.toast.warning('Retour impossible', 'Sélectionnez au moins une ligne à retourner.');
       return;
     }
+    this.submittingReturn.set(true);
     this.orders.requestReturn(order.id, {
       items,
       reason: this.returnReason().trim() || undefined,
       notes: this.returnNotes().trim() || undefined
-    }).subscribe({
+    }).pipe(finalize(() => this.submittingReturn.set(false))).subscribe({
       next: () => {
         this.returnQuantities.set({});
         this.returnReason.set('');
@@ -416,12 +458,13 @@ export class OrderDetailComponent {
         this.toast.success('Demande de retour envoyée.');
         this.orders.loadReturns(order.id);
       },
-      error: () => this.toast.error('Demande de retour impossible.')
+      error: (error: unknown) => this.toast.error('Demande de retour impossible', apiErrorMessage(error))
     });
   }
 
   requestExchange(event: Event, order: OrderDto): void {
     event.preventDefault();
+    if (this.submittingExchange()) return;
     const quantities = this.exchangeQuantities();
     const replacements = this.exchangeReplacements();
     const selected = (order.items ?? []).filter((item) => (quantities[item.id] ?? 0) > 0);
@@ -439,11 +482,12 @@ export class OrderDetailComponent {
       quantity: Math.min(quantities[item.id] ?? 0, item.quantity),
       replacementProductId: (replacements[item.id] ?? '').trim()
     }));
+    this.submittingExchange.set(true);
     this.orders.requestExchange(order.id, {
       items,
       reason: this.exchangeReason().trim() || undefined,
       notes: this.exchangeNotes().trim() || undefined
-    }).subscribe({
+    }).pipe(finalize(() => this.submittingExchange.set(false))).subscribe({
       next: () => {
         this.exchangeQuantities.set({});
         this.exchangeReplacements.set({});
@@ -452,7 +496,7 @@ export class OrderDetailComponent {
         this.toast.success('Demande d’échange envoyée.');
         this.orders.loadExchanges(order.id);
       },
-      error: () => this.toast.error('Demande d’échange impossible.')
+      error: (error: unknown) => this.toast.error('Demande d’échange impossible', apiErrorMessage(error))
     });
   }
 
@@ -462,7 +506,7 @@ export class OrderDetailComponent {
     if (!document.mediaId) return;
     this.mediaApi.download(document.mediaId).subscribe({
       next: (blob) => downloadBlob(blob, `${document.title || 'document'}.pdf`),
-      error: () => this.toast.error('Téléchargement impossible', 'Le document demandé est indisponible.')
+      error: (error: unknown) => this.toast.error('Téléchargement impossible', apiErrorMessage(error, 'Le document demandé est indisponible.'))
     });
   }
 }

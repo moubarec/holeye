@@ -2,8 +2,9 @@ import '@angular/compiler';
 import { DestroyRef, Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as ChangeDetectionScheduler, ɵEffectScheduler as EffectScheduler } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { TagDto } from '../../../api/models';
 import { CartService } from '../../../core/services/cart.service';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -17,7 +18,7 @@ function node(id: string, parentId: string | null = null, children: TreeNode[] =
   return { id, name: id, parentId, children, createdAt: '2026-01-01T00:00:00Z' };
 }
 
-function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: string }>; universe?: string } = {}) {
+function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: string }>; universe?: string; tags?: TagDto[] } = {}) {
   const filters = signal({
     query: '',
     categoryIds: [] as string[],
@@ -44,7 +45,11 @@ function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: st
     search: vi.fn(),
     patchFilters: vi.fn((patch: Record<string, unknown>) => filters.update((current) => ({ ...current, ...patch })))
   };
+  const tags = signal<TagDto[]>(options.tags ?? []);
+  catalogStub.tags = tags;
   const universe = signal(options.universe ?? 'jewelry');
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
+  const router = { url: '/catalog', navigate: vi.fn() };
   const injector = Injector.create({
     providers: [
       { provide: EffectScheduler, useValue: { add: () => undefined, schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
@@ -54,15 +59,15 @@ function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: st
       { provide: UniverseService, useValue: { universe, setUniverse: vi.fn((value: string) => universe.set(value)) } },
       { provide: AuthService, useValue: { isAuthenticated: signal(false) } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
-      { provide: Router, useValue: { url: '/catalog', navigate: vi.fn() } },
-      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+      { provide: Router, useValue: router },
+      { provide: ActivatedRoute, useValue: { queryParamMap: queryParams } },
       { provide: Title, useValue: { setTitle: vi.fn() } },
       { provide: Meta, useValue: { updateTag: vi.fn() } },
       { provide: DestroyRef, useValue: { onDestroy: () => () => undefined } }
     ]
   });
   const component = runInInjectionContext(injector, () => new CatalogComponent());
-  return { component, catalogStub, filters, universe };
+  return { component, catalogStub, filters, universe, tags, router, queryParams };
 }
 
 describe('CatalogComponent.visibleCategories', () => {
@@ -108,5 +113,69 @@ describe('CatalogComponent.visibleCategories', () => {
     });
 
     expect(component.visibleCategories()).toEqual([{ id: 'c-fermoirs', name: 'Fermoirs', depth: 0 }]);
+  });
+});
+
+describe('CatalogComponent filters', () => {
+  it('groups tags by their backend tag group', () => {
+    const { component } = setup({
+      tags: [
+        { id: 't1', groupId: 'g1', groupName: 'Finitions', name: 'Poli', createdAt: '' },
+        { id: 't2', groupId: 'g1', groupName: 'Finitions', name: 'Mat', createdAt: '' },
+        { id: 't3', groupId: 'g2', groupName: 'Usage', name: 'Atelier', createdAt: '' }
+      ]
+    });
+
+    expect(component.tagGroups().map((group) => `${group.name}:${group.tags.map((tag) => tag.name).join(',')}`)).toEqual([
+      'Finitions:Poli,Mat',
+      'Usage:Atelier'
+    ]);
+  });
+
+  it('writes filter changes to shareable query params', () => {
+    const { component, router } = setup();
+
+    component.setTag('REACH');
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ tag: 'REACH', universe: 'jewelry' }),
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      })
+    );
+  });
+
+  it('restores filters from query params without re-running the unchanged search', () => {
+    const { catalogStub, filters, queryParams, universe } = setup();
+    expect(catalogStub.search).toHaveBeenCalledTimes(1);
+
+    queryParams.next(
+      convertToParamMap({
+        q: 'argent',
+        category: 'c1,c2',
+        brand: 'b1',
+        tag: 'REACH',
+        minPrice: '10',
+        featured: '1',
+        sort: 'price,asc',
+        universe: 'beauty'
+      })
+    );
+
+    expect(filters()).toMatchObject({
+      query: 'argent',
+      categoryIds: ['c1', 'c2'],
+      brandId: 'b1',
+      tag: 'REACH',
+      minPrice: 10,
+      featured: true,
+      sort: 'price,asc',
+      universe: 'beauty'
+    });
+    expect(universe()).toBe('beauty');
+    expect(catalogStub.search).toHaveBeenCalledTimes(2);
+    expect(catalogStub.loadFacets).toHaveBeenCalledTimes(2);
   });
 });

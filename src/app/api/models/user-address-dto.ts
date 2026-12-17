@@ -8,8 +8,8 @@ export interface UserAddressDto {
   countryCode: string;
   firstName: string;
   id?: (string | null);
-  isDefaultBilling: boolean;
-  isDefaultShipping: boolean;
+  isDefaultBilling?: (boolean | null);
+  isDefaultShipping?: (boolean | null);
   lastName: string;
   line1: string;
   line2?: (string | null);

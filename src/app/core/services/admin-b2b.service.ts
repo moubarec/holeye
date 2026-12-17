@@ -55,6 +55,7 @@ import { quoteAdminControllerPdf as quotePdf } from '../../api/fn/admin-quotes/q
 import { quoteAdminControllerSend as sendQuote } from '../../api/fn/admin-quotes/quote-admin-controller-send';
 import { quoteAdminControllerUpdateItems as updateItems } from '../../api/fn/admin-quotes/quote-admin-controller-update-items';
 import { quoteAdminControllerUpdateQuoteStatus as updateQuoteStatus } from '../../api/fn/admin-quotes/quote-admin-controller-update-quote-status';
+import { userControllerGetUserById as getUserById } from '../../api/fn/users/user-controller-get-user-by-id';
 import { adminUserControllerListUsers as listUsers } from '../../api/fn/admin-users/admin-user-controller-list-users';
 import { adminUserControllerGetCustomerCompany as getCustomerCompany } from '../../api/fn/admin-users/admin-user-controller-get-customer-company';
 import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup } from '../../api/fn/admin-users/admin-customer-group-controller-update-customer-group';
@@ -277,6 +278,11 @@ export class AdminB2bService {
       tap((user) => this.users.update((items) => items.map((item) => (item.id === userId ? user : item)))),
       finalize(() => this.saving.set(false))
     );
+  }
+
+  /** Full user record for the admin detail drawer (never uses ambiguous PUT /users). */
+  loadUser(userId: string): Observable<UserDto> {
+    return this.api.invoke(getUserById, { id: userId });
   }
 
   loadCompanyProfile(userId: string): Observable<B2BCompanyProfileDto> {

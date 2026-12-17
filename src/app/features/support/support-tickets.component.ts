@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SupportTicketService } from '../../core/services/support-ticket.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formatDate } from '../../core/utils/format';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { createAutoRefresh } from '../../core/utils/auto-refresh';
 import { SupportTicketDto } from '../../api/models';
 
 @Component({
@@ -60,6 +61,9 @@ import { SupportTicketDto } from '../../api/models';
                   <option [ngValue]="100">100</option>
                 </select>
                 <button class="btn-ghost text-[11px]" type="button" [disabled]="tickets.ticketLoading()" (click)="refresh()">Actualiser</button>
+                <label class="flex items-center gap-1 text-[11px] text-ink-600">
+                  <input type="checkbox" [checked]="autoRefreshEnabled()" (change)="toggleAutoRefresh()" /> Auto (30 s)
+                </label>
               </div>
             </div>
             <div class="divide-y divide-ink-100">
@@ -92,7 +96,7 @@ import { SupportTicketDto } from '../../api/models';
               <p class="mt-1 text-[11px] text-ink-500">{{ t.status }} · {{ t.priority || '—' }} · {{ formatDate(t.createdAt) }}</p>
               @if (t.description) { <p class="mt-2 text-sm text-ink-700">{{ t.description }}</p> }
             </div>
-            <div class="max-h-[28rem] space-y-2 overflow-auto p-4">
+            <div #ticketMessages class="max-h-[28rem] space-y-2 overflow-auto p-4">
               @for (m of tickets.messages(); track m.id) {
                 <div class="rounded-lg bg-ink-50 p-3 text-sm">
                   <p class="text-[11px] font-semibold text-ink-700">{{ m.senderName || 'Support' }} <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
@@ -115,10 +119,13 @@ import { SupportTicketDto } from '../../api/models';
     </div>
   `
 })
-export class SupportTicketsComponent {
+export class SupportTicketsComponent implements OnDestroy {
   readonly tickets = inject(SupportTicketService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
+  private readonly messagePanel = viewChild<ElementRef<HTMLDivElement>>('ticketMessages');
+  private readonly autoRefresh = createAutoRefresh(() => this.refreshPreservingSelection());
+  readonly autoRefreshEnabled = this.autoRefresh.enabled;
 
   readonly subject = signal('');
   readonly description = signal('');
@@ -130,8 +137,34 @@ export class SupportTicketsComponent {
     this.tickets.load();
   }
 
+  toggleAutoRefresh(): void {
+    this.autoRefresh.toggle();
+  }
+
   refresh(): void {
     this.tickets.load(this.tickets.ticketPage(), true);
+  }
+
+  /** Refresh list + conversation without losing the selected ticket or scroll. */
+  private refreshPreservingSelection(): void {
+    const selectedId = this.tickets.current()?.id;
+    const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
+    this.refresh();
+    if (selectedId) {
+      this.tickets.loadMessages(selectedId).subscribe({
+        complete: () => this.restoreScroll(scrollTop)
+      });
+    }
+  }
+
+  private restoreScroll(scrollTop: number | null): void {
+    if (scrollTop !== null && this.messagePanel()) {
+      this.messagePanel()!.nativeElement.scrollTop = scrollTop;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.autoRefresh.stop();
   }
 
   goToPage(page: number): void {
@@ -140,7 +173,7 @@ export class SupportTicketsComponent {
   }
 
   select(ticket: SupportTicketDto): void {
-    if (ticket.id) this.tickets.select(ticket.id);
+    if (ticket.id) this.tickets.select(ticket.id).subscribe();
   }
 
   create(event: Event): void {
@@ -151,7 +184,7 @@ export class SupportTicketsComponent {
       orderId: this.orderId().trim() || undefined,
       priority: this.priority()
     }).subscribe({
-      next: (t) => { this.toast.success('Ticket créé.'); this.subject.set(''); this.description.set(''); this.orderId.set(''); this.tickets.select(t.id); },
+      next: (t) => { this.toast.success('Ticket créé.'); this.subject.set(''); this.description.set(''); this.orderId.set(''); this.tickets.select(t.id).subscribe(); },
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, 'Création du ticket impossible.'))
     });
   }
