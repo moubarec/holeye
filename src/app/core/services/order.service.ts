@@ -57,6 +57,14 @@ export class OrderService {
   readonly downloadingInvoiceId = signal<string | null>(null);
   readonly page = signal(0);
   readonly hasMore = signal(false);
+  readonly filterByStatus = signal<string | null>(null);
+  readonly filterSearch = signal('');
+
+  /** Return the status filter as an array for the API, or undefined. */
+  private getStatusParam(): (string | undefined)[] | undefined {
+    const v = this.filterByStatus();
+    return v != null ? [v] : undefined;
+  }
 
   readonly sortedOrders = computed(() =>
     [...this.orders()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -82,8 +90,20 @@ export class OrderService {
   private fetchPage(pageIndex: number, reset: boolean): void {
     this.loading.set(true);
     this.error.set(null);
+    const statusFilter = this.filterByStatus() != null
+      ? [this.filterByStatus() as 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED']
+      : undefined;
     this.api
-      .invoke(myOrders, { currency: 'EUR', page: pageIndex, size: 20, sort: ['createdAt,desc'] })
+      .invoke(myOrders, {
+        currency: 'EUR',
+        page: pageIndex,
+        size: 20,
+        sort: ['createdAt,desc'],
+        status: statusFilter,
+        createdAfter: undefined,
+        createdBefore: undefined,
+        search: this.filterSearch() || undefined,
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (result) => {

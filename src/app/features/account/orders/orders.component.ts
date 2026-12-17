@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { OrderService } from '../../../core/services/order.service';
 import { CartService } from '../../../core/services/cart.service';
@@ -17,7 +18,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
+  imports: [FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
@@ -42,6 +43,34 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
             <span class="ml-1 rounded-full bg-white/20 px-1.5 text-[10px] font-bold">{{ countFor(item.id) }}</span>
           </button>
         }
+        @if (filter() !== 'ALL') {
+          <button type="button" class="chip chip-primary" (click)="filter.set('ALL')">
+            <app-icon name="x" [size]="11" /> Réinitialiser
+          </button>
+        }
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderStatus">Statut</label>
+        <select id="orderStatus" class="input input-sm" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter">
+          <option value="ALL">Tous</option>
+          <option value="OPEN">En cours</option>
+          <option value="SHIPPED">Expédiées</option>
+          <option value="CLOSED">Clôturées</option>
+        </select>
+
+        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderSearch">Recherche</label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="14" /></span>
+          <input
+            id="orderSearch"
+            class="input input-sm pl-8"
+            placeholder="ID, PO, suivi, entreprise"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event.target.value)"
+            name="search"
+          />
+        </div>
       </div>
 
       @if (orders.loading() && orders.orders().length === 0) {
@@ -141,8 +170,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                     </div>
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
-                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Transport</p>
-                      <p class="mt-0.5 truncate font-semibold text-ink-900">{{ order.shippingCarrier || '—' }}</p>
+                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-900">{{ order.shippingCarrier || '—' }}</p>
                     </div>
                   </div>
 
@@ -156,80 +184,38 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                         <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                       </div>
                     }
-                  </div>
 
-                  <div class="space-y-1 border-t border-ink-200 pt-2.5 text-xs">
-                    <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
-                    <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
-                    <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
-                  </div>
-
-                  @if (order.reverseChargeApplied) {
-                    <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
-                  }
-
-                  <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">Ouvrir la page détail</a>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
-                      @if (orders.downloadingInvoiceId() === order.id) {
-                        <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
-                      } @else {
-                        <app-icon name="download" [size]="13" />
-                      }
-                      Facture PDF
-                    </button>
-                    <button type="button" class="btn-primary btn-sm" [disabled]="orders.busy()" (click)="reorder(order)">
-                      <app-icon name="cart" [size]="13" /> Réapprovisionner
-                    </button>
-                    @if (canCancel(order)) {
-                      <button type="button" class="btn-ghost btn-sm col-span-2 text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order)">
-                        <app-icon name="x" [size]="13" /> Annuler la commande
-                      </button>
-                    }
-                  </div>
-
-                  <!-- Suivi -->
-                  @if (orders.tracking(); as tracking) {
-                    @if (tracking.shipments.length > 0) {
-                      <div class="border-t border-ink-200 pt-3">
-                        <p class="label">Suivi d’expédition</p>
-                        @for (shipment of tracking.shipments; track shipment.id) {
-                          <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
-                            <div class="flex flex-wrap items-center justify-between gap-1">
-                              <span class="font-semibold text-ink-800">{{ shipment.carrier || 'Transporteur' }}</span>
-                              <app-status-badge kind="shipment" [status]="shipment.status" />
-                            </div>
-                            @if (shipment.trackingNumber) {
-                              <p class="mt-1 font-mono text-[10px] text-ink-500">{{ shipment.trackingNumber }}</p>
-                            }
-                            @for (event of shipment.trackingEvents; track event.id) {
-                              <p class="mt-1 flex items-start gap-1.5 leading-relaxed text-ink-600">
-                                <span class="mt-1 h-1 w-1 shrink-0 rounded-full bg-ink-400"></span>
-                                <span>{{ event.description }} <span class="text-ink-400">— {{ formatDate(event.occurredAt) }}</span></span>
-                              </p>
-                            }
-                          </div>
-                        }
-                      </div>
-                    }
-                  }
-
-                  <!-- Conformité -->
-                  @if (orders.complianceDocuments().length > 0) {
-                    <div class="border-t border-ink-200 pt-3">
-                      <p class="label">Documents de conformité</p>
-                      <div class="space-y-1">
-                        @for (document of orders.complianceDocuments(); track document.id) {
-                          <button type="button" class="flex w-full items-center gap-2 rounded-lg border border-ink-200 px-2.5 py-1.5 text-left text-[11px] hover:border-ink-400 hover:bg-ink-50" (click)="downloadDocument(document)">
-                            <app-icon name="file" [size]="12" class="shrink-0 text-ink-400" />
-                            <span class="min-w-0 flex-1 truncate font-semibold text-ink-700">{{ document.title }}</span>
-                            <app-icon name="download" [size]="12" class="shrink-0 text-ink-400" />
-                          </button>
-                        }
-                      </div>
+                    <div class="space-y-1 border-t border-ink-200 pt-2.5 text-xs">
+                      <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                     </div>
-                  }
+
+                    @if (order.reverseChargeApplied) {
+                      <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
+                    }
+
+                    <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">Ouvrir la page détail</a>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
+                        @if (orders.downloadingInvoiceId() === order.id) {
+                          <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
+                        } @else {
+                          <app-icon name="download" [size]="13" />
+                        }
+                        Facture PDF
+                      </button>
+                      <button type="button" class="btn-primary btn-sm" [disabled]="orders.busy()" (click)="reorder(order)">
+                        <app-icon name="cart" [size]="13" /> Réapprovisionner
+                      </button>
+                      @if (canCancel(order)) {
+                        <button type="button" class="btn-ghost btn-sm col-span-2 text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order)">
+                          <app-icon name="x" [size]="13" /> Annuler la commande
+                        </button>
+                      }
+                    </div>
+                  </div>
                 </div>
               </div>
             } @else {
@@ -261,6 +247,8 @@ export class OrdersComponent {
   readonly numberFr = numberFr;
 
   readonly filter = signal<OrderFilter>('ALL');
+  readonly search = signal('');
+
   readonly selected = signal<OrderDto | null>(null);
 
   readonly filters: Array<{ id: OrderFilter; label: string }> = [
@@ -281,6 +269,15 @@ export class OrdersComponent {
     });
   });
 
+  /** Client-side filter applied on top of server‑side results. */
+  readonly filteredOrdersWithServer = computed(() => {
+    const serverFilter = this.orders.filterByStatus();
+    if (!serverFilter) return this.orders.orders();
+    if (this.filter() === 'ALL') return this.orders.orders().filter((o) => o.status === serverFilter);
+    const status = serverFilter;
+    return this.orders.orders().filter((order) => order.status === status);
+  });
+
   constructor() {
     this.orders.load();
     effect(() => {
@@ -289,6 +286,14 @@ export class OrdersComponent {
       if (!this.selected() || !list.some((order) => order.id === this.selected()?.id)) {
         this.select(list[0]);
       }
+    });
+
+    // Sync component filters to order service signals
+    effect(() => {
+      const f = this.filter();
+      const s = this.search();
+      this.orders.filterByStatus.set(f === 'ALL' ? null : f);
+      this.orders.filterSearch.set(s);
     });
   }
 
@@ -361,12 +366,10 @@ export class OrdersComponent {
                 this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
               }
             },
-            error: (error: unknown) =>
-              this.toast.error('Document indisponible', apiErrorMessage(error))
+            error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
           });
         },
-        error: (error: unknown) =>
-          this.toast.error('Document indisponible', apiErrorMessage(error))
+        error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
       });
       return;
     }

@@ -11,6 +11,10 @@ import { PagedModelOrderDto } from '../../models/paged-model-order-dto';
 
 export interface OrderControllerMyOrdersPage$Params {
   currency?: string;
+  status?: Array<'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED'>;
+  createdAfter?: string;
+  createdBefore?: string;
+  search?: string;
 
 /**
  * Zero-based page index
@@ -32,6 +36,10 @@ export function orderControllerMyOrdersPage(http: HttpClient, rootUrl: string, p
   const rb = new RequestBuilder(rootUrl, orderControllerMyOrdersPage.PATH, 'get');
   if (params) {
     rb.query('currency', params.currency, {});
+    rb.query('status', params.status, {});
+    rb.query('createdAfter', params.createdAfter, {});
+    rb.query('createdBefore', params.createdBefore, {});
+    rb.query('search', params.search, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
     rb.query('sort', params.sort, {"style":"form","explode":true});
