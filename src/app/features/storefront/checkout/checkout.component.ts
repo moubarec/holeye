@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CheckoutService } from '../../../core/services/checkout.service';
+import { PaymentFlowService, isSuccessfulPaymentStatus } from '../../../core/services/payment-flow.service';
+import { CheckoutPaymentMethod } from '../../../core/services/payment.service';
 import { CartService } from '../../../core/services/cart.service';
 import { CompanyProfileService } from '../../../core/services/company-profile.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -96,6 +99,49 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
         }
       </ol>
 
+      @if (paymentFlow.status() || paymentIntentClientSecret() || paymentFlow.error()) {
+        <div class="mt-4 rounded-xl border border-brass-300 bg-brass-50 px-4 py-3 text-xs text-brass-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-bold">Paiement en ligne</p>
+            @if (paymentStatus()) {
+              <app-status-badge kind="payment" [status]="paymentStatus() || undefined" />
+            }
+            @if (paymentFlow.polling()) {
+              <span class="inline-flex items-center gap-1.5 text-[11px] text-brass-800">
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-brass-300 border-t-brass-800"></span>
+                Vérification du statut…
+              </span>
+            }
+          </div>
+          <p class="mt-1">
+            @if (paymentIntentOrderId()) {
+              Commande <span class="font-mono">{{ paymentIntentOrderId() }}</span>.
+            }
+            La confirmation finale (3DS/SEPA) est gérée par le fournisseur configuré côté backend; le webhook met à jour le statut de la commande.
+          </p>
+          @if (paymentFlow.error()) {
+            <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
+          }
+          @if (paymentIntentClientSecret() && !paymentSucceeded()) {
+            <p class="mt-1 text-[11px]">Intent actif — secret de client masqué pour éviter tout affichage accidentel.</p>
+          }
+          <div class="mt-2 flex flex-wrap gap-2">
+            @if (paymentIntentOrderId()) {
+              <a class="btn-outline" [routerLink]="['/account/orders', paymentIntentOrderId()]">Voir le statut de la commande</a>
+            }
+            @if (!paymentSucceeded() && paymentIntentOrderId()) {
+              <button type="button" class="btn-ghost" [disabled]="paymentFlow.busy()" (click)="retryOnlinePayment()">
+                Nouvelle tentative de paiement
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (resumingSession()) {
+        <div class="mt-4 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-xs text-ink-600">Restauration de votre session de commande en cours…</div>
+      }
+
       @if (checkout.confirmedOrder(); as order) {
         <!-- Confirmation -->
         <div class="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -178,8 +224,12 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
         <div class="mt-5 grid items-start gap-5 lg:grid-cols-[1.55fr_1fr]">
           <div class="space-y-4">
             @if (checkout.error()) {
-              <div class="flex gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
-                <app-icon name="alert" [size]="15" class="mt-0.5 shrink-0" /> {{ checkout.error() }}
+              <div class="flex flex-wrap items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+                <app-icon name="alert" [size]="15" class="mt-0.5 shrink-0" />
+                <span class="min-w-0 flex-1">{{ checkout.error() }}</span>
+                @if (sessionExpired()) {
+                  <button type="button" class="btn-outline" (click)="restartCheckout()">Recréer la commande depuis le panier</button>
+                }
               </div>
             }
 
@@ -380,7 +430,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                       <button
                         type="button"
                         class="flex items-start gap-3 rounded-xl border p-3 text-left transition"
-                        [class]="draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-50 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                        [disabled]="!isPaymentMethodAvailable(option.id)"
+                        [class]="(draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-50 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400') + (isPaymentMethodAvailable(option.id) ? '' : ' cursor-not-allowed opacity-50')"
                         (click)="selectPayment(option.id)"
                       >
                         <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
@@ -389,6 +440,9 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                         <span class="min-w-0 flex-1">
                           <span class="block text-xs font-bold text-ink-900">{{ option.label }}</span>
                           <span class="mt-0.5 block text-[11px] leading-relaxed text-ink-500">{{ option.description }}</span>
+                          @if (!isPaymentMethodAvailable(option.id)) {
+                            <span class="mt-1 block text-[10px] font-semibold text-red-600">Indisponible pour ce compte</span>
+                          }
                         </span>
                         <span class="mt-1 h-4 w-4 shrink-0 rounded-full border-2" [class]="draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-900' : 'border-ink-300'"></span>
                       </button>
@@ -573,8 +627,11 @@ export class CheckoutComponent {
   readonly company = inject(CompanyProfileService);
   private readonly auth = inject(AuthService);
   private readonly orders = inject(OrderService);
+  readonly paymentFlow = inject(PaymentFlowService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly shippingOptions = this.checkout.shippingOffers;
   readonly shippingOffersLoading = this.checkout.shippingOffersLoading;
@@ -589,6 +646,12 @@ export class CheckoutComponent {
   private readonly hydrated = signal(false);
   readonly relays = signal<PickupRelayDto[]>([]);
   readonly relaysLoading = signal(false);
+  readonly paymentIntentClientSecret = computed(() => this.paymentFlow.clientSecret());
+  readonly paymentIntentOrderId = computed(() => this.paymentFlow.orderId());
+  readonly paymentStatus = computed(() => this.paymentFlow.status());
+  readonly paymentSucceeded = computed(() => isSuccessfulPaymentStatus(this.paymentFlow.status()));
+  readonly resumingSession = signal(false);
+  readonly sessionExpired = signal(false);
 
   readonly preview = computed(() => this.checkout.preview());
   readonly billingAddress = computed(() =>
@@ -628,19 +691,62 @@ export class CheckoutComponent {
   });
   readonly paymentValid = computed(() => {
     const draft = this.draft();
-    return draft.paymentMethod !== 'MANUAL' || Boolean(draft.manualPaymentMethod);
+    return (
+      this.paymentFlow.isMethodAvailable(draft.paymentMethod as CheckoutPaymentMethod) &&
+      (draft.paymentMethod !== 'MANUAL' || Boolean(draft.manualPaymentMethod))
+    );
   });
   readonly estimatedTotalTtc = computed(
     () => this.cart.totalTtc() + (this.selectedShipping().price ?? 0)
   );
 
   constructor() {
-    this.checkout.reset();
+    this.checkout.reset(false);
     this.cart.load();
     if (this.auth.isAuthenticated()) {
       this.company.load();
       this.company.loadAddresses();
     }
+    this.destroyRef.onDestroy(() => this.paymentFlow.stop());
+
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const query = this.route.snapshot.queryParamMap;
+      const sessionId = params.get('sessionId') || query.get('sessionId');
+      const returnOrderId = query.get('orderId');
+      const isPaymentReturn = this.route.snapshot.url.some(
+        (segment) => segment.path === 'return' || segment.path === 'payment-return'
+      );
+
+      if (isPaymentReturn || returnOrderId) {
+        this.paymentFlow.reconcileReturn(returnOrderId);
+      }
+
+      if (sessionId) {
+        this.resumingSession.set(true);
+        this.checkout.loadSession(sessionId).subscribe({
+          next: (session) => {
+            this.resumingSession.set(false);
+            this.sessionExpired.set(false);
+            this.hydrateDraftFromSession(session);
+            this.refreshShippingOffers();
+            this.toast.info('Session reprise', 'Votre checkout a été restauré.');
+          },
+          error: (error: unknown) => {
+            this.resumingSession.set(false);
+            this.sessionExpired.set(this.checkout.isExpiredSessionError(error));
+            this.checkout.error.set(apiErrorMessage(error, 'Session de checkout expirée ou introuvable.'));
+          }
+        });
+      } else if (!isPaymentReturn) {
+        const persisted = this.checkout.getPersistedSessionId();
+        if (persisted && !this.checkout.session()) {
+          this.checkout.loadSession(persisted).subscribe({
+            next: (session) => this.hydrateDraftFromSession(session),
+            error: () => this.checkout.clearPersistedSessionId()
+          });
+        }
+      }
+    });
     effect(() => {
       if (this.hydrated()) return;
       const shipping = this.company.defaultShippingAddress();
@@ -746,6 +852,7 @@ export class CheckoutComponent {
   }
 
   selectPayment(method: CheckoutDraft['paymentMethod']): void {
+    if (!this.paymentFlow.isMethodAvailable(method as CheckoutPaymentMethod)) return;
     this.patchDraft({
       paymentMethod: method,
       manualPaymentMethod:
@@ -826,10 +933,39 @@ export class CheckoutComponent {
       next: (order) => {
         this.cart.load(true);
         this.toast.success('Commande confirmée', `Référence ${order.id}`);
+        if (this.needsOnlinePayment()) this.startOnlinePayment(order.id);
       },
       error: (error: unknown) =>
         this.checkout.error.set(apiErrorMessage(error, 'La commande n’a pas pu être créée.'))
     });
+  }
+
+  startOnlinePayment(orderId: string | undefined): void {
+    if (!orderId) return;
+    this.paymentFlow.start(orderId, this.draft().paymentMethod as CheckoutPaymentMethod);
+  }
+
+  retryOnlinePayment(): void {
+    const orderId = this.paymentIntentOrderId();
+    if (!orderId) return;
+    this.paymentFlow.retry(orderId, this.draft().paymentMethod as CheckoutPaymentMethod);
+  }
+
+  needsOnlinePayment(): boolean {
+    const method = this.draft().paymentMethod;
+    return ['CREDIT_CARD', 'SEPA_DEBIT'].includes(method) && this.paymentFlow.isMethodAvailable(method as CheckoutPaymentMethod);
+  }
+
+  isPaymentMethodAvailable(method: CheckoutPaymentMethod): boolean {
+    return this.paymentFlow.isMethodAvailable(method);
+  }
+
+  restartCheckout(): void {
+    this.sessionExpired.set(false);
+    this.checkout.reset();
+    this.hydrated.set(false);
+    const shipping = this.company.defaultShippingAddress();
+    if (shipping) this.hydrateFromProfile();
   }
 
   downloadInvoice(orderId: string | undefined): void {
@@ -876,6 +1012,29 @@ export class CheckoutComponent {
       paymentMethod: draft.paymentMethod,
       manualPaymentMethod: draft.manualPaymentMethod
     });
+  }
+
+  private hydrateDraftFromSession(session: import('../../../api/models').CheckoutSessionView): void {
+    const draft = this.draft();
+    this.draft.set({
+      ...draft,
+      email: session.email ?? draft.email,
+      shippingAddress: session.shippingAddress ? { ...session.shippingAddress } : draft.shippingAddress,
+      billingAddress: session.billingAddress ? { ...session.billingAddress } : draft.billingAddress,
+      shippingCarrier: session.shippingCarrier ?? draft.shippingCarrier,
+      shippingMethod: session.shippingMethod ?? draft.shippingMethod,
+      shippingServiceCode: session.shippingServiceCode ?? draft.shippingServiceCode,
+      deliveryMode: session.deliveryMode ?? draft.deliveryMode,
+      pickupRelayId: session.pickupRelayId ?? draft.pickupRelayId,
+      pickupRelayCode: session.pickupRelayCode ?? draft.pickupRelayCode,
+      customerPoNumber: session.customerPoNumber ?? draft.customerPoNumber,
+      paymentMethod: (session.paymentMethod as CheckoutDraft['paymentMethod']) ?? draft.paymentMethod,
+      manualPaymentMethod:
+        (session.manualPaymentMethod as CheckoutDraft['manualPaymentMethod']) ?? draft.manualPaymentMethod,
+      couponCode: session.couponCode ?? draft.couponCode,
+      notes: session.notes ?? draft.notes
+    });
+    this.hydrated.set(true);
   }
 
   private hydrateFromProfile(): void {

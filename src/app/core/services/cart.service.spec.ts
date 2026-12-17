@@ -12,7 +12,30 @@ const emptyCart: CartDto = { id: 'cart-1', items: [], currency: 'EUR' };
 function setup(authenticated: boolean) {
   const isAuthenticated = signal(authenticated);
   const calls: Array<{ path: string; params: any }> = [];
-  const scheduledEffects: Array<{ run: () => void; zone: { run: <T>(fn: () => T) => T } | null }> = [];
+  type FakeEffect = { run: () => void; zone?: { run: <T>(fn: () => T) => T } | null; dirty?: boolean };
+  const effects: FakeEffect[] = [];
+  const effectScheduler = {
+    add: (handle: FakeEffect) => {
+      handle.dirty = true;
+      if (!effects.includes(handle)) effects.push(handle);
+    },
+    schedule: (handle: FakeEffect) => {
+      handle.dirty = true;
+      if (!effects.includes(handle)) effects.push(handle);
+    },
+    remove: (handle: FakeEffect) => {
+      const index = effects.indexOf(handle);
+      if (index >= 0) effects.splice(index, 1);
+    },
+    flush: () => {
+      for (const handle of [...effects]) {
+        if (!handle.dirty) continue;
+        handle.dirty = false;
+        if (handle.zone) handle.zone.run(() => handle.run());
+        else handle.run();
+      }
+    }
+  };
   const api = {
     invoke: vi.fn((fn: any, params: any) => {
       calls.push({ path: fn.PATH, params });
@@ -21,26 +44,14 @@ function setup(authenticated: boolean) {
   };
   const injector = Injector.create({
     providers: [
-      {
-        provide: EffectScheduler,
-        useValue: {
-          schedule: (effect: (typeof scheduledEffects)[number]) => scheduledEffects.push(effect),
-          remove: () => undefined,
-          flush: () => undefined
-        }
-      },
+      { provide: EffectScheduler, useValue: effectScheduler },
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: Api, useValue: api },
       { provide: AuthService, useValue: { isAuthenticated } }
     ]
   });
   const service = runInInjectionContext(injector, () => new CartService());
-  const flushEffects = () => {
-    for (const effect of scheduledEffects) {
-      if (effect.zone) effect.zone.run(() => effect.run());
-      else effect.run();
-    }
-  };
+  const flushEffects = () => effectScheduler.flush();
   return { service, api, calls, isAuthenticated, flushEffects };
 }
 

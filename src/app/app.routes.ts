@@ -231,6 +231,31 @@ export const routes: Routes = [
       },
       {
         path: 'checkout',
+        pathMatch: 'full',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/storefront/checkout/checkout.component').then(
+            (module) => module.CheckoutComponent
+          )
+      },
+      {
+        path: 'checkout/session/:sessionId',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/storefront/checkout/checkout.component').then(
+            (module) => module.CheckoutComponent
+          )
+      },
+      {
+        path: 'checkout/return',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/storefront/checkout/checkout.component').then(
+            (module) => module.CheckoutComponent
+          )
+      },
+      {
+        path: 'checkout/payment-return',
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/storefront/checkout/checkout.component').then(

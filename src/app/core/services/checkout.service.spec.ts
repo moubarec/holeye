@@ -1,9 +1,12 @@
 import '@angular/compiler';
 import { Injector, runInInjectionContext } from '@angular/core';
 import { of, throwError } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
-import { CheckoutPricingPreviewDto, CheckoutRequest } from '../../api/models';
+import { CheckoutPricingPreviewDto, CheckoutRequest, CheckoutSessionView, OrderDto } from '../../api/models';
+import { checkoutSessionControllerConfirm as confirmFn } from '../../api/fn/checkout-session/checkout-session-controller-confirm';
+import { checkoutSessionControllerGetSession as getSessionFn } from '../../api/fn/checkout-session/checkout-session-controller-get-session';
+import { checkoutSessionControllerReview as reviewFn } from '../../api/fn/checkout-session/checkout-session-controller-review';
 import { CheckoutService } from './checkout.service';
 
 function previewFor(method: string | undefined): CheckoutPricingPreviewDto {
@@ -21,12 +24,19 @@ function previewFor(method: string | undefined): CheckoutPricingPreviewDto {
   } as CheckoutPricingPreviewDto;
 }
 
-function setup(behavior: 'ok' | 'error' = 'ok') {
-  const calls: Array<{ path: string; body: any }> = [];
+function setup(
+  behavior: 'ok' | 'error' = 'ok',
+  responses: Record<string, unknown> = {},
+  error: unknown = new Error('unavailable')
+) {
+  const calls: Array<{ path: string; params: any; body: any }> = [];
   const api = {
     invoke: vi.fn((fn: any, params: any) => {
-      calls.push({ path: fn.PATH, body: params?.body });
-      if (behavior === 'error') return throwError(() => new Error('unavailable'));
+      calls.push({ path: fn.PATH, params, body: params?.body });
+      if (behavior === 'error') return throwError(() => error);
+      if (Object.prototype.hasOwnProperty.call(responses, fn.PATH)) {
+        return of(responses[fn.PATH]);
+      }
       return of(previewFor(params?.body?.shippingMethod));
     })
   };
@@ -93,5 +103,51 @@ describe('CheckoutService.fetchShippingOffers', () => {
     expect(service.shippingOffers()).toEqual([]);
     expect(service.shippingOffersLoading()).toBe(false);
     expect(service.shippingOffersError()).toBeTruthy();
+  });
+});
+
+describe('CheckoutService session resume', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('restores both session and review, then infers the step', () => {
+    const session = { id: 'checkout-1', step: 'PAYMENT', email: 'buyer@example.test' } as CheckoutSessionView;
+    const reviewed = { ...session, step: 'REVIEW' } as CheckoutSessionView;
+    const { service, calls } = setup('ok', {
+      [getSessionFn.PATH]: session,
+      [reviewFn.PATH]: reviewed
+    });
+
+    service.loadSession('checkout-1').subscribe();
+
+    expect(calls.map((call) => call.path)).toEqual([getSessionFn.PATH, reviewFn.PATH]);
+    expect(service.session()).toEqual(reviewed);
+    expect(service.step()).toBe(3);
+    expect(sessionStorage.getItem('holeye.checkout.sessionId.v1')).toBe('checkout-1');
+  });
+
+  it('clears a stale session id on 404/410', () => {
+    sessionStorage.setItem('holeye.checkout.sessionId.v1', 'stale');
+    const staleError = { status: 410 };
+    const { service } = setup('error', {}, staleError);
+
+    service.loadSession('stale').subscribe({ error: () => undefined });
+
+    expect(sessionStorage.getItem('holeye.checkout.sessionId.v1')).toBeNull();
+    expect(service.isExpiredSessionError(staleError)).toBe(true);
+  });
+
+  it('reuses the confirm idempotency key for the same session', () => {
+    const order = { id: 'order-1', status: 'PENDING_PAYMENT' } as OrderDto;
+    const { service, calls } = setup('ok', { [confirmFn.PATH]: order });
+
+    service.confirm('checkout-1').subscribe();
+    service.confirm('checkout-1').subscribe();
+
+    expect(calls).toHaveLength(2);
+    expect(calls[0].params['Idempotency-Key']).toBeTruthy();
+    expect(calls[1].params['Idempotency-Key']).toBe(calls[0].params['Idempotency-Key']);
+    expect(sessionStorage.getItem('holeye.checkout.sessionId.v1')).toBeNull();
   });
 });

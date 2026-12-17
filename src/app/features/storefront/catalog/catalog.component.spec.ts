@@ -47,7 +47,7 @@ function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: st
   const universe = signal(options.universe ?? 'jewelry');
   const injector = Injector.create({
     providers: [
-      { provide: EffectScheduler, useValue: { schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
+      { provide: EffectScheduler, useValue: { add: () => undefined, schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: CatalogService, useValue: catalogStub },
       { provide: CartService, useValue: { add: vi.fn(() => of({})) } },

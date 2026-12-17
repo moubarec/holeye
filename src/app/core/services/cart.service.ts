@@ -317,6 +317,9 @@ export class CartService {
   }
 
   fetchPricingPreview(): void {
+    // Use the typed pricing preview only. The backend's legacy
+    // GET /cart/{cartId}/tax-preview endpoint is intentionally not wired: its
+    // response is untyped/legacy and may express amounts in major units.
     // The pricing preview endpoint requires authentication; guests see the
     // estimate only after login (checkout computes the definitive price).
     if (this.isGuest()) {
