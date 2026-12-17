@@ -1834,8 +1834,12 @@ export class B2bCatalogComponent {
   downloadDocument(document: ProductDocumentDto): void {
     this.mediaApi.getMetadata(document.mediaId).subscribe({
       next: (media) => {
-        this.mediaApi.download(document.mediaId).subscribe({
-          next: (blob) => downloadBlob(blob, media.fileName || document.title),
+        this.mediaApi.downloadNamed(document.mediaId, media.fileName || document.title).subscribe({
+          next: ({ blob, filename }) => {
+            if (!downloadBlob(blob, filename)) {
+              this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
+            }
+          },
           error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
         });
       },

@@ -1,5 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
-import { clampQuantity, downloadBlob, majorToMinor, minorToMajor, money, moneyMinor } from './format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  clampQuantity,
+  downloadBlob,
+  downloadBlobResponse,
+  filenameFromContentDisposition,
+  majorToMinor,
+  minorToMajor,
+  money,
+  moneyMinor
+} from './format';
 
 describe('clampQuantity', () => {
   it('applies the MOQ and quantity step', () => {
@@ -13,6 +22,8 @@ describe('clampQuantity', () => {
 });
 
 describe('downloadBlob', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('creates a downloadable Blob URL with the requested filename', () => {
     const createObjectURL = vi.fn(() => 'blob:test');
     const revokeObjectURL = vi.fn();
@@ -20,10 +31,47 @@ describe('downloadBlob', () => {
     Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
 
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    downloadBlob(new Blob(['test'], { type: 'application/pdf' }), 'facture.pdf');
+    expect(downloadBlob(new Blob(['test'], { type: 'application/pdf' }), 'facture.pdf')).toBe(true);
 
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('does not create a URL for an empty or missing blob', () => {
+    const createObjectURL = vi.fn(() => 'blob:test');
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    expect(downloadBlob(new Blob([]), 'vide.pdf')).toBe(false);
+    expect(downloadBlob(null, 'absent.pdf')).toBe(false);
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('parses quoted and UTF-8 Content-Disposition filenames', () => {
+    expect(filenameFromContentDisposition('attachment; filename="devis-123.pdf"')).toBe('devis-123.pdf');
+    expect(filenameFromContentDisposition("attachment; filename*=UTF-8''facture%20%C3%A9t%C3%A9.pdf")).toBe('facture été.pdf');
+    expect(filenameFromContentDisposition('attachment; filename=../secret.pdf')).toBe('secret.pdf');
+    expect(filenameFromContentDisposition(null)).toBeNull();
+  });
+
+  it('uses the backend filename for a response and falls back when absent', () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:test', configurable: true });
+
+    expect(
+      downloadBlobResponse(
+        {
+          body: new Blob(['pdf']),
+          headers: { get: () => 'attachment; filename="backend.pdf"' }
+        },
+        'fallback.pdf'
+      )
+    ).toBe(true);
+    expect((click.mock.instances[0] as HTMLAnchorElement).download).toBe('backend.pdf');
+
+    expect(downloadBlobResponse({ body: new Blob(['pdf']), headers: { get: () => null } }, 'fallback.pdf')).toBe(true);
+    expect((click.mock.instances[1] as HTMLAnchorElement).download).toBe('fallback.pdf');
   });
 });
 

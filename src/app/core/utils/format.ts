@@ -373,16 +373,63 @@ export function clampQuantity(value: number, minimum: number, step: number): num
   return min + Math.ceil((value - min) / increment) * increment;
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.rel = 'noopener';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+function sanitizeDownloadFilename(value: string): string | null {
+  let cleaned = value.replace(/[\r\n\t]/g, '').trim();
+  while (/^(?:\.\.?[\\/]|[\\/])/.test(cleaned)) {
+    cleaned = cleaned.replace(/^(?:\.\.?[\\/]|[\\/])/, '');
+  }
+  cleaned = cleaned.replace(/[\\/]/g, '_').replace(/^\.+/, '').trim();
+  return cleaned || null;
+}
+
+/** Reads `filename`/`filename*` from a backend `Content-Disposition` header. */
+export function filenameFromContentDisposition(header?: string | null): string | null {
+  if (!header) return null;
+  const encoded = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(header)?.[1];
+  if (encoded) {
+    try {
+      return sanitizeDownloadFilename(decodeURIComponent(encoded.replace(/^['"]|['"]$/g, '')));
+    } catch {
+      // Fall through to the non-encoded filename below.
+    }
+  }
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(header);
+  return sanitizeDownloadFilename((plain?.[1] ?? plain?.[2] ?? '').trim());
+}
+
+/** Returns false instead of creating an empty/invalid download. */
+export function downloadBlob(blob: Blob | null | undefined, filename: string): boolean {
+  if (!(blob instanceof Blob) || blob.size === 0) return false;
+  const safeName = sanitizeDownloadFilename(filename) ?? 'telechargement';
+  let url: string | undefined;
+  let anchor: HTMLAnchorElement | undefined;
+  try {
+    url = URL.createObjectURL(blob);
+    anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = safeName;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    anchor?.remove();
+    if (url) {
+      const objectUrl = url;
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+    }
+  }
+}
+
+/** Downloads a response body using the backend filename when present. */
+export function downloadBlobResponse(
+  response: { body?: Blob | null; headers?: { get(name: string): string | null } | null } | null | undefined,
+  fallbackFilename: string
+): boolean {
+  const filename = filenameFromContentDisposition(response?.headers?.get('content-disposition')) ?? fallbackFilename;
+  return downloadBlob(response?.body, filename);
 }
 
 export function slugifySku(value: string): string {

@@ -353,10 +353,13 @@ export class OrdersComponent {
     if (document.mediaId) {
       this.mediaApi.getMetadata(document.mediaId).subscribe({
         next: (media) => {
-          this.mediaApi.download(document.mediaId as string).subscribe({
-            next: (blob) => {
-              const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
-              downloadBlob(blob, `${document.code ?? document.title ?? 'document'}${extension}`);
+          const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
+          const fallback = `${document.code ?? document.title ?? 'document'}${extension}`;
+          this.mediaApi.downloadNamed(document.mediaId as string, fallback).subscribe({
+            next: ({ blob, filename }) => {
+              if (!downloadBlob(blob, filename)) {
+                this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
+              }
             },
             error: (error: unknown) =>
               this.toast.error('Document indisponible', apiErrorMessage(error))

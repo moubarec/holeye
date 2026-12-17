@@ -504,8 +504,12 @@ export class OrderDetailComponent implements OnDestroy {
 
   downloadDocument(document: ProductDocumentDto): void {
     if (!document.mediaId) return;
-    this.mediaApi.download(document.mediaId).subscribe({
-      next: (blob) => downloadBlob(blob, `${document.title || 'document'}.pdf`),
+    this.mediaApi.downloadNamed(document.mediaId, `${document.title || 'document'}.pdf`).subscribe({
+      next: ({ blob, filename }) => {
+        if (!downloadBlob(blob, filename)) {
+          this.toast.error('Téléchargement impossible', 'Le fichier retourné est vide.');
+        }
+      },
       error: (error: unknown) => this.toast.error('Téléchargement impossible', apiErrorMessage(error, 'Le document demandé est indisponible.'))
     });
   }

@@ -31,7 +31,7 @@ import { orderControllerRequestReturn as requestReturn } from '../../api/fn/orde
 import { orderControllerRequestExchange as requestExchange } from '../../api/fn/orders/order-controller-request-exchange';
 import { invoiceControllerOrderInvoicePdf as orderInvoicePdf } from '../../api/fn/invoices/invoice-controller-order-invoice-pdf';
 import { apiErrorMessage } from '../utils/api-error';
-import { downloadBlob } from '../utils/format';
+import { downloadBlobResponse } from '../utils/format';
 import { CartService } from './cart.service';
 import { ToastService } from './toast.service';
 
@@ -153,10 +153,14 @@ export class OrderService {
   downloadInvoice(orderId: string): void {
     this.downloadingInvoiceId.set(orderId);
     this.api
-      .invoke(orderInvoicePdf, { orderId })
+      .invoke$Response(orderInvoicePdf, { orderId })
       .pipe(finalize(() => this.downloadingInvoiceId.set(null)))
       .subscribe({
-        next: (blob) => downloadBlob(blob, `facture-${orderId}.pdf`),
+        next: (response) => {
+          if (!downloadBlobResponse(response, `facture-${orderId}.pdf`)) {
+            this.toast.error('Facture indisponible', 'Le fichier retourné est vide.');
+          }
+        },
         error: (error: unknown) => this.toast.error('Facture indisponible', apiErrorMessage(error))
       });
   }

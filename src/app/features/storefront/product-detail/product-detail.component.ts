@@ -598,8 +598,12 @@ export class ProductDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (metadata) => {
-          this.mediaApi.download(media.id).subscribe({
-            next: (blob) => downloadBlob(blob, metadata.fileName || media.fileName),
+          this.mediaApi.downloadNamed(media.id, metadata.fileName || media.fileName).subscribe({
+            next: ({ blob, filename }) => {
+              if (!downloadBlob(blob, filename)) {
+                this.toast.error('Fichier indisponible', 'Le fichier retourné est vide.');
+              }
+            },
             error: (error: unknown) => this.toast.error('Fichier indisponible', apiErrorMessage(error))
           });
         },
@@ -664,11 +668,13 @@ export class ProductDetailComponent {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (media) => {
-            this.mediaApi.download(document.mediaId as string).subscribe({
-              next: (blob) => {
-                const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
-                const baseName = document.code ?? document.title ?? 'document';
-                downloadBlob(blob, `${baseName}${extension}`);
+            const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
+            const baseName = document.code ?? document.title ?? 'document';
+            this.mediaApi.downloadNamed(document.mediaId as string, `${baseName}${extension}`).subscribe({
+              next: ({ blob, filename }) => {
+                if (!downloadBlob(blob, filename)) {
+                  this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
+                }
               },
               error: (error: unknown) =>
                 this.toast.error('Document indisponible', apiErrorMessage(error))
