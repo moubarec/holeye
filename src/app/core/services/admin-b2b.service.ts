@@ -63,6 +63,7 @@ import { adminUserControllerSetCustomerKybStatus as setCustomerKybStatus } from 
 import { orderAdminControllerSearch as search } from '../../api/fn/admin-orders/order-admin-controller-search';
 import { orderAdminControllerSetAutoShipEnabled as setAutoShipEnabled } from '../../api/fn/admin-orders/order-admin-controller-set-auto-ship-enabled';
 import { orderAdminControllerValidate as validateOrder } from '../../api/fn/admin-orders/order-admin-controller-validate';
+import { orderPaymentControllerPay as payOrderAdmin } from '../../api/fn/orders/order-payment-controller-pay';
 import { orderAdminControllerPack as packOrder } from '../../api/fn/admin-orders/order-admin-controller-pack';
 import { orderAdminControllerShip as shipOrder } from '../../api/fn/admin-orders/order-admin-controller-ship';
 import { orderAdminControllerDeliver as deliverOrder } from '../../api/fn/admin-orders/order-admin-controller-deliver';
@@ -335,6 +336,26 @@ export class AdminB2bService {
 
   loadOrderAllowedTransitions(orderId: string) {
     return this.api.invoke(getAllowedTransitions, { id: orderId });
+  }
+
+  /** Admin-only contract path: records a manual payment and moves the order to PAID. */
+  markOrderPaid(
+    orderId: string,
+    method: 'WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER'
+  ): Observable<OrderDto> {
+    this.saving.set(true);
+    return this.api
+      .invoke(payOrderAdmin, {
+        id: orderId,
+        'Idempotency-Key': globalThis.crypto.randomUUID(),
+        body: { method }
+      })
+      .pipe(
+        tap((order) => {
+          this.orders.update((items) => items.map((item) => (item.id === order.id ? order : item)));
+        }),
+        finalize(() => this.saving.set(false))
+      );
   }
 
   runOrderAction(orderId: string, action: 'validate' | 'pick' | 'pack' | 'ship' | 'deliver' | 'close' | 'hold' | 'release', payload?: { reason?: string; carrier?: string; trackingNumber?: string }) {

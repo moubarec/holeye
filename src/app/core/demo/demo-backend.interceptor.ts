@@ -2108,8 +2108,10 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     const payMatch = path.match(/^\/api\/v1\/orders\/([^/]+)\/pay$/);
     if (payMatch && method === 'POST') {
       const order = demoState.orders.find((i) => i.id === payMatch[1]) ?? fail(404, 'Commande introuvable.');
+      const methodInput = bodyOf<{ method?: OrderDto['manualPaymentMethod'] }>(request);
       (order as any).status = 'PAID';
       (order as any).paymentStatus = 'PAID';
+      (order as any).manualPaymentMethod = methodInput.method ?? 'WIRE_TRANSFER';
       return of(ok(order));
     }
 

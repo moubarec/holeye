@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -117,13 +117,32 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
             @if (paymentIntentOrderId()) {
               Commande <span class="font-mono">{{ paymentIntentOrderId() }}</span>.
             }
-            La confirmation finale (3DS/SEPA) est gérée par le fournisseur configuré côté backend; le webhook met à jour le statut de la commande.
+            La confirmation finale (3DS/SEPA) se fait via Stripe dans le navigateur ; le webhook met à jour le statut de la commande.
           </p>
           @if (paymentFlow.error()) {
             <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
           }
           @if (paymentIntentClientSecret() && !paymentSucceeded()) {
             <p class="mt-1 text-[11px]">Intent actif — secret de client masqué pour éviter tout affichage accidentel.</p>
+            @if (needsOnlinePayment()) {
+              <div class="mt-2 rounded-lg border border-brass-200 bg-white p-2">
+                @if (paymentFlow.stripeConfigured()) {
+                  <div #stripeContainer class="min-h-[2.5rem]"></div>
+                  <button
+                    type="button"
+                    class="btn-primary btn-xs mt-2"
+                    [disabled]="paymentFlow.stripeConfirming() || !paymentFlow.stripeMounted()"
+                    (click)="confirmOnlinePayment()"
+                  >
+                    {{ paymentFlow.stripeConfirming() ? 'Confirmation…' : 'Confirmer le paiement' }}
+                  </button>
+                } @else {
+                  <p class="text-[11px] text-brass-900">
+                    Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.
+                  </p>
+                }
+              </div>
+            }
           }
           <div class="mt-2 flex flex-wrap gap-2">
             @if (paymentIntentOrderId()) {
@@ -646,6 +665,7 @@ export class CheckoutComponent {
   private readonly hydrated = signal(false);
   readonly relays = signal<PickupRelayDto[]>([]);
   readonly relaysLoading = signal(false);
+  private readonly stripeContainer = viewChild<ElementRef<HTMLDivElement>>('stripeContainer');
   readonly paymentIntentClientSecret = computed(() => this.paymentFlow.clientSecret());
   readonly paymentIntentOrderId = computed(() => this.paymentFlow.orderId());
   readonly paymentStatus = computed(() => this.paymentFlow.status());
@@ -701,6 +721,13 @@ export class CheckoutComponent {
   );
 
   constructor() {
+    effect(() => {
+      const container = this.stripeContainer()?.nativeElement;
+      if (container && this.paymentFlow.clientSecret()) {
+        void this.paymentFlow.mountStripeElement(container);
+      }
+    });
+
     this.checkout.reset(false);
     this.cart.load();
     if (this.auth.isAuthenticated()) {
@@ -942,7 +969,16 @@ export class CheckoutComponent {
 
   startOnlinePayment(orderId: string | undefined): void {
     if (!orderId) return;
-    this.paymentFlow.start(orderId, this.draft().paymentMethod as CheckoutPaymentMethod);
+    const draft = this.draft();
+    const address = this.billingAddress();
+    this.paymentFlow.start(orderId, draft.paymentMethod as CheckoutPaymentMethod, {
+      name: [address.firstName, address.lastName].filter(Boolean).join(' ') || undefined,
+      email: draft.email || undefined
+    });
+  }
+
+  confirmOnlinePayment(): void {
+    void this.paymentFlow.confirmStripePayment();
   }
 
   retryOnlinePayment(): void {
@@ -952,7 +988,7 @@ export class CheckoutComponent {
   }
 
   needsOnlinePayment(): boolean {
-    const method = this.draft().paymentMethod;
+    const method = this.paymentFlow.method() ?? this.draft().paymentMethod;
     return ['CREDIT_CARD', 'SEPA_DEBIT'].includes(method) && this.paymentFlow.isMethodAvailable(method as CheckoutPaymentMethod);
   }
 

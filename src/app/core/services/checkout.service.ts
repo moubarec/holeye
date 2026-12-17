@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, forkJoin, tap, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Api } from '../../api/api';
 import {
   CheckoutPricingPreviewDto,
@@ -96,32 +96,38 @@ export class CheckoutService {
   start(request: CheckoutRequest & { email: string }): Observable<CheckoutSessionView> {
     this.busy.set(true);
     this.error.set(null);
-    return this.api
-      .invoke(createSession, {
-        body: {
-          email: request.email,
-          currency: request.currency ?? 'EUR',
-          shippingAddress: request.shippingAddress,
-          billingAddress: request.billingAddress,
-          shippingCarrier: request.shippingCarrier,
-          shippingMethod: request.shippingMethod,
-          shippingServiceCode: request.shippingServiceCode,
-          deliveryMode: request.deliveryMode,
-          pickupRelayId: request.pickupRelayId,
-          pickupRelayCode: request.pickupRelayCode,
-          customerPoNumber: request.customerPoNumber,
-          paymentMethod: request.paymentMethod,
-          manualPaymentMethod: request.manualPaymentMethod,
-          couponCode: request.couponCode,
-          notes: request.notes
-        }
-      })
-      .pipe(
-        tap((session) => {
-          this.applySession(session, 2);
-        }),
-        finalize(() => this.busy.set(false))
-      );
+    const shipping: UpdateShippingRequest = {
+      shippingAddress: request.shippingAddress,
+      billingAddress: request.billingAddress,
+      shippingCarrier: request.shippingCarrier,
+      shippingMethod: request.shippingMethod,
+      shippingServiceCode: request.shippingServiceCode,
+      deliveryMode: request.deliveryMode,
+      pickupRelayId: request.pickupRelayId,
+      pickupRelayCode: request.pickupRelayCode
+    };
+    const existingId = this.session()?.id ?? this.getPersistedSessionId();
+    const session$ = existingId
+      ? this.api.invoke(updateShipping, { sessionId: existingId, body: shipping }).pipe(
+          catchError((error: unknown) => {
+            if (!this.isExpiredSessionError(error)) return throwError(() => error);
+            this.clearPersistedSessionId();
+            this.session.set(null);
+            return this.api.invoke(createSession, { body: { email: request.email, currency: request.currency ?? 'EUR' } }).pipe(
+              switchMap((created) => this.api.invoke(updateShipping, { sessionId: created.id!, body: shipping }))
+            );
+          })
+        )
+      : this.api.invoke(createSession, { body: { email: request.email, currency: request.currency ?? 'EUR' } }).pipe(
+          switchMap((created) => this.api.invoke(updateShipping, { sessionId: created.id!, body: shipping }))
+        );
+
+    return session$.pipe(
+      tap((session) => {
+        this.applySession(session, 2);
+      }),
+      finalize(() => this.busy.set(false))
+    );
   }
 
   saveShipping(sessionId: string, request: UpdateShippingRequest): Observable<CheckoutSessionView> {

@@ -6,6 +6,7 @@ import { Api } from '../../api/api';
 import { OrderDto } from '../../api/models';
 import { orderControllerGetOrder as getOrderFn } from '../../api/fn/orders/order-controller-get-order';
 import { PaymentService } from './payment.service';
+import { StripeService } from './stripe.service';
 import { PaymentFlowService } from './payment-flow.service';
 
 function setup(order: OrderDto = { id: 'order-1', paymentStatus: 'PENDING', status: 'PENDING_PAYMENT', currency: 'EUR' } as OrderDto) {
@@ -21,14 +22,20 @@ function setup(order: OrderDto = { id: 'order-1', paymentStatus: 'PENDING', stat
     isMethodAvailable: vi.fn(() => true),
     clearIntentKey: vi.fn()
   };
+  const stripe = {
+    isConfigured: vi.fn(() => false),
+    mount: vi.fn(async () => null),
+    confirm: vi.fn(async () => ({ succeeded: false, error: 'Stripe non configuré.' }))
+  };
   const injector = Injector.create({
     providers: [
       { provide: Api, useValue: api },
-      { provide: PaymentService, useValue: payments }
+      { provide: PaymentService, useValue: payments },
+      { provide: StripeService, useValue: stripe }
     ]
   });
   const service = runInInjectionContext(injector, () => new PaymentFlowService());
-  return { service, api, payments, calls };
+  return { service, api, payments, stripe, calls };
 }
 
 describe('PaymentFlowService', () => {
@@ -102,5 +109,33 @@ describe('PaymentFlowService', () => {
 
     expect(payments.createIntent).not.toHaveBeenCalled();
     expect(service.error()).toContain('SEPA_DEBIT');
+  });
+
+  it('mounts Stripe Elements and forwards billing details on confirmation', async () => {
+    const { service, stripe } = setup();
+    const context = {
+      elements: {} as any,
+      element: {} as any,
+      method: 'CREDIT_CARD' as const,
+      destroy: vi.fn()
+    };
+    stripe.isConfigured.mockReturnValue(true);
+    stripe.mount.mockResolvedValue(context as any);
+    stripe.confirm.mockResolvedValue({ succeeded: true, status: 'succeeded' } as any);
+
+    service.start('order-1', 'CREDIT_CARD', { name: 'Atelier Lumiere', email: 'pro@example.fr' });
+    await service.mountStripeElement(document.createElement('div'));
+    await service.confirmStripePayment();
+
+    expect(stripe.mount).toHaveBeenCalled();
+    expect(stripe.confirm).toHaveBeenCalledWith(
+      context,
+      'pi_test_secret',
+      { name: 'Atelier Lumiere', email: 'pro@example.fr' },
+      'order-1'
+    );
+    expect(service.status()).toBe('SUCCEEDED');
+    service.stop();
+    expect(context.destroy).toHaveBeenCalled();
   });
 });

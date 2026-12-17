@@ -182,6 +182,23 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                     @if (allowedTransitions()) {
                       <p class="text-[10px] text-ink-500">Autorisées : <span class="font-semibold text-ink-700">{{ allowedTransitions()?.join(', ') || '—' }}</span></p>
                     }
+                    @if (canAdminPay(order)) {
+                      <div class="flex flex-wrap items-center gap-1.5 rounded-lg bg-emerald-50 p-2">
+                        <select
+                          class="input input-sm"
+                          name="adminPayMethod"
+                          [ngModel]="adminPayMethod()"
+                          (ngModelChange)="adminPayMethod.set($event)"
+                        >
+                          <option value="WIRE_TRANSFER">Virement</option>
+                          <option value="INVOICE">Facture</option>
+                          <option value="NET_30">NET 30</option>
+                          <option value="NET_60">NET 60</option>
+                          <option value="OTHER">Autre</option>
+                        </select>
+                        <button class="btn-primary btn-xs" type="button" [disabled]="admin.saving()" (click)="markPaid(order)">Encaisser / valider le paiement</button>
+                      </div>
+                    }
                     <div class="flex flex-wrap gap-1.5">
                       <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving() || !actionAllowed('validate')" (click)="runAction(order,'validate')">Valider</button>
                       <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving() || !actionAllowed('pick')" (click)="runAction(order,'pick')">Pick</button>
@@ -395,6 +412,7 @@ export class B2bOrdersComponent {
   readonly selected = signal<OrderDto | null>(null);
 
   readonly allowedTransitions = signal<string[] | null>(null);
+  readonly adminPayMethod = signal<'WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER'>('WIRE_TRANSFER');
   readonly shipCarrier = signal('');
   readonly shipTracking = signal('');
   readonly holdReason = signal('');
@@ -516,6 +534,28 @@ export class B2bOrdersComponent {
     this.admin.loadOrderAllowedTransitions(order.id).subscribe({
       next: (res) => this.allowedTransitions.set(res?.allowedStatuses ?? []),
       error: () => this.allowedTransitions.set([])
+    });
+  }
+
+  canAdminPay(order: OrderDto): boolean {
+    const status = (order.status ?? '').toUpperCase();
+    const paymentStatus = (order.paymentStatus ?? '').toUpperCase();
+    return (
+      ['CREATED', 'PENDING_PAYMENT'].includes(status) &&
+      !['PAID', 'SUCCEEDED', 'REFUNDED', 'PARTIALLY_REFUNDED'].includes(paymentStatus)
+    );
+  }
+
+  markPaid(order: OrderDto): void {
+    if (!order.id) return;
+    this.admin.markOrderPaid(order.id, this.adminPayMethod()).subscribe({
+      next: (updated) => {
+        this.toast.success('Paiement validé', 'La commande est passée en PAID.');
+        this.admin.loadAll();
+        this.loadTransitions(updated);
+        this.loadAdminDetails(updated);
+      },
+      error: (error: unknown) => this.toast.error('Validation impossible', apiErrorMessage(error))
     });
   }
 
