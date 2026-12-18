@@ -39,6 +39,12 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
       return payload;
     }
 
+    // Binary downloads use responseType: 'blob', so Angular keeps even JSON
+    // error envelopes as an unreadable Blob. Use apiErrorMessageAsync there.
+    if (payload instanceof Blob) {
+      return STATUS_FALLBACK[error.status] ?? fallback;
+    }
+
     if (payload && typeof payload === 'object') {
       const details = Array.isArray(payload.details) ? payload.details.join(' · ') : payload.details;
       const fieldErrors = payload.errors
@@ -73,4 +79,32 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
   if (error instanceof Error) return error.message || fallback;
 
   return fallback;
+}
+
+/** Reads the JSON error envelope from a `responseType: 'blob'` download failure. */
+export async function apiErrorMessageAsync(
+  error: unknown,
+  fallback = 'Une erreur est survenue.'
+): Promise<string> {
+  if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+    try {
+      const text = await error.error.text();
+      const payload: unknown = JSON.parse(text);
+      if (payload && typeof payload === 'object') {
+        return apiErrorMessage(
+          new HttpErrorResponse({
+            error: payload,
+            status: error.status,
+            statusText: error.statusText,
+            url: error.url ?? undefined,
+            headers: error.headers
+          }),
+          fallback
+        );
+      }
+    } catch {
+      // Not a JSON envelope — fall back to the generic status message.
+    }
+  }
+  return apiErrorMessage(error, fallback);
 }

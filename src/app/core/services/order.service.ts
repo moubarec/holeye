@@ -30,7 +30,7 @@ import { orderControllerGetAllowedTransitions as getAllowedTransitions } from '.
 import { orderControllerRequestReturn as requestReturn } from '../../api/fn/orders/order-controller-request-return';
 import { orderControllerRequestExchange as requestExchange } from '../../api/fn/orders/order-controller-request-exchange';
 import { invoiceControllerOrderInvoicePdf as orderInvoicePdf } from '../../api/fn/invoices/invoice-controller-order-invoice-pdf';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage, apiErrorMessageAsync } from '../utils/api-error';
 import { downloadBlobResponse } from '../utils/format';
 import { CartService } from './cart.service';
 import { ToastService } from './toast.service';
@@ -181,7 +181,10 @@ export class OrderService {
             this.toast.error('Facture indisponible', 'Le fichier retourné est vide.');
           }
         },
-        error: (error: unknown) => this.toast.error('Facture indisponible', apiErrorMessage(error))
+        error: (error: unknown) => {
+          void apiErrorMessageAsync(error, 'Le document est indisponible.')
+            .then((message) => this.toast.error('Facture indisponible', message));
+        }
       });
   }
 
