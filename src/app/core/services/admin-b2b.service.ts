@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, map, tap } from 'rxjs';
+import { Observable, finalize, map, of, switchMap, tap } from 'rxjs';
 import { Api } from '../../api/api';
 import {
   AdminQuoteCreateRequest,
@@ -73,6 +73,7 @@ import { orderAdminControllerHold as holdOrder } from '../../api/fn/admin-orders
 import { orderAdminControllerRelease as releaseOrder } from '../../api/fn/admin-orders/order-admin-controller-release';
 import { orderAdminControllerPick as pickOrder } from '../../api/fn/admin-orders/order-admin-controller-pick';
 import { orderControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/orders/order-controller-get-allowed-transitions';
+import { adminOrderStatusControllerTransitionStatus as transitionOrderStatus } from '../../api/fn/admin-order-status/admin-order-status-controller-transition-status';
 import { orderAdminControllerListMessages as listAdminOrderMessages } from '../../api/fn/admin-orders/order-admin-controller-list-messages';
 import { orderAdminControllerPostMessage as postAdminOrderMessage } from '../../api/fn/admin-orders/order-admin-controller-post-message';
 import { orderAdminControllerGetReturns as getAdminReturns } from '../../api/fn/admin-orders/order-admin-controller-get-returns';
@@ -380,6 +381,55 @@ export class AdminB2bService {
     return req$.pipe(
       tap((order: any) => {
         if (order && order.id) this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)));
+      }),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  /**
+   * Resolves a fraud review without leaking raw endpoint paths into components.
+   * Approve lifts the review (and validates the order when payment already succeeded),
+   * reject puts it back on hold, cancel terminates it — all through the documented
+   * admin status contract so superadmins get the same behaviour as any admin.
+   */
+  resolveFraudReview(
+    orderId: string,
+    decision: 'approve' | 'reject' | 'cancel',
+    reason?: string
+  ): Observable<OrderDto | void> {
+    this.saving.set(true);
+    let req$!: Observable<OrderDto | void>;
+
+    switch (decision) {
+      case 'approve':
+        req$ = this.api.invoke(releaseOrder, { id: orderId }).pipe(
+          switchMap((released) => {
+            if ((released?.status ?? '').toUpperCase() === 'PAID') {
+              return this.api.invoke(validateOrder, { id: orderId }).pipe(map(() => released));
+            }
+            return of(released);
+          })
+        );
+        break;
+      case 'reject':
+        req$ = this.api.invoke(transitionOrderStatus, {
+          orderId,
+          body: { targetStatus: 'ON_HOLD', reason: reason?.trim() || 'Revue fraude rejetée' }
+        });
+        break;
+      case 'cancel':
+        req$ = this.api.invoke(transitionOrderStatus, {
+          orderId,
+          body: { targetStatus: 'CANCELLED', reason: reason?.trim() || 'Revue fraude annulée' }
+        });
+        break;
+    }
+
+    return req$.pipe(
+      tap((order) => {
+        if (order && order.id) {
+          this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)));
+        }
       }),
       finalize(() => this.saving.set(false))
     );

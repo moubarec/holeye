@@ -3,7 +3,7 @@ import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
-import { BrandDto, ProductDto } from '../../api/models';
+import { BrandDto, ProductDto, MediaAssetDto, ProductMediaDto } from '../../api/models';
 import { productSearchControllerSearch as searchFn } from '../../api/fn/product-search/product-search-controller-search';
 import { CatalogService } from './catalog.service';
 import { UniverseService } from './universe.service';
@@ -53,5 +53,102 @@ describe('CatalogService storefront search', () => {
       published: true,
       status: 'PUBLISHED'
     });
+  });
+});
+
+describe('CatalogService.primaryMediaUrl', () => {
+  const mediaAsset = (url: string | null, fileType: MediaAssetDto['fileType'] = 'IMAGE', isPrimary: boolean = false): MediaAssetDto => ({
+    id: 'media-1',
+    fileName: 'image.webp',
+    fileType,
+    mimeType: 'image/webp',
+    fileSize: 1000,
+    storagePath: 'https://cdn.example.com/image.webp',
+    width: 800,
+    height: 600,
+    duration: null,
+    altText: 'Product image',
+    createdBy: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    url
+  });
+
+  const productMedia = (mediaAsset: MediaAssetDto | null, isPrimary: boolean): ProductMediaDto => ({
+    id: 'pm-1',
+    productId: 'product-1',
+    variantId: null,
+    mediaAsset,
+    displayOrder: 0,
+    isPrimary,
+    caption: null,
+    createdAt: '2026-01-01T00:00:00Z'
+  });
+
+  it('returns the primary image url when set', () => {
+    const { service } = setup();
+    const product = {
+      id: 'product-1',
+      name: 'Test',
+      productMedia: [
+        productMedia(mediaAsset(null, 'IMAGE', false), false),
+        productMedia(mediaAsset('https://cdn.example.com/primary.webp', 'IMAGE', true), true)
+      ]
+    } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBe('https://cdn.example.com/primary.webp');
+  });
+
+  it('falls back to the first image when no primary is set', () => {
+    const { service } = setup();
+    const product = {
+      id: 'product-1',
+      name: 'Test',
+      productMedia: [
+        productMedia(mediaAsset(null, 'IMAGE', false), false),
+        productMedia(mediaAsset('https://cdn.example.com/first.webp', 'IMAGE', false), false)
+      ]
+    } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBe('https://cdn.example.com/first.webp');
+  });
+
+  it('returns null when productMedia is empty', () => {
+    const { service } = setup();
+    const product = { id: 'product-1', name: 'Test', productMedia: [] } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBeNull();
+  });
+
+  it('returns null when productMedia is undefined', () => {
+    const { service } = setup();
+    const product = { id: 'product-1', name: 'Test' } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBeNull();
+  });
+
+  it('skips non-image media', () => {
+    const { service } = setup();
+    const product = {
+      id: 'product-1',
+      name: 'Test',
+      productMedia: [
+        productMedia(mediaAsset('https://cdn.example.com/doc.pdf', 'DOCUMENT', true), true),
+        productMedia(mediaAsset('https://cdn.example.com/image.webp', 'IMAGE', false), false)
+      ]
+    } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBe('https://cdn.example.com/image.webp');
+  });
+
+  it('returns null when media has no url', () => {
+    const { service } = setup();
+    const product = {
+      id: 'product-1',
+      name: 'Test',
+      productMedia: [productMedia(mediaAsset(null, 'IMAGE', true), true)]
+    } as unknown as ProductDto;
+
+    expect(service.primaryMediaUrl(product)).toBeNull();
   });
 });

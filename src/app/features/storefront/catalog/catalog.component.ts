@@ -335,7 +335,11 @@ import { CatalogFilters } from '../../../core/models/ui.models';
               @for (product of catalog.visibleProducts(); track product.id) {
                 <article class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift">
                   <a [routerLink]="['/product', product.id]" class="block p-2.5 pb-0">
-                    <app-product-visual [product]="product" [showLabel]="true" ratio="4 / 3" />
+                    @if (catalog.primaryMediaUrl(product); as imageUrl) {
+                      <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full object-cover" />
+                    } @else {
+                      <app-product-visual [product]="product" [showLabel]="true" ratio="4 / 3" />
+                    }
                   </a>
                   <div class="flex flex-1 flex-col p-3.5">
                     <div class="flex items-center justify-between gap-2">

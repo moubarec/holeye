@@ -131,7 +131,7 @@ type AttributeType = AttributeDto['type'];
       </div>
 
       @if (productFormOpen()) {
-        <div class="card p-4">
+        <div id="product-form" class="card p-4 scroll-mt-4">
           <p class="section-title text-sm">{{ productEditingId() ? 'Modifier le produit' : 'Nouveau produit' }}</p>
           <p class="mt-1 text-[11px] text-ink-500">Variantes, médias et documents ne sont pas modifiés par ce formulaire (endpoints dédiés). En modification, les valeurs d’attributs, traductions et documents existants sont conservés.</p>
           <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -206,7 +206,7 @@ type AttributeType = AttributeDto['type'];
       }
 
       @if (variantProduct(); as product) {
-        <div class="card overflow-hidden">
+        <div id="variants-panel" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
             <p class="section-title text-sm">Variantes — {{ product.name }}</p>
             <button class="btn-ghost btn-xs" type="button" (click)="closeVariants()">Fermer</button>
@@ -323,7 +323,7 @@ type AttributeType = AttributeDto['type'];
       }
 
       @if (mediaProduct(); as product) {
-        <div class="card overflow-hidden">
+        <div id="media-panel" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
             <p class="section-title text-sm">Médias & documents — {{ product.name }}</p>
             <button class="btn-ghost btn-xs" type="button" (click)="closeMedia()">Fermer</button>
@@ -1405,48 +1405,80 @@ export class B2bCatalogComponent {
   startCreateProduct(): void {
     this.resetProductForm();
     this.productFormOpen.set(true);
+    this.scrollToProductForm();
   }
 
   startEditProduct(product: ProductDto): void {
     if (!product.id) return;
-    this.catalog.getProduct(product.id).subscribe({
+    // Open immediately with row data so the action always gives visible feedback.
+    this.populateProductForm(product);
+    this.productFormOpen.set(true);
+    this.scrollToProductForm();
+
+    const requestedId = product.id;
+    this.catalog.getProduct(requestedId).subscribe({
       next: (full) => {
-        this.productEditingId.set(full.id ?? product.id ?? '');
-        this.prodName.set(full.name ?? '');
-        this.prodSku.set(full.sku ?? '');
-        this.prodBrandId.set(full.brandId ?? '');
-        this.prodStatus.set(full.status ?? 'DRAFT');
-        this.prodCurrency.set(full.currency ?? 'EUR');
-        this.prodPriceMajor.set(minorToMajor(full.priceMinor, full.currency) ?? null);
-        this.prodCostMajor.set(minorToMajor(full.costPriceMinor, full.currency) ?? null);
-        this.prodTaxCode.set(full.taxCode ?? '');
-        this.prodStock.set(full.stock ?? null);
-        this.prodMinOrderQuantity.set(full.minOrderQuantity ?? null);
-        this.prodQuantityStep.set(full.quantityStep ?? null);
-        this.prodTaxRate.set(full.taxRate ?? null);
-        this.prodDescription.set(full.description ?? '');
-        this.prodAttributeSetId.set(full.attributeSetId ?? '');
-        this.prodTags.set((full.tags ?? []).join(', '));
-        this.prodWeightKg.set(full.weightKg ?? null);
-        this.prodDisplayOrder.set(full.displayOrder ?? null);
-        this.prodPackagingUnit.set(full.packagingUnit ?? '');
-        this.prodPackagingLabel.set(full.packagingLabel ?? '');
-        this.prodUnitsPerPackaging.set(full.unitsPerPackaging ?? null);
-        this.prodWidthCm.set(full.widthCm ?? null);
-        this.prodDepthCm.set(full.depthCm ?? null);
-        this.prodHeightCm.set(full.heightCm ?? null);
-        this.prodCategoryIds.set(full.categoryIds ?? []);
-        this.prodFeatured.set(full.featured ?? false);
-        this.prodBestSeller.set(full.bestSeller ?? false);
-        this.prodNewArrival.set(full.newArrival ?? false);
-        // The update endpoint clears attribute values / translations when the
-        // payload omits them, so they are round-tripped unchanged.
-        this.preservedAttributeValues.set((full.attributeValues ?? []).map((item) => ({ attributeId: item.attributeId, value: item.value })));
-        this.preservedTranslations.set((full.translations ?? []).map((item) => ({ locale: item.locale, name: item.name, description: item.description ?? null })));
-        this.preservedDocuments.set((full.documents ?? []).map((item) => ({ mediaId: item.mediaId, title: item.title, type: item.type, code: item.code ?? null })));
+        // Ignore stale responses if the user started editing another product.
+        if (this.productEditingId() !== requestedId) return;
+        this.populateProductForm(full);
         this.productFormOpen.set(true);
       },
       error: (error: unknown) => this.toast.error('Chargement du produit impossible', apiErrorMessage(error))
+    });
+  }
+
+  private populateProductForm(product: ProductDto): void {
+    this.productEditingId.set(product.id ?? '');
+    this.prodName.set(product.name ?? '');
+    this.prodSku.set(product.sku ?? '');
+    this.prodBrandId.set(product.brandId ?? '');
+    this.prodStatus.set(product.status ?? 'DRAFT');
+    this.prodCurrency.set(product.currency ?? 'EUR');
+    this.prodPriceMajor.set(minorToMajor(product.priceMinor, product.currency) ?? null);
+    this.prodCostMajor.set(minorToMajor(product.costPriceMinor, product.currency) ?? null);
+    this.prodTaxCode.set(product.taxCode ?? '');
+    this.prodStock.set(product.stock ?? null);
+    this.prodMinOrderQuantity.set(product.minOrderQuantity ?? null);
+    this.prodQuantityStep.set(product.quantityStep ?? null);
+    this.prodTaxRate.set(product.taxRate ?? null);
+    this.prodDescription.set(product.description ?? '');
+    this.prodAttributeSetId.set(product.attributeSetId ?? '');
+    this.prodTags.set((product.tags ?? []).join(', '));
+    this.prodWeightKg.set(product.weightKg ?? null);
+    this.prodDisplayOrder.set(product.displayOrder ?? null);
+    this.prodPackagingUnit.set(product.packagingUnit ?? '');
+    this.prodPackagingLabel.set(product.packagingLabel ?? '');
+    this.prodUnitsPerPackaging.set(product.unitsPerPackaging ?? null);
+    this.prodWidthCm.set(product.widthCm ?? null);
+    this.prodDepthCm.set(product.depthCm ?? null);
+    this.prodHeightCm.set(product.heightCm ?? null);
+    this.prodCategoryIds.set(product.categoryIds ?? []);
+    this.prodFeatured.set(product.featured ?? false);
+    this.prodBestSeller.set(product.bestSeller ?? false);
+    this.prodNewArrival.set(product.newArrival ?? false);
+    // The update endpoint clears attribute values / translations when the
+    // payload omits them, so they are round-tripped unchanged. Only overwrite
+    // these when the source payload actually includes them (detail GET), not
+    // when opening from a lightweight list row.
+    if (product.attributeValues !== undefined) {
+      this.preservedAttributeValues.set((product.attributeValues ?? []).map((item) => ({ attributeId: item.attributeId, value: item.value })));
+    }
+    if (product.translations !== undefined) {
+      this.preservedTranslations.set((product.translations ?? []).map((item) => ({ locale: item.locale, name: item.name, description: item.description ?? null })));
+    }
+    if (product.documents !== undefined) {
+      this.preservedDocuments.set((product.documents ?? []).map((item) => ({ mediaId: item.mediaId, title: item.title, type: item.type, code: item.code ?? null })));
+    }
+  }
+
+  private scrollToProductForm(): void {
+    this.scrollToPanel('product-form');
+  }
+
+  private scrollToPanel(id: string): void {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 
@@ -1544,8 +1576,12 @@ export class B2bCatalogComponent {
     this.variantProduct.set(product);
     this.resetVariantForm();
     this.catalog.loadVariants(product.id);
+    this.scrollToPanel('variants-panel');
     this.catalog.getProduct(product.id).subscribe({
-      next: (full) => this.variantProduct.set(full),
+      next: (full) => {
+        if (this.variantProduct()?.id !== product.id) return;
+        this.variantProduct.set(full);
+      },
       error: (error: unknown) => this.toast.error('Chargement du produit impossible', apiErrorMessage(error))
     });
   }
@@ -1720,11 +1756,20 @@ export class B2bCatalogComponent {
   }
 
   openMedia(product: ProductDto): void {
+    if (!product.id) return;
     this.mediaProduct.set(product);
     this.lastUploaded.set(null);
     this.selectedFile.set(null);
-    this.catalog.loadProductMedia(product.id ?? '');
+    this.catalog.loadProductMedia(product.id);
     this.loadMediaLibrary();
+    this.scrollToPanel('media-panel');
+    this.catalog.getProduct(product.id).subscribe({
+      next: (full) => {
+        if (this.mediaProduct()?.id !== product.id) return;
+        this.mediaProduct.set(full);
+      },
+      error: (error: unknown) => this.toast.error('Chargement du produit impossible', apiErrorMessage(error))
+    });
   }
 
   closeMedia(): void {

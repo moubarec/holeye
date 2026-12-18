@@ -373,9 +373,8 @@ export class CompanyProfileComponent {
     }
 
     const profile = this.company.profile();
-    if (!profile) return;
     const payload: B2BCompanyProfileDto = {
-      ...profile,
+      ...(profile ?? { companyName: '', vatValidated: false }),
       companyName: draft.companyName.trim(),
       siret: siret || undefined,
       vatNumber: vat || undefined

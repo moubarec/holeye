@@ -43,8 +43,15 @@ export class CompanyProfileService {
       .invoke(get, {})
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (profile) => this.profile.set(profile),
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Profil société indisponible.'))
+        next: (profile: B2BCompanyProfileDto) => this.profile.set(profile),
+        error: (error: unknown) => {
+          const status = (error as { status?: number })?.status;
+          if (status === 404) {
+            this.profile.set(null);
+            return;
+          }
+          this.error.set(apiErrorMessage(error, 'Profil société indisponible.'));
+        }
       });
   }
 
@@ -61,7 +68,7 @@ export class CompanyProfileService {
     const hasProfile = !!this.profile()?.userId || !!this.profile()?.companyName;
     const call = hasProfile ? update4 : createProfile;
     return this.api.invoke(call, { body: draft }).pipe(
-      tap((profile) => this.profile.set(profile)),
+      tap((profile: B2BCompanyProfileDto) => this.profile.set(profile)),
       finalize(() => this.saving.set(false))
     );
   }
@@ -74,32 +81,28 @@ export class CompanyProfileService {
       throw new Error('Le profil société doit être renseigné avant la validation TVA.');
     }
     return this.api.invoke(update4, { body: profile }).pipe(
-      tap((saved) => this.profile.set(saved)),
+      tap((saved: B2BCompanyProfileDto) => this.profile.set(saved)),
       switchMap(() => this.api.invoke(validateVat, {})),
-      tap((profile) => this.profile.set(profile)),
+      tap((profile: B2BCompanyProfileDto) => this.profile.set(profile)),
       finalize(() => this.validatingVat.set(false))
     );
   }
 
   createAddress(address: UserAddressDto): Observable<UserAddressDto> {
     return this.api.invoke(addAddress, { body: address }).pipe(
-      tap((created) => this.addresses.update((items) => [...items, created]))
+      tap((created: UserAddressDto) => this.addresses.update((items) => [...items, created]))
     );
   }
 
   updateAddress(id: string, address: UserAddressDto): Observable<UserAddressDto> {
     return this.api.invoke(updateAddress, { id, body: address }).pipe(
-      tap((updated) =>
-        this.addresses.update((items) => items.map((item) => (item.id === id ? updated : item)))
-      )
+      tap((updated: UserAddressDto) => this.addresses.update((items) => items.map((item) => (item.id === id ? updated : item))))
     );
   }
 
   patchAddress(id: string, address: Partial<UserAddressDto>): Observable<UserAddressDto> {
     return this.api.invoke(patchAddress, { id, body: address as UserAddressDto }).pipe(
-      tap((updated) =>
-        this.addresses.update((items) => items.map((item) => (item.id === id ? { ...item, ...updated } : item)))
-      )
+      tap((updated: UserAddressDto) => this.addresses.update((items) => items.map((item) => (item.id === id ? { ...item, ...updated } : item))))
     );
   }
 
@@ -121,17 +124,13 @@ export class CompanyProfileService {
 
   defaultShippingAddress(): UserAddressDto | null {
     return (
-      this.addresses().find((address) => address.isDefaultShipping) ??
-      this.addresses()[0] ??
-      null
+      this.addresses().find((address) => address.isDefaultShipping) ?? this.addresses()[0] ?? null
     );
   }
 
   defaultBillingAddress(): UserAddressDto | null {
     return (
-      this.addresses().find((address) => address.isDefaultBilling) ??
-      this.addresses()[0] ??
-      null
+      this.addresses().find((address) => address.isDefaultBilling) ?? this.addresses()[0] ?? null
     );
   }
 }
