@@ -182,6 +182,17 @@ type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
                     @if (allowedTransitions()) {
                       <p class="text-[10px] text-ink-500">Autorisées : <span class="font-semibold text-ink-700">{{ allowedTransitions()?.join(', ') || '—' }}</span></p>
                     }
+                    @if (isFraudReview(order)) {
+                      <div class="rounded-lg border border-red-200 bg-red-50 p-2 space-y-2">
+                        <p class="label text-red-700">Décision revue fraude</p>
+                        <input class="input input-sm w-full" placeholder="Motif de la décision" [ngModel]="fraudReason()" (ngModelChange)="fraudReason.set($event)" name="fraudDecisionReason" />
+                        <div class="flex flex-wrap gap-1.5">
+                          <button class="btn-primary btn-xs" type="button" [disabled]="admin.saving()" (click)="resolveFraud(order, 'approve')">Valider la revue</button>
+                          <button class="btn-outline btn-xs" type="button" [disabled]="admin.saving()" (click)="resolveFraud(order, 'reject')">Rejeter</button>
+                          <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="admin.saving()" (click)="resolveFraud(order, 'cancel')">Annuler la commande</button>
+                        </div>
+                      </div>
+                    }
                     @if (canAdminPay(order)) {
                       <div class="flex flex-wrap items-center gap-1.5 rounded-lg bg-emerald-50 p-2">
                         <select
@@ -560,12 +571,14 @@ export class B2bOrdersComponent {
   }
 
   actionAllowed(action: 'validate' | 'pick' | 'pack' | 'ship' | 'deliver' | 'close' | 'hold' | 'release'): boolean {
-    const targets: Record<typeof action, string> = {
-      validate: 'VALIDATED', pick: 'PICKING', pack: 'PACKED', ship: 'SHIPPED',
-      deliver: 'DELIVERED', close: 'CLOSED', hold: 'ON_HOLD', release: 'PAID'
+    const targets: Record<typeof action, string[]> = {
+      validate: ['VALIDATED'], pick: ['PICKING'], pack: ['PACKED'], ship: ['SHIPPED'],
+      deliver: ['DELIVERED'], close: ['CLOSED'], hold: ['ON_HOLD'],
+      // Releasing a review restores PAID when payment succeeded, otherwise CREATED.
+      release: ['PAID', 'CREATED']
     };
     const allowed = this.allowedTransitions();
-    return allowed === null || allowed.includes(targets[action] as any);
+    return allowed === null || targets[action].some((target) => allowed.includes(target as any));
   }
 
   runAction(order: OrderDto, action: 'validate' | 'pick' | 'pack' | 'ship' | 'deliver' | 'close' | 'hold' | 'release'): void {
@@ -665,6 +678,34 @@ export class B2bOrdersComponent {
     this.admin.fraudReview(order.id, this.fraudReason().trim() || 'Revue fraude').subscribe({
       next: () => { this.toast.success('Commande en revue fraude.'); this.admin.loadAll(); },
       error: (error: unknown) => this.toast.error('Revue fraude impossible', apiErrorMessage(error))
+    });
+  }
+
+  isFraudReview(order: OrderDto): boolean {
+    return (order.status ?? '').toUpperCase() === 'FRAUD_REVIEW';
+  }
+
+  resolveFraud(order: OrderDto, decision: 'approve' | 'reject' | 'cancel'): void {
+    if (!order.id) return;
+    const reason = this.fraudReason().trim() || undefined;
+    this.admin.resolveFraudReview(order.id, decision, reason).subscribe({
+      next: (updated) => {
+        const labels: Record<typeof decision, string> = {
+          approve: 'Revue fraude validée.',
+          reject: 'Revue fraude rejetée — commande mise en attente.',
+          cancel: 'Commande annulée.'
+        };
+        this.toast.success('Décision enregistrée', labels[decision]);
+        this.admin.loadAll();
+        const resolved = updated as OrderDto | null | undefined;
+        if (resolved?.id) {
+          this.selected.set(resolved);
+          this.loadAdminDetails(resolved);
+        } else {
+          this.loadAdminDetails(order);
+        }
+      },
+      error: (error: unknown) => this.toast.error('Décision impossible', apiErrorMessage(error))
     });
   }
 
