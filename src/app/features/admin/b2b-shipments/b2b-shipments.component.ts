@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,31 +10,31 @@ import { formatDate, majorToMinor, minorToMajor, moneyMinor } from '../../../cor
 import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
 
 @Component({
-  selector: 'app-b2b-shipments',
+  selector: "app-b2b-shipments",
   standalone: true,
-  imports: [FormsModule, JsonPipe],
+  imports: [TranslatePipe, FormsModule, JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
       <div>
-        <p class="eyebrow">Administration</p>
-        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Expéditions & suivi</h1>
-        <p class="mt-1 text-sm text-ink-500">Consultez une expédition par identifiant ou par commande, mettez à jour le suivi et simulez les tarifs.</p>
+        <p class="eyebrow">{{ 'Administration' | translate }}</p>
+        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Expéditions & suivi' | translate }}</h1>
+        <p class="mt-1 text-sm text-ink-500">{{ 'Consultez une expédition par identifiant ou par commande, mettez à jour le suivi et simulez les tarifs.' | translate }}</p>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="card p-4">
-          <p class="label">Rechercher une expédition</p>
+          <p class="label">{{ 'Rechercher une expédition' | translate }}</p>
           <div class="mt-2 flex gap-2">
-            <input class="input input-sm flex-1" placeholder="ID expédition" [ngModel]="shipmentId()" (ngModelChange)="shipmentId.set($event)" name="shipmentId" />
-            <button class="btn-secondary btn-sm" type="button" (click)="loadShipment()">Charger</button>
+            <input class="input input-sm flex-1" [placeholder]="t('ID expédition')" [ngModel]="shipmentId()" (ngModelChange)="shipmentId.set($event)" name="shipmentId" />
+            <button class="btn-secondary btn-sm" type="button" (click)="loadShipment()">{{ 'Charger' | translate }}</button>
           </div>
         </div>
         <div class="card p-4">
-          <p class="label">Expéditions d’une commande</p>
+          <p class="label">{{ 'Expéditions d’une commande' | translate }}</p>
           <div class="mt-2 flex gap-2">
-            <input class="input input-sm flex-1" placeholder="ID commande" [ngModel]="orderId()" (ngModelChange)="orderId.set($event)" name="orderId" />
-            <button class="btn-secondary btn-sm" type="button" (click)="loadOrderShipments()">Charger</button>
+            <input class="input input-sm flex-1" [placeholder]="t('ID commande')" [ngModel]="orderId()" (ngModelChange)="orderId.set($event)" name="orderId" />
+            <button class="btn-secondary btn-sm" type="button" (click)="loadOrderShipments()">{{ 'Charger' | translate }}</button>
           </div>
         </div>
       </div>
@@ -41,14 +43,14 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
         <div class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="section-title text-sm">Tarifs proposés</p>
+              <p class="section-title text-sm">{{ 'Tarifs proposés' | translate }}</p>
               <div class="flex flex-wrap items-center gap-1.5">
                 <select class="input input-sm w-auto" name="rateStrategy" [ngModel]="rateStrategy()" (ngModelChange)="rateStrategy.set($event)">
-                  <option value="MANUAL">Sélection manuelle</option>
-                  <option value="CHEAPEST">Le moins cher</option>
-                  <option value="FASTEST">Le plus rapide</option>
+                  <option value="MANUAL">{{ 'Sélection manuelle' | translate }}</option>
+                  <option value="CHEAPEST">{{ 'Le moins cher' | translate }}</option>
+                  <option value="FASTEST">{{ 'Le plus rapide' | translate }}</option>
                 </select>
-                <button class="btn-secondary btn-xs" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : 'Recalculer' }}</button>
+                <button class="btn-secondary btn-xs" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : t('Recalculer') }}</button>
               </div>
             </div>
           </div>
@@ -57,11 +59,11 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
               <button class="block w-full px-4 py-2 text-left text-xs hover:bg-ink-50" type="button"
                 [class.bg-primary-50]="selectedRate() === rate" (click)="selectRate(rate)">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold text-ink-900">{{ rate.serviceName || rate.serviceCode || 'Service' }} · {{ rate.carrier || rate.provider || '—' }}</span>
+                  <span class="font-semibold text-ink-900">{{ rate.serviceName || rate.serviceCode || t('Service') }} · {{ rate.carrier || rate.provider || '—' }}</span>
                   <span class="tabular-nums text-ink-700">{{ moneyMinor(rate.amountMinor, rate.currency ?? 'EUR') }}</span>
                 </div>
                 <p class="mt-0.5 text-[10px] text-ink-500">
-                  {{ rate.splitShipment ? 'Expédition fractionnée' : 'Colis unique' }}
+                  {{ rate.splitShipment ? t('Expédition fractionnée') : t('Colis unique') }}
                   @if (rate.warehouseId) { · Entrepôt {{ rate.warehouseId }} }
                   @if (rate.estimatedDeliveryStart) { · Livraison estimée {{ formatDate(rate.estimatedDeliveryStart) }}
                     @if (rate.estimatedDeliveryEnd) { → {{ formatDate(rate.estimatedDeliveryEnd) }} } }
@@ -71,31 +73,30 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
           </div>
           @if (selectedRate(); as rate) {
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-200 bg-ink-50/60 px-4 py-2">
-              <p class="text-[11px] text-ink-700">
-                Tarif sélectionné : <span class="font-semibold">{{ rate.serviceName || rate.serviceCode || 'Service' }}</span>
+              <p class="text-[11px] text-ink-700">{{ 'Tarif sélectionné :' | translate }}<span class="font-semibold">{{ rate.serviceName || rate.serviceCode || t('Service') }}</span>
                 @if (rate.externalRateId) { <span class="font-mono text-ink-500">[{{ rate.externalRateId }}]</span> }
               </p>
-              <button class="btn-primary btn-sm" type="button" [disabled]="admin.saving()" (click)="shipWithRate()">Expédier la commande avec ce tarif</button>
+              <button class="btn-primary btn-sm" type="button" [disabled]="admin.saving()" (click)="shipWithRate()">{{ 'Expédier la commande avec ce tarif' | translate }}</button>
             </div>
           }
         </div>
       } @else if (orderId().trim()) {
-        <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : 'Simuler les tarifs d’expédition' }}</button>
+        <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : t('Simuler les tarifs d’expédition') }}</button>
       }
 
       <div class="grid items-start gap-5 xl:grid-cols-[1fr_1.3fr]">
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3"><p class="section-title text-sm">Expéditions</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3"><p class="section-title text-sm">{{ 'Expéditions' | translate }}</p></div>
           <div class="divide-y divide-ink-100">
             @for (s of shipments(); track s.id) {
               <button class="block w-full px-4 py-3 text-left hover:bg-ink-50" type="button" (click)="selectShipment(s)">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="truncate text-sm font-semibold text-ink-900">{{ s.carrier || s.shippingMethod || 'Transporteur' }}</span>
+                  <span class="truncate text-sm font-semibold text-ink-900">{{ s.carrier || s.shippingMethod || t('Transporteur') }}</span>
                   <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-bold text-ink-700">{{ s.status }}</span>
                 </div>
-                <p class="mt-1 text-[11px] text-ink-500">{{ s.trackingNumber || 'Aucun numéro de suivi' }} · {{ formatDate(s.shippedAt) }}</p>
+                <p class="mt-1 text-[11px] text-ink-500">{{ s.trackingNumber || t('Aucun numéro de suivi') }} · {{ formatDate(s.shippedAt) }}</p>
               </button>
-            } @empty { <p class="p-4 text-sm text-ink-500">Aucune expédition chargée.</p> }
+            } @empty { <p class="p-4 text-sm text-ink-500">{{ 'Aucune expédition chargée.' | translate }}</p> }
           </div>
         </div>
 
@@ -103,34 +104,34 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
           @if (selected(); as s) {
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p class="eyebrow">Expédition {{ s.id }}</p>
-                <h2 class="mt-1 font-display text-xl font-black text-ink-900">{{ s.carrier || 'Transporteur' }}</h2>
+                <p class="eyebrow">{{ 'Expédition' | translate }} {{ s.id }}</p>
+                <h2 class="mt-1 font-display text-xl font-black text-ink-900">{{ s.carrier || t('Transporteur') }}</h2>
                 <p class="text-xs text-ink-500">{{ s.serviceName || s.serviceCode || '—' }} · {{ s.status }}</p>
               </div>
-              <button class="btn-outline btn-xs text-red-600" type="button" (click)="voidSelected()">Annuler l’expédition</button>
+              <button class="btn-outline btn-xs text-red-600" type="button" (click)="voidSelected()">{{ 'Annuler l’expédition' | translate }}</button>
             </div>
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
-              <label class="block"><span class="label">Transporteur</span><input class="input mt-1" [ngModel]="carrier()" (ngModelChange)="carrier.set($event)" name="carrier" /></label>
-              <label class="block"><span class="label">N° de suivi</span><input class="input mt-1" [ngModel]="trackingNumber()" (ngModelChange)="trackingNumber.set($event)" name="trackingNumber" /></label>
-              <label class="block"><span class="label">URL de suivi</span><input class="input mt-1" [ngModel]="trackingUrl()" (ngModelChange)="trackingUrl.set($event)" name="trackingUrl" /></label>
-              <label class="block"><span class="label">Service</span><input class="input mt-1" [ngModel]="serviceCode()" (ngModelChange)="serviceCode.set($event)" name="serviceCode" /></label>
-              <label class="block"><span class="label">Référence étiquette</span><input class="input mt-1" [ngModel]="labelReference()" (ngModelChange)="labelReference.set($event)" name="labelReference" /></label>
-              <label class="block"><span class="label">URL étiquette</span><input class="input mt-1" [ngModel]="labelUrl()" (ngModelChange)="labelUrl.set($event)" name="labelUrl" /></label>
+              <label class="block"><span class="label">{{ 'Transporteur' | translate }}</span><input class="input mt-1" [ngModel]="carrier()" (ngModelChange)="carrier.set($event)" name="carrier" /></label>
+              <label class="block"><span class="label">{{ 'N° de suivi' | translate }}</span><input class="input mt-1" [ngModel]="trackingNumber()" (ngModelChange)="trackingNumber.set($event)" name="trackingNumber" /></label>
+              <label class="block"><span class="label">{{ 'URL de suivi' | translate }}</span><input class="input mt-1" [ngModel]="trackingUrl()" (ngModelChange)="trackingUrl.set($event)" name="trackingUrl" /></label>
+              <label class="block"><span class="label">{{ 'Service' | translate }}</span><input class="input mt-1" [ngModel]="serviceCode()" (ngModelChange)="serviceCode.set($event)" name="serviceCode" /></label>
+              <label class="block"><span class="label">{{ 'Référence étiquette' | translate }}</span><input class="input mt-1" [ngModel]="labelReference()" (ngModelChange)="labelReference.set($event)" name="labelReference" /></label>
+              <label class="block"><span class="label">{{ 'URL étiquette' | translate }}</span><input class="input mt-1" [ngModel]="labelUrl()" (ngModelChange)="labelUrl.set($event)" name="labelUrl" /></label>
             </div>
             <div class="mt-4 flex justify-end">
-              <button class="btn-primary" type="button" (click)="updateSelected()">Enregistrer</button>
+              <button class="btn-primary" type="button" (click)="updateSelected()">{{ 'Enregistrer' | translate }}</button>
             </div>
             <div class="mt-5 border-t border-ink-100 pt-4">
-              <p class="label">Événement de suivi</p>
+              <p class="label">{{ 'Événement de suivi' | translate }}</p>
               <div class="mt-2 flex flex-wrap gap-2">
                 <select class="input input-sm w-40" [ngModel]="eventStatus()" (ngModelChange)="eventStatus.set($event)" name="eventStatus">
                   <option value="ALLOCATED">ALLOCATED</option><option value="LABEL_PURCHASED">LABEL_PURCHASED</option>
                   <option value="SHIPPED">SHIPPED</option><option value="IN_TRANSIT">IN_TRANSIT</option>
                   <option value="DELIVERED">DELIVERED</option><option value="EXCEPTION">EXCEPTION</option>
                 </select>
-                <input class="input input-sm flex-1" placeholder="Lieu" [ngModel]="eventLocation()" (ngModelChange)="eventLocation.set($event)" name="eventLocation" />
-                <input class="input input-sm flex-1" placeholder="Description" [ngModel]="eventDescription()" (ngModelChange)="eventDescription.set($event)" name="eventDescription" />
-                <button class="btn-secondary btn-sm" type="button" (click)="addEvent()">Ajouter</button>
+                <input class="input input-sm flex-1" [placeholder]="t('Lieu')" [ngModel]="eventLocation()" (ngModelChange)="eventLocation.set($event)" name="eventLocation" />
+                <input class="input input-sm flex-1" [placeholder]="t('Description')" [ngModel]="eventDescription()" (ngModelChange)="eventDescription.set($event)" name="eventDescription" />
+                <button class="btn-secondary btn-sm" type="button" (click)="addEvent()">{{ 'Ajouter' | translate }}</button>
               </div>
             </div>
             @if (s.trackingEvents?.length) {
@@ -141,58 +142,58 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
               </div>
             }
           } @else {
-            <p class="text-sm text-ink-500">Sélectionnez une expédition pour voir le détail.</p>
+            <p class="text-sm text-ink-500">{{ 'Sélectionnez une expédition pour voir le détail.' | translate }}</p>
           }
         </div>
       </div>
 
       <div class="mt-6 space-y-3">
         <div>
-          <p class="eyebrow">Paramètres transporteurs</p>
-          <h2 class="mt-1 font-display text-xl font-black text-ink-900">Configuration expédition</h2>
+          <p class="eyebrow">{{ 'Paramètres transporteurs' | translate }}</p>
+          <h2 class="mt-1 font-display text-xl font-black text-ink-900">{{ 'Configuration expédition' | translate }}</h2>
         </div>
         <div class="grid items-start gap-4 xl:grid-cols-3">
           <div class="card p-4 space-y-2">
-            <p class="section-title text-sm">Configuration générale</p>
+            <p class="section-title text-sm">{{ 'Configuration générale' | translate }}</p>
             @for (entry of shippingConfig(); track entry.key; let i = $index) {
               <div class="grid grid-cols-[1fr_1.2fr] gap-1.5">
-                <input class="input input-sm" [value]="entry.key" disabled [attr.aria-label]="'Clé ' + entry.key" />
-                <input class="input input-sm" [value]="entry.value" [attr.aria-label]="'Valeur ' + entry.key" (change)="setConfigValue(i, $any($event.target).value)" />
+                <input class="input input-sm" [value]="entry.key" disabled [attr.aria-label]="t('Clé ') + entry.key" />
+                <input class="input input-sm" [value]="entry.value" [attr.aria-label]="t('Valeur ') + entry.key" (change)="setConfigValue(i, $any($event.target).value)" />
               </div>
-            } @empty { <p class="text-[11px] text-ink-500">Aucune clé configurée.</p> }
+            } @empty { <p class="text-[11px] text-ink-500">{{ 'Aucune clé configurée.' | translate }}</p> }
             <div class="grid grid-cols-[1fr_1.2fr] gap-1.5">
-              <input class="input input-sm" placeholder="Nouvelle clé" [ngModel]="configKey()" (ngModelChange)="configKey.set($event)" name="configKey" />
-              <input class="input input-sm" placeholder="Valeur" [ngModel]="configValue()" (ngModelChange)="configValue.set($event)" name="configValue" />
+              <input class="input input-sm" [placeholder]="t('Nouvelle clé')" [ngModel]="configKey()" (ngModelChange)="configKey.set($event)" name="configKey" />
+              <input class="input input-sm" [placeholder]="t('Valeur')" [ngModel]="configValue()" (ngModelChange)="configValue.set($event)" name="configValue" />
             </div>
             <div class="flex gap-1.5">
-              <button class="btn-ghost btn-xs" type="button" (click)="addConfigEntry()">Ajouter</button>
-              <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving()" (click)="saveConfig()">Enregistrer</button>
+              <button class="btn-ghost btn-xs" type="button" (click)="addConfigEntry()">{{ 'Ajouter' | translate }}</button>
+              <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving()" (click)="saveConfig()">{{ 'Enregistrer' | translate }}</button>
             </div>
           </div>
 
           <div class="card p-4 space-y-2">
-            <p class="section-title text-sm">Boxtal</p>
+            <p class="section-title text-sm">{{ 'Boxtal' | translate }}</p>
             @if (boxtalConfig(); as config) {
-              <p class="text-[11px] text-ink-600"><span class="font-semibold">Actif :</span> {{ config.enabled ? 'oui' : 'non' }} · {{ config.environment || '—' }}</p>
-              <p class="text-[11px] text-ink-600"><span class="font-semibold">Offre :</span> {{ config.shippingOfferCode || '—' }} · {{ config.labelType || '—' }}</p>
-              <p class="text-[11px] text-ink-600"><span class="font-semibold">Expéditeur :</span> {{ config.shipperCompany || '—' }} · {{ config.shipperCity || '—' }} {{ config.shipperPostalCode || '' }}</p>
-              <p class="text-[10px] text-ink-400">Clés API masquées par le backend ; ne jamais les coller dans un ticket.</p>
-            } @else { <p class="text-[11px] text-ink-500">Configuration indisponible.</p> }
-            <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving()" (click)="testBoxtal()">Tester la connexion</button>
+              <p class="text-[11px] text-ink-600"><span class="font-semibold">{{ 'Actif :' | translate }}</span> {{ config.enabled ? 'oui' : 'non' }} · {{ config.environment || '—' }}</p>
+              <p class="text-[11px] text-ink-600"><span class="font-semibold">{{ 'Offre :' | translate }}</span> {{ config.shippingOfferCode || '—' }} · {{ config.labelType || '—' }}</p>
+              <p class="text-[11px] text-ink-600"><span class="font-semibold">{{ 'Expéditeur :' | translate }}</span> {{ config.shipperCompany || '—' }} · {{ config.shipperCity || '—' }} {{ config.shipperPostalCode || '' }}</p>
+              <p class="text-[10px] text-ink-400">{{ 'Clés API masquées par le backend ; ne jamais les coller dans un ticket.' | translate }}</p>
+            } @else { <p class="text-[11px] text-ink-500">{{ 'Configuration indisponible.' | translate }}</p> }
+            <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving()" (click)="testBoxtal()">{{ 'Tester la connexion' | translate }}</button>
             <div class="grid grid-cols-2 gap-1.5">
-              <input class="input input-sm" placeholder="Pays" [ngModel]="syncCountry()" (ngModelChange)="syncCountry.set($event)" name="syncCountry" />
-              <input class="input input-sm" placeholder="Code postal" [ngModel]="syncPostalCode()" (ngModelChange)="syncPostalCode.set($event)" name="syncPostalCode" />
+              <input class="input input-sm" [placeholder]="t('Pays')" [ngModel]="syncCountry()" (ngModelChange)="syncCountry.set($event)" name="syncCountry" />
+              <input class="input input-sm" [placeholder]="t('Code postal')" [ngModel]="syncPostalCode()" (ngModelChange)="syncPostalCode.set($event)" name="syncPostalCode" />
             </div>
-            <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving() || !syncCountry().trim()" (click)="syncRelays()">Synchroniser les relais</button>
+            <button class="btn-secondary btn-xs" type="button" [disabled]="admin.saving() || !syncCountry().trim()" (click)="syncRelays()">{{ 'Synchroniser les relais' | translate }}</button>
             @if (boxtalResult()) { <pre class="max-h-28 overflow-auto rounded bg-ink-50 p-2 text-[10px] text-ink-600">{{ boxtalResult() | json }}</pre> }
           </div>
 
           <div class="card p-4 space-y-2">
-            <p class="section-title text-sm">Points relais</p>
+            <p class="section-title text-sm">{{ 'Points relais' | translate }}</p>
             <div class="flex gap-1.5">
-              <input class="input input-sm flex-1" placeholder="Code postal" [ngModel]="relayPostalCode()" (ngModelChange)="relayPostalCode.set($event)" name="relayPostalCode" />
-              <input class="input input-sm w-20" placeholder="Pays" [ngModel]="relayCountry()" (ngModelChange)="relayCountry.set($event)" name="relayCountry" />
-              <button class="btn-secondary btn-xs" type="button" (click)="loadRelays()">Chercher</button>
+              <input class="input input-sm flex-1" [placeholder]="t('Code postal')" [ngModel]="relayPostalCode()" (ngModelChange)="relayPostalCode.set($event)" name="relayPostalCode" />
+              <input class="input input-sm w-20" [placeholder]="t('Pays')" [ngModel]="relayCountry()" (ngModelChange)="relayCountry.set($event)" name="relayCountry" />
+              <button class="btn-secondary btn-xs" type="button" (click)="loadRelays()">{{ 'Chercher' | translate }}</button>
             </div>
             <div class="max-h-48 space-y-1 overflow-auto">
               @for (relay of relays(); track relay.id) {
@@ -201,13 +202,13 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                   <p>{{ relay.addressLine1 || '—' }} · {{ relay.postalCode || '' }} {{ relay.city || '' }}</p>
                   <p>{{ relay.provider || '—' }} · {{ moneyMinor(relay.pickupFeeMinor, relay.currency ?? 'EUR') }} @if (relay.isActive) { · actif }</p>
                 </div>
-              } @empty { <p class="text-[11px] text-ink-500">Aucun point relais chargé.</p> }
+              } @empty { <p class="text-[11px] text-ink-500">{{ 'Aucun point relais chargé.' | translate }}</p> }
             </div>
           </div>
 
           <div class="card p-4 space-y-2">
-            <p class="section-title text-sm">Gestion des points relais</p>
-            <p class="text-[11px] text-ink-500">Aucun endpoint de suppression : désactivez via le statut actif.</p>
+            <p class="section-title text-sm">{{ 'Gestion des points relais' | translate }}</p>
+            <p class="text-[11px] text-ink-500">{{ 'Aucun endpoint de suppression : désactivez via le statut actif.' | translate }}</p>
             <div class="max-h-56 space-y-1 overflow-auto">
               @for (relay of admin.adminPickupRelays(); track relay.id) {
                 <div class="flex flex-wrap items-center gap-2 rounded bg-ink-50 p-2 text-[11px] text-ink-600">
@@ -215,36 +216,36 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                     <span class="block font-semibold text-ink-800">{{ relay.name || relay.code || relay.id }}</span>
                     <span class="block">{{ relay.addressLine1 || '—' }} · {{ relay.postalCode || '' }} {{ relay.city || '' }} ({{ relay.countryCode || '—' }}) · {{ moneyMinor(relay.pickupFeeMinor, relay.currency ?? 'EUR') }}</span>
                   </span>
-                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="relay.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ relay.isActive ? 'Actif' : 'Inactif' }}</span>
-                  <button class="btn-ghost btn-xs" type="button" (click)="editRelay(relay)">Modifier</button>
-                  <button class="btn-ghost btn-xs" type="button" [disabled]="admin.saving()" (click)="toggleRelayActive(relay)">{{ relay.isActive ? 'Désactiver' : 'Activer' }}</button>
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="relay.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ relay.isActive ? t('Actif') : t('Inactif') }}</span>
+                  <button class="btn-ghost btn-xs" type="button" (click)="editRelay(relay)">{{ 'Modifier' | translate }}</button>
+                  <button class="btn-ghost btn-xs" type="button" [disabled]="admin.saving()" (click)="toggleRelayActive(relay)">{{ relay.isActive ? t('Désactiver') : t('Activer') }}</button>
                 </div>
               } @empty {
-                <p class="text-[11px] text-ink-500">Aucun point relais configuré.</p>
+                <p class="text-[11px] text-ink-500">{{ 'Aucun point relais configuré.' | translate }}</p>
               }
             </div>
             <div class="border-t border-ink-100 pt-3">
-              <p class="label">{{ relayEditingId() ? 'Modifier le point relais' : 'Nouveau point relais' }}</p>
+              <p class="label">{{ relayEditingId() ? t('Modifier le point relais') : t('Nouveau point relais') }}</p>
               <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                <label class="block"><span class="label">Code *</span><input class="input input-sm mt-1" [ngModel]="relayCode()" (ngModelChange)="relayCode.set($event)" name="relayCode" /></label>
-                <label class="block"><span class="label">Nom *</span><input class="input input-sm mt-1" [ngModel]="relayName()" (ngModelChange)="relayName.set($event)" name="relayName" /></label>
-                <label class="block"><span class="label">Prestataire</span><input class="input input-sm mt-1" [ngModel]="relayProvider()" (ngModelChange)="relayProvider.set($event)" name="relayProvider" /></label>
-                <label class="block"><span class="label">Pays (ISO 2) *</span><input class="input input-sm mt-1 uppercase" maxlength="2" [ngModel]="relayFormCountry()" (ngModelChange)="relayFormCountry.set($event)" name="relayFormCountry" /></label>
-                <label class="block"><span class="label">Code postal</span><input class="input input-sm mt-1" [ngModel]="relayPostal()" (ngModelChange)="relayPostal.set($event)" name="relayPostal" /></label>
-                <label class="block"><span class="label">Ville</span><input class="input input-sm mt-1" [ngModel]="relayCity()" (ngModelChange)="relayCity.set($event)" name="relayCity" /></label>
-                <label class="block"><span class="label">Adresse</span><input class="input input-sm mt-1" [ngModel]="relayAddress1()" (ngModelChange)="relayAddress1.set($event)" name="relayAddress1" /></label>
-                <label class="block"><span class="label">Complément d’adresse</span><input class="input input-sm mt-1" [ngModel]="relayAddress2()" (ngModelChange)="relayAddress2.set($event)" name="relayAddress2" /></label>
-                <label class="block"><span class="label">Téléphone</span><input class="input input-sm mt-1" [ngModel]="relayPhone()" (ngModelChange)="relayPhone.set($event)" name="relayPhone" /></label>
-                <label class="block"><span class="label">Latitude</span><input class="input input-sm mt-1 tabular-nums" type="number" step="0.000001" [ngModel]="relayLatitude()" (ngModelChange)="relayLatitude.set($event)" name="relayLatitude" /></label>
-                <label class="block"><span class="label">Longitude</span><input class="input input-sm mt-1 tabular-nums" type="number" step="0.000001" [ngModel]="relayLongitude()" (ngModelChange)="relayLongitude.set($event)" name="relayLongitude" /></label>
-                <label class="block"><span class="label">Frais de retrait (€)</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="relayFeeMajor()" (ngModelChange)="relayFeeMajor.set($event)" name="relayFeeMajor" /></label>
-                <label class="block"><span class="label">Devise</span><input class="input input-sm mt-1 uppercase" maxlength="3" [ngModel]="relayCurrency()" (ngModelChange)="relayCurrency.set($event)" name="relayCurrency" /></label>
-                <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="relayIsActive()" (change)="relayIsActive.set($any($event.target).checked)" /> Actif</label>
+                <label class="block"><span class="label">{{ 'Code *' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayCode()" (ngModelChange)="relayCode.set($event)" name="relayCode" /></label>
+                <label class="block"><span class="label">{{ 'Nom *' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayName()" (ngModelChange)="relayName.set($event)" name="relayName" /></label>
+                <label class="block"><span class="label">{{ 'Prestataire' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayProvider()" (ngModelChange)="relayProvider.set($event)" name="relayProvider" /></label>
+                <label class="block"><span class="label">{{ 'Pays (ISO 2) *' | translate }}</span><input class="input input-sm mt-1 uppercase" maxlength="2" [ngModel]="relayFormCountry()" (ngModelChange)="relayFormCountry.set($event)" name="relayFormCountry" /></label>
+                <label class="block"><span class="label">{{ 'Code postal' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayPostal()" (ngModelChange)="relayPostal.set($event)" name="relayPostal" /></label>
+                <label class="block"><span class="label">{{ 'Ville' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayCity()" (ngModelChange)="relayCity.set($event)" name="relayCity" /></label>
+                <label class="block"><span class="label">{{ 'Adresse' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayAddress1()" (ngModelChange)="relayAddress1.set($event)" name="relayAddress1" /></label>
+                <label class="block"><span class="label">{{ 'Complément d’adresse' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayAddress2()" (ngModelChange)="relayAddress2.set($event)" name="relayAddress2" /></label>
+                <label class="block"><span class="label">{{ 'Téléphone' | translate }}</span><input class="input input-sm mt-1" [ngModel]="relayPhone()" (ngModelChange)="relayPhone.set($event)" name="relayPhone" /></label>
+                <label class="block"><span class="label">{{ 'Latitude' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" step="0.000001" [ngModel]="relayLatitude()" (ngModelChange)="relayLatitude.set($event)" name="relayLatitude" /></label>
+                <label class="block"><span class="label">{{ 'Longitude' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" step="0.000001" [ngModel]="relayLongitude()" (ngModelChange)="relayLongitude.set($event)" name="relayLongitude" /></label>
+                <label class="block"><span class="label">{{ 'Frais de retrait (€)' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="relayFeeMajor()" (ngModelChange)="relayFeeMajor.set($event)" name="relayFeeMajor" /></label>
+                <label class="block"><span class="label">{{ 'Devise' | translate }}</span><input class="input input-sm mt-1 uppercase" maxlength="3" [ngModel]="relayCurrency()" (ngModelChange)="relayCurrency.set($event)" name="relayCurrency" /></label>
+                <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="relayIsActive()" (change)="relayIsActive.set($any($event.target).checked)" />{{ 'Actif' | translate }}</label>
               </div>
               <div class="mt-3 flex gap-2">
-                <button class="btn-primary btn-sm" type="button" [disabled]="admin.saving() || !relayCode().trim() || !relayName().trim() || relayFormCountry().trim().length < 2" (click)="submitRelay()">{{ relayEditingId() ? 'Enregistrer' : 'Créer' }}</button>
+                <button class="btn-primary btn-sm" type="button" [disabled]="admin.saving() || !relayCode().trim() || !relayName().trim() || relayFormCountry().trim().length < 2" (click)="submitRelay()">{{ relayEditingId() ? t('Enregistrer') : t('Créer') }}</button>
                 @if (relayEditingId()) {
-                  <button class="btn-ghost btn-sm" type="button" (click)="resetRelayForm()">Annuler</button>
+                  <button class="btn-ghost btn-sm" type="button" (click)="resetRelayForm()">{{ 'Annuler' | translate }}</button>
                 }
               </div>
             </div>
@@ -255,6 +256,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
   `
 })
 export class B2bShipmentsComponent {
+  readonly t = tr;
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
@@ -368,18 +370,18 @@ export class B2bShipmentsComponent {
     const request$ = editingId ? this.admin.updatePickupRelay(editingId, body) : this.admin.createPickupRelay(body);
     request$.subscribe({
       next: () => {
-        this.toast.success(editingId ? 'Point relais mis à jour.' : 'Point relais créé.');
+        this.toast.success(editingId ? tr("Point relais mis à jour.") : tr("Point relais créé."));
         this.resetRelayForm();
       },
-      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
     });
   }
 
   toggleRelayActive(relay: PickupRelayDto): void {
     if (!relay.id) return;
     this.admin.setPickupRelayActive(relay.id, !(relay.isActive ?? true)).subscribe({
-      next: () => this.toast.success(relay.isActive ? 'Point relais désactivé.' : 'Point relais activé.'),
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      next: () => this.toast.success(relay.isActive ? tr("Point relais désactivé.") : tr("Point relais activé.")),
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
@@ -392,7 +394,7 @@ export class B2bShipmentsComponent {
         this.shipments.update((items) => (items.some((x) => x.id === s.id) ? items.map((x) => (x.id === s.id ? s : x)) : [s, ...items]));
         this.fillForm(s);
       },
-      error: (error: unknown) => this.toast.error('Expédition introuvable', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Expédition introuvable"), apiErrorMessage(error))
     });
   }
 
@@ -401,7 +403,7 @@ export class B2bShipmentsComponent {
     if (!id) return;
     this.admin.listOrderShipments(id).subscribe({
       next: (items) => this.shipments.set(items ?? []),
-      error: (error: unknown) => this.toast.error('Chargement impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Chargement impossible"), apiErrorMessage(error))
     });
   }
 
@@ -416,7 +418,7 @@ export class B2bShipmentsComponent {
       rateSelectionStrategy: this.rateStrategy()
     }).subscribe({
       next: (items) => this.rates.set(items ?? []),
-      error: (error: unknown) => { this.quoteLoading.set(false); this.toast.error('Tarifs indisponibles', apiErrorMessage(error)); },
+      error: (error: unknown) => { this.quoteLoading.set(false); this.toast.error(tr("Tarifs indisponibles"), apiErrorMessage(error)); },
       complete: () => this.quoteLoading.set(false)
     });
   }
@@ -439,12 +441,12 @@ export class B2bShipmentsComponent {
       preferredWarehouseId: rate.warehouseId ?? undefined
     }).subscribe({
       next: () => {
-        this.toast.success('Commande expédiée avec le tarif sélectionné.');
+        this.toast.success(tr("Commande expédiée avec le tarif sélectionné."));
         this.selectedRate.set(null);
         this.rates.set([]);
         this.loadOrderShipments();
       },
-      error: (error: unknown) => this.toast.error('Expédition impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Expédition impossible"), apiErrorMessage(error))
     });
   }
 
@@ -476,9 +478,9 @@ export class B2bShipmentsComponent {
       next: (updated) => {
         this.selected.set(updated);
         this.shipments.update((items) => items.map((x) => (x.id === updated.id ? updated : x)));
-        this.toast.success('Expédition mise à jour.');
+        this.toast.success(tr("Expédition mise à jour."));
       },
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
@@ -489,9 +491,9 @@ export class B2bShipmentsComponent {
       next: (updated) => {
         this.selected.set(updated);
         this.shipments.update((items) => items.map((x) => (x.id === updated.id ? updated : x)));
-        this.toast.success('Expédition annulée.');
+        this.toast.success(tr("Expédition annulée."));
       },
-      error: (error: unknown) => this.toast.error('Annulation impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
     });
   }
 
@@ -508,16 +510,16 @@ export class B2bShipmentsComponent {
         this.shipments.update((items) => items.map((x) => (x.id === updated.id ? updated : x)));
         this.eventLocation.set('');
         this.eventDescription.set('');
-        this.toast.success('Événement ajouté.');
+        this.toast.success(tr("Événement ajouté."));
       },
-      error: (error: unknown) => this.toast.error('Ajout impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Ajout impossible"), apiErrorMessage(error))
     });
   }
 
   loadShippingConfig(): void {
     this.admin.listShippingConfig().subscribe({
       next: (items) => this.shippingConfig.set(items ?? []),
-      error: (error: unknown) => this.toast.error('Configuration indisponible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Configuration indisponible"), apiErrorMessage(error))
     });
   }
 
@@ -529,7 +531,7 @@ export class B2bShipmentsComponent {
     const key = this.configKey().trim();
     const value = this.configValue().trim();
     if (!key || !value) {
-      this.toast.warning('Configuration incomplète', 'Indiquez une clé et une valeur.');
+      this.toast.warning(tr("Configuration incomplète"), tr("Indiquez une clé et une valeur."));
       return;
     }
     this.shippingConfig.update((items) => [...items, { key, value, description: null }]);
@@ -539,22 +541,22 @@ export class B2bShipmentsComponent {
 
   saveConfig(): void {
     this.admin.saveShippingConfig(this.shippingConfig().map(({ key, value, description }) => ({ key, value, description }))).subscribe({
-      next: (items) => { this.shippingConfig.set(items ?? []); this.toast.success('Configuration enregistrée.'); },
-      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+      next: (items) => { this.shippingConfig.set(items ?? []); this.toast.success(tr("Configuration enregistrée.")); },
+      error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
     });
   }
 
   loadBoxtalConfig(): void {
     this.admin.getBoxtalConfig().subscribe({
       next: (config) => this.boxtalConfig.set(config ?? null),
-      error: (error: unknown) => this.toast.error('Configuration Boxtal indisponible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Configuration Boxtal indisponible"), apiErrorMessage(error))
     });
   }
 
   testBoxtal(): void {
     this.admin.testBoxtalConnection().subscribe({
-      next: (result) => { this.boxtalResult.set(result); this.toast.success('Test Boxtal terminé.'); },
-      error: (error: unknown) => { this.boxtalResult.set(null); this.toast.error('Test impossible', apiErrorMessage(error)); }
+      next: (result) => { this.boxtalResult.set(result); this.toast.success(tr("Test Boxtal terminé.")); },
+      error: (error: unknown) => { this.boxtalResult.set(null); this.toast.error(tr("Test impossible"), apiErrorMessage(error)); }
     });
   }
 
@@ -563,8 +565,8 @@ export class B2bShipmentsComponent {
       countryCode: this.syncCountry().trim(),
       postalCode: this.syncPostalCode().trim() || undefined
     }).subscribe({
-      next: (result) => { this.boxtalResult.set(result); this.toast.success('Synchronisation lancée.'); },
-      error: (error: unknown) => { this.boxtalResult.set(null); this.toast.error('Synchronisation impossible', apiErrorMessage(error)); }
+      next: (result) => { this.boxtalResult.set(result); this.toast.success(tr("Synchronisation lancée.")); },
+      error: (error: unknown) => { this.boxtalResult.set(null); this.toast.error(tr("Synchronisation impossible"), apiErrorMessage(error)); }
     });
   }
 
@@ -574,7 +576,7 @@ export class B2bShipmentsComponent {
       postalCode: this.relayPostalCode().trim() || undefined
     }).subscribe({
       next: (items) => this.relays.set(items ?? []),
-      error: (error: unknown) => this.toast.error('Recherche impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Recherche impossible"), apiErrorMessage(error))
     });
   }
 }

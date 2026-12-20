@@ -26,6 +26,7 @@ export interface ProductSearchControllerSearch$Params {
  */
   sort?: string;
   currency?: string;
+  locale?: string;
 
 /**
  * Zero-based page index
@@ -53,6 +54,7 @@ export function productSearchControllerSearch(http: HttpClient, rootUrl: string,
     rb.query('status', params.status, {});
     rb.query('sort', params.sort, {});
     rb.query('currency', params.currency, {});
+    rb.query('locale', params.locale, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

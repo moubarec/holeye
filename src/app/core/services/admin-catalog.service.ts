@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, map, tap } from 'rxjs';
+import { Observable, finalize, map, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AttributeDto,
@@ -100,7 +101,7 @@ import { attributeControllerCreate as createAttributeRequest } from '../../api/f
 import { attributeControllerUpdate as updateAttributeRequest } from '../../api/fn/product-attributes/attribute-controller-update';
 import { attributeControllerDelete as deleteAttributeRequest } from '../../api/fn/product-attributes/attribute-controller-delete';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminCatalogService {
   private readonly api = inject(Api);
 
@@ -132,7 +133,7 @@ export class AdminCatalogService {
     this.page.set(Math.max(0, page));
     this.loading.set(true);
     this.api
-      .invoke(listProducts, { page: this.page(), size: 20, sort: ['name,asc'] })
+      .invoke(listProducts, { page: this.page(), size: 20, sort: ["name,asc"] })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
@@ -144,11 +145,11 @@ export class AdminCatalogService {
       });
   }
 
-  exportProducts(format: 'csv' | 'xlsx' | 'json'): Observable<Blob> {
+  exportProducts(format: "csv" | "xlsx" | "json"): Observable<Blob> {
     const response$ =
-      format === 'xlsx'
+      format === "xlsx"
         ? this.api.invoke(exportProductsXlsx, { format })
-        : format === 'json'
+        : format === "json"
           ? this.api.invoke(exportProductsJson, { format })
           : this.api.invoke(exportProductsCsv, { format });
     return response$.pipe(map((blob) => blob as unknown as Blob));
@@ -558,7 +559,7 @@ export class AdminCatalogService {
     });
   }
 
-  uploadMedia(file: File, type: MediaAssetDto['fileType'], altText?: string): Observable<MediaAssetDto> {
+  uploadMedia(file: File, type: MediaAssetDto["fileType"], altText?: string): Observable<MediaAssetDto> {
     this.saving.set(true);
     return this.api.invoke(uploadMediaFile, { type, altText: altText || undefined, body: { file } }).pipe(
       finalize(() => this.saving.set(false))
@@ -623,7 +624,7 @@ export class AdminCatalogService {
 
   addProductDocument(
     productId: string,
-    document: { type: ProductDocumentDto['type']; code?: string; title: string; mediaId: string }
+    document: { type: ProductDocumentDto["type"]; code?: string; title: string; mediaId: string }
   ): Observable<ProductDocumentDto> {
     this.saving.set(true);
     return this.api.invoke(addProductDocumentRequest, { productId, ...document, code: document.code || undefined }).pipe(
@@ -642,7 +643,7 @@ export class AdminCatalogService {
 
   addVariantDocument(
     variantId: string,
-    document: { type: ProductDocumentDto['type']; code?: string; title: string; mediaId: string }
+    document: { type: ProductDocumentDto["type"]; code?: string; title: string; mediaId: string }
   ): Observable<ProductDocumentDto> {
     this.saving.set(true);
     return this.api.invoke(addVariantDocumentRequest, { variantId, ...document, code: document.code || undefined }).pipe(

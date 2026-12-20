@@ -10,11 +10,13 @@ import { RequestBuilder } from '../../request-builder';
 import { CategoryDto } from '../../models/category-dto';
 
 export interface CategoryControllerList$Params {
+  locale?: string;
 }
 
 export function categoryControllerList(http: HttpClient, rootUrl: string, params?: CategoryControllerList$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CategoryDto>>> {
   const rb = new RequestBuilder(rootUrl, categoryControllerList.PATH, 'get');
   if (params) {
+    rb.query('locale', params.locale, {});
   }
 
   return http.request(

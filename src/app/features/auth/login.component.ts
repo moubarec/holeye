@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n/translation.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,9 +10,9 @@ import { environment } from '../../../environments/environment';
 import { IconComponent } from '../../shared/components/icon.component';
 
 @Component({
-  selector: 'app-login',
+  selector: "app-login",
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="grid min-h-screen bg-ink-50 lg:grid-cols-[1.05fr_1fr]">
@@ -25,39 +27,35 @@ import { IconComponent } from '../../shared/components/icon.component';
             <app-icon name="sparkles" [size]="21" />
           </span>
           <span class="leading-none">
-            <span class="block font-display text-lg font-black">Holyeye Pro</span>
-            <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">Portail B2B</span>
+            <span class="block font-display text-lg font-black">{{ 'Holyeye Pro' | translate }}</span>
+            <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">{{ 'Portail B2B' | translate }}</span>
           </span>
         </a>
 
         <div class="relative mt-auto max-w-lg">
-          <p class="eyebrow text-brass-300">Espace professionnel</p>
-          <h1 class="mt-3 font-display text-4xl font-black leading-[1.05] tracking-tight">
-            Vos apprêts 316L et fournitures pro, à vos conditions.
-          </h1>
-          <p class="mt-4 text-sm leading-relaxed text-ink-300">
-            Prix négociés, TVA intracommunautaire, autoliquidation et conformité documentaire — dans un espace unique pour vos équipes achats et vos ateliers.
-          </p>
+          <p class="eyebrow text-brass-300">{{ 'Espace professionnel' | translate }}</p>
+          <h1 class="mt-3 font-display text-4xl font-black leading-[1.05] tracking-tight">{{ 'Vos apprêts 316L et fournitures pro, à vos conditions.' | translate }}</h1>
+          <p class="mt-4 text-sm leading-relaxed text-ink-300">{{ 'Prix négociés, TVA intracommunautaire, autoliquidation et conformité documentaire — dans un espace unique pour vos équipes achats et vos ateliers.' | translate }}</p>
 
           <div class="mt-8 grid grid-cols-3 gap-3">
             <div class="rounded-xl border border-white/10 bg-white/5 p-3">
               <p class="font-display text-xl font-black text-brass-300">316L</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">Acier certifié</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'Acier certifié' | translate }}</p>
             </div>
             <div class="rounded-xl border border-white/10 bg-white/5 p-3">
               <p class="font-display text-xl font-black text-brass-300">REACH</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">Docs fournis</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'Docs fournis' | translate }}</p>
             </div>
             <div class="rounded-xl border border-white/10 bg-white/5 p-3">
               <p class="font-display text-xl font-black text-brass-300">VIES</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">TVA vérifiée</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'TVA vérifiée' | translate }}</p>
             </div>
           </div>
         </div>
 
         <div class="relative mt-10 flex items-center gap-6 border-t border-white/10 pt-5 text-[11px] text-ink-400">
-          <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" /> Données hébergées en UE</span>
-          <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" /> Expédition 24/48 h</span>
+          <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" />{{ 'Données hébergées en UE' | translate }}</span>
+          <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" />{{ 'Expédition 24/48 h' | translate }}</span>
         </div>
       </section>
 
@@ -65,25 +63,24 @@ import { IconComponent } from '../../shared/components/icon.component';
       <section class="flex items-center justify-center px-5 py-10 sm:px-10">
         <div class="w-full max-w-md">
           <a routerLink="/" class="mb-8 flex items-center gap-2 text-sm font-semibold text-ink-500 hover:text-ink-900 lg:hidden">
-            <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Retour à la boutique
-          </a>
+            <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Retour à la boutique' | translate }}</a>
 
           <div class="mb-7">
-            <p class="eyebrow">{{ mfaStep() ? 'Vérification en deux étapes' : 'Connexion' }}</p>
+            <p class="eyebrow">{{ mfaStep() ? t('Vérification en deux étapes') : t('Connexion') }}</p>
             <h2 class="mt-2 font-display text-2xl font-black tracking-tight text-ink-900">
-              {{ mfaStep() ? 'Saisissez votre code TOTP' : 'Accédez à votre espace pro' }}
+              {{ mfaStep() ? t('Saisissez votre code TOTP') : t('Accédez à votre espace pro') }}
             </h2>
             <p class="mt-1.5 text-sm text-ink-500">
               {{ mfaStep()
-                ? 'Ouvrez votre application d’authentification et renseignez le code à 6 chiffres.'
-                : 'Identifiez-vous avec votre adresse professionnelle et votre mot de passe.' }}
+                ? t('Ouvrez votre application d’authentification et renseignez le code à 6 chiffres.')
+                : t('Identifiez-vous avec votre adresse professionnelle et votre mot de passe.') }}
             </p>
           </div>
 
           @if (!mfaStep()) {
             <form class="space-y-4" (submit)="submit($event)">
               <div>
-                <label class="label" for="email">Adresse e-mail professionnelle</label>
+                <label class="label" for="email">{{ 'Adresse e-mail professionnelle' | translate }}</label>
                 <input
                   id="email"
                   name="email"
@@ -98,11 +95,11 @@ import { IconComponent } from '../../shared/components/icon.component';
               </div>
               <div>
                 <div class="flex items-center justify-between">
-                  <label class="label mb-1.5" for="password">Mot de passe</label>
+                  <label class="label mb-1.5" for="password">{{ 'Mot de passe' | translate }}</label>
                   <div class="flex items-center gap-3">
-                    <a routerLink="/auth/forgot-password" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900">Mot de passe oublié</a>
+                    <a routerLink="/auth/forgot-password" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900">{{ 'Mot de passe oublié' | translate }}</a>
                     <button type="button" class="text-[11px] font-semibold text-ink-500 hover:text-ink-900" (click)="showPassword.set(!showPassword())">
-                      {{ showPassword() ? 'Masquer' : 'Afficher' }}
+                      {{ showPassword() ? t('Masquer') : t('Afficher') }}
                     </button>
                   </div>
                 </div>
@@ -140,19 +137,18 @@ import { IconComponent } from '../../shared/components/icon.component';
             @if (environment.demoMode) {
               <div class="mt-6 rounded-xl border border-brass-200 bg-brass-50 p-3.5">
                 <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-brass-800">
-                  <app-icon name="sparkles" [size]="13" /> Comptes de démonstration
-                </p>
+                  <app-icon name="sparkles" [size]="13" />{{ 'Comptes de démonstration' | translate }}</p>
                 <div class="mt-2 grid gap-1.5">
                   <button type="button" class="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 text-left text-xs transition hover:bg-brass-100" (click)="fillDemo(false)">
                     <span>
-                      <span class="block font-semibold text-ink-900">Compte acheteur B2B</span>
+                      <span class="block font-semibold text-ink-900">{{ 'Compte acheteur B2B' | translate }}</span>
                       <span class="block text-[10px] text-ink-500">{{ environment.demoEmail }}</span>
                     </span>
                     <span class="font-mono text-[10px] text-ink-500">{{ environment.demoPassword }}</span>
                   </button>
                   <button type="button" class="flex items-center justify-between rounded-lg bg-white px-2.5 py-2 text-left text-xs transition hover:bg-brass-100" (click)="fillDemo(true)">
                     <span>
-                      <span class="block font-semibold text-ink-900">Compte administrateur</span>
+                      <span class="block font-semibold text-ink-900">{{ 'Compte administrateur' | translate }}</span>
                       <span class="block text-[10px] text-ink-500">{{ environment.demoAdminEmail }}</span>
                     </span>
                     <span class="font-mono text-[10px] text-ink-500">{{ environment.demoAdminPassword }}</span>
@@ -163,7 +159,7 @@ import { IconComponent } from '../../shared/components/icon.component';
           } @else {
             <form class="space-y-4" (submit)="submitMfa($event)">
               <div>
-                <label class="label" for="code">Code d’authentification</label>
+                <label class="label" for="code">{{ 'Code d’authentification' | translate }}</label>
                 <input
                   id="code"
                   name="code"
@@ -195,15 +191,14 @@ import { IconComponent } from '../../shared/components/icon.component';
                 }
               </button>
               <button type="button" class="btn-ghost w-full" (click)="backToCredentials()">
-                <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Revenir à la connexion
-              </button>
+                <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Revenir à la connexion' | translate }}</button>
             </form>
           }
 
           <div class="mt-6 space-y-2 text-center text-xs text-ink-500">
-            <p>Pas encore de compte professionnel ? <a routerLink="/auth/register" class="link">Créer un compte</a></p>
-            <p><a routerLink="/auth/mfa-reset" class="link">Problème avec la double authentification ?</a></p>
-            <p><a routerLink="/verify-email" class="link">Renvoyer un e-mail de vérification</a></p>
+            <p>{{ 'Pas encore de compte professionnel ?' | translate }}<a routerLink="/auth/register" class="link">{{ 'Créer un compte' | translate }}</a></p>
+            <p><a routerLink="/auth/mfa-reset" class="link">{{ 'Problème avec la double authentification ?' | translate }}</a></p>
+            <p><a routerLink="/verify-email" class="link">{{ 'Renvoyer un e-mail de vérification' | translate }}</a></p>
           </div>
         </div>
       </section>
@@ -211,6 +206,7 @@ import { IconComponent } from '../../shared/components/icon.component';
   `
 })
 export class LoginComponent {
+  readonly t = tr;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -240,11 +236,11 @@ export class LoginComponent {
     const email = this.email().trim();
     const password = this.password();
     if (!email || !password) {
-      this.error.set('Renseignez votre adresse e-mail et votre mot de passe.');
+      this.error.set(tr("Renseignez votre adresse e-mail et votre mot de passe."));
       return;
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      this.error.set('Cette adresse e-mail n’est pas valide.');
+      this.error.set(tr("Cette adresse e-mail n’est pas valide."));
       return;
     }
 
@@ -260,7 +256,7 @@ export class LoginComponent {
         this.completeLogin();
       },
       error: (error: unknown) => {
-        this.error.set(apiErrorMessage(error, 'Connexion impossible. Vérifiez vos identifiants.'));
+        this.error.set(apiErrorMessage(error, tr("Connexion impossible. Vérifiez vos identifiants.")));
         this.submitting.set(false);
       }
     });
@@ -269,12 +265,12 @@ export class LoginComponent {
   submitMfa(event: Event): void {
     event.preventDefault();
     if (!this.mfaToken) {
-      this.error.set('Jeton MFA absent. Recommencez la connexion.');
+      this.error.set(tr("Jeton MFA absent. Recommencez la connexion."));
       return;
     }
     const code = this.code().trim();
     if (!/^\d{6}$/.test(code)) {
-      this.error.set('Saisissez le code à 6 chiffres de votre application d’authentification.');
+      this.error.set(tr("Saisissez le code à 6 chiffres de votre application d’authentification."));
       return;
     }
     this.submitting.set(true);
@@ -282,7 +278,7 @@ export class LoginComponent {
     this.auth.verifyMfaLogin(this.mfaToken, code).subscribe({
       next: () => this.completeLogin(),
       error: (error: unknown) => {
-        this.error.set(apiErrorMessage(error, 'Code invalide ou expiré.'));
+        this.error.set(apiErrorMessage(error, tr("Code invalide ou expiré.")));
         this.submitting.set(false);
       }
     });
@@ -299,7 +295,7 @@ export class LoginComponent {
       next: () => {
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         const target = returnUrl && returnUrl.startsWith('/') ? returnUrl : this.auth.isAdmin() ? '/admin' : '/';
-        this.toast.success('Bienvenue', 'Votre espace professionnel est prêt.');
+        this.toast.success(tr("Bienvenue"), tr("Votre espace professionnel est prêt."));
         void this.router.navigateByUrl(target);
       },
       error: () => {

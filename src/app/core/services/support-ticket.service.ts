@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
 import { SupportTicketDto, TicketMessageDto } from '../../api/models';
 import { supportTicketControllerCreateTicket as createTicket } from '../../api/fn/tickets/support-ticket-controller-create-ticket';
@@ -8,14 +9,14 @@ import { supportTicketControllerGetTicket as getTicket } from '../../api/fn/tick
 import { supportTicketControllerGetMessages as getMessages } from '../../api/fn/tickets/support-ticket-controller-get-messages';
 import { supportTicketControllerAddMessage as addMessage } from '../../api/fn/tickets/support-ticket-controller-add-message';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class SupportTicketService {
   private readonly api = inject(Api);
 
   readonly tickets = signal<SupportTicketDto[]>([]);
   readonly ticketPage = signal(0);
   readonly ticketPageSize = signal(20);
-  readonly ticketSort = signal('createdAt,desc');
+  readonly ticketSort = signal("createdAt,desc");
   readonly ticketTotalPages = signal(1);
   readonly ticketTotalElements = signal(0);
   readonly ticketLoading = signal(false);
@@ -77,7 +78,7 @@ export class SupportTicketService {
 
   loadMessages(ticketId: string): Observable<TicketMessageDto[]> {
     return this.api
-      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ["createdAt,asc"] })
       .pipe(
         map((res) => (res.content ?? []).filter((message) => !message.internal)),
         tap((messages) => this.messages.set(messages)),

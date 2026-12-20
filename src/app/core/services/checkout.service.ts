@@ -1,6 +1,7 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, tap, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { Observable, finalize, forkJoin, tap, throwError } from "rxjs";
+import { catchError, map, switchMap } from "rxjs/operators";
 import { Api } from '../../api/api';
 import {
   CheckoutPricingPreviewDto,
@@ -25,9 +26,9 @@ import { ShippingOption } from '../models/ui.models';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
 
-const ACTIVE_CHECKOUT_SESSION_KEY = 'holeye.checkout.sessionId.v1';
+const ACTIVE_CHECKOUT_SESSION_KEY = "holeye.checkout.sessionId.v1";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CheckoutService {
   private readonly api = inject(Api);
 
@@ -42,10 +43,10 @@ export class CheckoutService {
   readonly shippingOffersError = signal<string | null>(null);
 
   readonly steps = [
-    { index: 1 as CheckoutStep, label: 'Livraison', hint: 'Adresses & transporteur' },
-    { index: 2 as CheckoutStep, label: 'Paiement', hint: 'Conditions B2B' },
-    { index: 3 as CheckoutStep, label: 'Revue', hint: 'Contrôle HT / TVA' },
-    { index: 4 as CheckoutStep, label: 'Confirmation', hint: 'Commande créée' }
+    { index: 1 as CheckoutStep, label: tr("Livraison"), hint: tr("Adresses & transporteur") },
+    { index: 2 as CheckoutStep, label: tr("Paiement"), hint: tr("Conditions B2B") },
+    { index: 3 as CheckoutStep, label: tr("Revue"), hint: tr("Contrôle HT / TVA") },
+    { index: 4 as CheckoutStep, label: tr("Confirmation"), hint: tr("Commande créée") }
   ];
 
   reset(clearPersisted = true): void {
@@ -153,7 +154,7 @@ export class CheckoutService {
   loadReview(sessionId: string): void {
     this.api.invoke(review, { sessionId }).subscribe({
       next: (session) => this.applySession(session, this.inferStep(session, 3)),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Impossible de charger la revue.'))
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Impossible de charger la revue.")))
     });
   }
 
@@ -183,7 +184,7 @@ export class CheckoutService {
       {
         ...request,
         shippingCarrier: 'SERVER',
-        shippingMethod: 'standard',
+        shippingMethod: "standard",
         shippingServiceCode: 'STANDARD',
         deliveryMode: 'HOME_DELIVERY',
         pickupRelayId: undefined,
@@ -192,7 +193,7 @@ export class CheckoutService {
       {
         ...request,
         shippingCarrier: 'SERVER',
-        shippingMethod: 'express',
+        shippingMethod: "express",
         shippingServiceCode: 'EXPRESS',
         deliveryMode: 'HOME_DELIVERY',
         pickupRelayId: undefined,
@@ -204,7 +205,7 @@ export class CheckoutService {
       requests.push({
         ...request,
         shippingCarrier: 'SERVER',
-        shippingMethod: 'relay',
+        shippingMethod: "relay",
         shippingServiceCode: 'RELAY',
         deliveryMode: 'RELAY_PICKUP'
       });
@@ -217,11 +218,11 @@ export class CheckoutService {
           const relay = body.deliveryMode === 'RELAY_PICKUP';
           return {
             carrier: 'SERVEUR',
-            method: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Express' : 'Standard',
+            method: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Express") : tr("Standard"),
             serviceCode: body.shippingServiceCode ?? 'STANDARD',
-            label: relay ? 'Point relais' : body.shippingMethod === 'express' ? 'Livraison express' : 'Livraison standard',
-            description: 'Offre tarifaire calculée côté serveur selon l’adresse et le colis.',
-            estimated: relay ? 'Selon le point relais' : body.shippingMethod === 'express' ? '24 à 48 h' : '2 à 5 jours',
+            label: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Livraison express") : tr("Livraison standard"),
+            description: tr("Offre tarifaire calculée côté serveur selon l’adresse et le colis."),
+            estimated: relay ? tr("Selon le point relais") : body.shippingMethod === "express" ? tr("24 à 48 h") : tr("2 à 5 jours"),
             price: minorToMajor(preview.shippingCostMinor, preview.currency ?? undefined) ?? 0,
             relay
           };
@@ -232,7 +233,7 @@ export class CheckoutService {
       error: (error: unknown) => {
         this.shippingOffers.set([]);
         this.shippingOffersLoading.set(false);
-        this.shippingOffersError.set(apiErrorMessage(error, 'Offres de livraison indisponibles.'));
+        this.shippingOffersError.set(apiErrorMessage(error, tr("Offres de livraison indisponibles.")));
       }
     });
   }
@@ -297,7 +298,7 @@ export class CheckoutService {
   }
 
   private confirmIdempotencyKey(sessionId: string): string {
-    const keyName = `holeye.checkout.confirm.${sessionId}`;
+    const keyName = `${"holeye.checkout.confirm."}${sessionId}`;
     try {
       const existing = sessionStorage.getItem(keyName);
       if (existing) return existing;

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
@@ -25,7 +26,7 @@ export const roleGuard: CanActivateFn = (route) => {
   if (!auth.isAuthenticated()) {
     return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: router.url } });
   }
-  const roles = route.data?.['roles'] as string[] | undefined;
+  const roles = route.data?.["roles"] as string[] | undefined;
   if (auth.hasAnyRole(roles)) return true;
   return router.createUrlTree(['/']);
 };

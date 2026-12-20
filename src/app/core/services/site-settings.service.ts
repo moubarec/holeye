@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Api } from '../../api/api';
 import { SiteSettingsDto } from '../../api/models';
@@ -5,16 +6,16 @@ import { siteSettingsControllerGet as get4 } from '../../api/fn/site-settings/si
 import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../utils/api-error';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class SiteSettingsService {
   private readonly api = inject(Api);
-  private readonly storageKey = 'holyeye.site-settings';
+  private readonly storageKey = "holyeye.site-settings";
 
   readonly settings = signal<SiteSettingsDto | null>(this.readCache());
   readonly loading = signal(false);
   readonly siteName = computed(() => this.settings()?.siteName || environment.siteName);
   readonly tagline = computed(
-    () => this.settings()?.tagline || 'Apprêts 316L & fournitures professionnelles'
+    () => this.settings()?.tagline || tr("Apprêts 316L & fournitures professionnelles")
   );
   readonly logoUrl = computed(() => this.settings()?.logoUrl || '');
   readonly faviconUrl = computed(() => this.settings()?.faviconUrl || '/favicon.svg');
@@ -25,9 +26,9 @@ export class SiteSettingsService {
   constructor() {
     effect(() => {
       const favicon = this.faviconUrl();
-      const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      const link = document.querySelector<HTMLLinkElement>("link[rel=\"icon\"]");
       if (link && favicon) link.href = favicon;
-      document.title = `${this.siteName()} — Portail B2B`;
+      document.title = `${this.siteName()} ${tr("— Portail B2B")}`;
     });
   }
 
@@ -47,7 +48,7 @@ export class SiteSettingsService {
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        console.warn(apiErrorMessage(error, 'Paramètres du site indisponibles.'));
+        console.warn(apiErrorMessage(error, tr("Paramètres du site indisponibles.")));
       }
     });
   }

@@ -1,6 +1,6 @@
 import { HttpContext, HttpContextToken } from '@angular/common/http';
 
-/** Empêche l'intercepteur d'ajouter le jeton et de relancer un refresh. */
+/** Empêche ltr("intercepteur d")ajouter le jeton et de relancer un refresh. */
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
 
 /** Marque une requête déjà rejouée après un refresh, pour éviter les boucles. */

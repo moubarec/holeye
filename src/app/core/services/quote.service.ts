@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal, computed } from '@angular/core';
-import { Observable, finalize } from 'rxjs';
+import { Observable, finalize } from "rxjs";
 import { Api } from '../../api/api';
 import { CartDto, CheckoutRequest, OrderDto, QuoteDto } from '../../api/models';
 import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
@@ -9,7 +10,7 @@ import { quoteControllerAddQuoteToCart as addQuoteToCart } from '../../api/fn/qu
 import { quoteControllerConvertQuoteToOrder as convertQuoteToOrder } from '../../api/fn/quotes/quote-controller-convert-quote-to-order';
 import { minorToMajor, majorToMinor } from '../utils/format';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class QuoteService {
   private readonly api = inject(Api);
 
@@ -39,14 +40,14 @@ export class QuoteService {
           this.totalPages.set(result.totalPages ?? 1);
           this.totalElements.set(result.totalElements ?? 0);
         },
-        error: (err: unknown) => console.error('Failed to load quotes:', err),
+        error: (err: unknown) => console.error("Failed to load quotes:", err),
       });
   }
 
   loadOne(id: string): void {
     this.api.invoke(getQuote, { id }).subscribe({
       next: (quote: QuoteDto) => this.current.set(quote),
-      error: (err: unknown) => console.error('Failed to load quote:', err),
+      error: (err: unknown) => console.error("Failed to load quote:", err),
     });
   }
 

@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AllowedTransitionsResponse,
@@ -35,7 +36,7 @@ import { downloadBlobResponse } from '../utils/format';
 import { CartService } from './cart.service';
 import { ToastService } from './toast.service';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class OrderService {
   private readonly api = inject(Api);
   private readonly cart = inject(CartService);
@@ -98,7 +99,7 @@ export class OrderService {
         currency: 'EUR',
         page: pageIndex,
         size: 20,
-        sort: ['createdAt,desc'],
+        sort: ["createdAt,desc"],
         status: statusFilter,
         createdAfter: undefined,
         createdBefore: undefined,
@@ -113,7 +114,7 @@ export class OrderService {
           const totalPages = result.page?.totalPages ?? 1;
           this.hasMore.set((result.page?.number ?? pageIndex) + 1 < totalPages);
         },
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Vos commandes sont indisponibles.'))
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Vos commandes sont indisponibles.")))
       });
   }
 
@@ -125,7 +126,7 @@ export class OrderService {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (order) => this.current.set(order),
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Commande introuvable.'))
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Commande introuvable.")))
       });
   }
 
@@ -137,11 +138,11 @@ export class OrderService {
         const warnings = result.warnings ?? [];
         if (warnings.length > 0) {
           this.toast.warning(
-            'Panier reconstitué avec ajustements',
+            tr("Panier reconstitué avec ajustements"),
             warnings.slice(0, 3).join(' · ')
           );
         } else {
-          this.toast.success('Articles rajoutés au panier', 'Les prix ont été recalculés selon vos conditions.');
+          this.toast.success(tr("Articles rajoutés au panier"), tr("Les prix ont été recalculés selon vos conditions."));
         }
       }),
       finalize(() => this.busy.set(false))
@@ -177,13 +178,13 @@ export class OrderService {
       .pipe(finalize(() => this.downloadingInvoiceId.set(null)))
       .subscribe({
         next: (response) => {
-          if (!downloadBlobResponse(response, `facture-${orderId}.pdf`)) {
-            this.toast.error('Facture indisponible', 'Le fichier retourné est vide.');
+          if (!downloadBlobResponse(response, `${"facture-"}${orderId}${".pdf"}`)) {
+            this.toast.error(tr("Facture indisponible"), tr("Le fichier retourné est vide."));
           }
         },
         error: (error: unknown) => {
-          void apiErrorMessageAsync(error, 'Le document est indisponible.')
-            .then((message) => this.toast.error('Facture indisponible', message));
+          void apiErrorMessageAsync(error, tr("Le document est indisponible."))
+            .then((message) => this.toast.error(tr("Facture indisponible"), message));
         }
       });
   }
@@ -203,7 +204,7 @@ export class OrderService {
   }
 
   loadHistory(orderId: string): void {
-    this.api.invoke(getHistory, { id: orderId, page: 0, size: 50, sort: ['changedAt,desc'] }).subscribe({
+    this.api.invoke(getHistory, { id: orderId, page: 0, size: 50, sort: ["changedAt,desc"] }).subscribe({
       next: (res) => this.history.set(res.content ?? []),
       error: () => this.history.set([])
     });
@@ -211,7 +212,7 @@ export class OrderService {
 
   /** Re-reads the order messages and emits them so callers can restore scroll. */
   loadMessages(orderId: string): Observable<OrderMessageDto[]> {
-    return this.api.invoke(listMessages, { id: orderId, page: 0, size: 50, sort: ['createdAt,asc'] }).pipe(
+    return this.api.invoke(listMessages, { id: orderId, page: 0, size: 50, sort: ["createdAt,asc"] }).pipe(
       map((res) => res.content ?? []),
       tap((messages) => this.messages.set(messages)),
       catchError(() => {

@@ -10,6 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { PagedModelProductDto } from '../../models/paged-model-product-dto';
 
 export interface ProductControllerProducts$Params {
+  locale?: string;
 
 /**
  * Zero-based page index
@@ -30,6 +31,7 @@ export interface ProductControllerProducts$Params {
 export function productControllerProducts(http: HttpClient, rootUrl: string, params?: ProductControllerProducts$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedModelProductDto>> {
   const rb = new RequestBuilder(rootUrl, productControllerProducts.PATH, 'get');
   if (params) {
+    rb.query('locale', params.locale, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
     rb.query('sort', params.sort, {"style":"form","explode":true});

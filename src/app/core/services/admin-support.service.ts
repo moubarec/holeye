@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   ExchangeRequestDto,
@@ -27,13 +28,13 @@ import { supportOrderControllerReturnsPage as getSupportOrderReturns } from '../
 import { supportOrderControllerExchangesPage as getSupportOrderExchanges } from '../../api/fn/support-orders/support-order-controller-exchanges-page';
 import { supportOrderControllerRefund as refundSupportOrder } from '../../api/fn/support-orders/support-order-controller-refund';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminSupportService {
   private readonly api = inject(Api);
   readonly tickets = signal<SupportTicketDto[]>([]);
   readonly ticketPage = signal(0);
   readonly ticketPageSize = signal(20);
-  readonly ticketSort = signal('createdAt,desc');
+  readonly ticketSort = signal("createdAt,desc");
   readonly ticketTotalPages = signal(1);
   readonly ticketTotalElements = signal(0);
   readonly ticketLoading = signal(false);
@@ -42,7 +43,7 @@ export class AdminSupportService {
   readonly supportOrders = signal<OrderDto[]>([]);
   readonly orderPage = signal(0);
   readonly orderPageSize = signal(20);
-  readonly orderSort = signal('createdAt,desc');
+  readonly orderSort = signal("createdAt,desc");
   readonly orderTotalPages = signal(1);
   readonly orderTotalElements = signal(0);
   readonly orderLoading = signal(false);
@@ -108,7 +109,7 @@ export class AdminSupportService {
 
   loadMessages(ticketId: string): Observable<TicketMessageDto[]> {
     return this.api
-      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .invoke(getMessages, { ticketId, page: 0, size: 100, sort: ["createdAt,asc"] })
       .pipe(
         map((res) => res.content ?? []),
         tap((messages) => this.messages.set(messages)),
@@ -200,7 +201,7 @@ export class AdminSupportService {
       next: (user) => this.orderCustomer.set(user),
       error: () => this.orderCustomer.set(null)
     });
-    this.api.invoke(getSupportOrderHistory, { orderId, page: 0, size: 100, sort: ['changedAt,asc'] }).subscribe({
+    this.api.invoke(getSupportOrderHistory, { orderId, page: 0, size: 100, sort: ["changedAt,asc"] }).subscribe({
       next: (res) => this.orderHistory.set(res.content ?? []),
       error: () => this.orderHistory.set([])
     });
@@ -213,7 +214,7 @@ export class AdminSupportService {
       error: () => this.orderExchanges.set([])
     });
     return this.api
-      .invoke(getSupportOrderMessages, { orderId, page: 0, size: 100, sort: ['createdAt,asc'] })
+      .invoke(getSupportOrderMessages, { orderId, page: 0, size: 100, sort: ["createdAt,asc"] })
       .pipe(
         map((res) => res.content ?? []),
         tap((messages) => this.orderMessages.set(messages)),

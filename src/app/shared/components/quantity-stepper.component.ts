@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { tr } from '../../core/i18n/translation.service';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { IconComponent } from './icon.component';
 import { clampQuantity, numberFr } from '../../core/utils/format';
+import { TranslationService } from '../../core/i18n/translation.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
-  selector: 'app-quantity-stepper',
+  selector: "app-quantity-stepper",
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-1.5">
@@ -18,7 +21,7 @@ import { clampQuantity, numberFr } from '../../core/utils/format';
           class="flex w-9 items-center justify-center rounded-l-xl border border-r-0 border-ink-300 bg-white text-ink-700 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
           [disabled]="disabled() || !canDecrease()"
           (click)="stepBy(-1)"
-          aria-label="Diminuer la quantité"
+          aria-label="{{ 'qty.decrease_aria' | translate }}"
         >
           <app-icon name="minus" [size]="15" />
         </button>
@@ -30,14 +33,14 @@ import { clampQuantity, numberFr } from '../../core/utils/format';
           [disabled]="disabled()"
           (change)="onChange($event)"
           (blur)="onChange($event)"
-          [attr.aria-label]="label() || 'Quantité'"
+          [attr.aria-label]="label() || ('qty.label' | translate)"
         />
         <button
           type="button"
           class="flex w-9 items-center justify-center rounded-r-xl border border-l-0 border-ink-300 bg-white text-ink-700 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
           [disabled]="disabled() || !canIncrease()"
           (click)="stepBy(1)"
-          aria-label="Augmenter la quantité"
+          aria-label="{{ 'qty.increase_aria' | translate }}"
         >
           <app-icon name="plus" [size]="15" />
         </button>
@@ -49,6 +52,7 @@ import { clampQuantity, numberFr } from '../../core/utils/format';
   `
 })
 export class QuantityStepperComponent {
+  private readonly translation = inject(TranslationService);
   readonly value = model(1);
   readonly minimum = input(1);
   readonly step = input(1);
@@ -59,7 +63,7 @@ export class QuantityStepperComponent {
   readonly hint = computed(() => {
     const min = Math.max(1, this.minimum());
     const step = Math.max(1, this.step());
-    return `Minimum ${numberFr(min)} · pas de ${numberFr(step)}`;
+    return this.translation.translate('qty.min_step', { min: numberFr(min), step: numberFr(step) });
   });
 
   readonly display = computed(() => String(this.value()));

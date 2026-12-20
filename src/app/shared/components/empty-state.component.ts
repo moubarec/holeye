@@ -1,8 +1,9 @@
+import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { IconComponent, IconName } from './icon.component';
 
 @Component({
-  selector: 'app-empty-state',
+  selector: "app-empty-state",
   standalone: true,
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,8 +25,8 @@ import { IconComponent, IconName } from './icon.component';
   `
 })
 export class EmptyStateComponent {
-  readonly icon = input<IconName>('box');
-  readonly title = input('Aucun résultat');
+  readonly icon = input<IconName>("box");
+  readonly title = input('No results');
   readonly message = input<string | undefined>(undefined);
   readonly actionLabel = input<string | undefined>(undefined);
   readonly action = output<void>();

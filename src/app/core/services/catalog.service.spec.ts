@@ -1,5 +1,5 @@
 import '@angular/compiler';
-import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as ChangeDetectionScheduler, ɵEffectScheduler as EffectScheduler } from '@angular/core';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
@@ -7,6 +7,8 @@ import { BrandDto, ProductDto, MediaAssetDto, ProductMediaDto } from '../../api/
 import { productSearchControllerSearch as searchFn } from '../../api/fn/product-search/product-search-controller-search';
 import { CatalogService } from './catalog.service';
 import { UniverseService } from './universe.service';
+import { LocaleService } from './locale.service';
+import { TranslationService } from '../i18n/translation.service';
 
 function setup() {
   const calls: Array<{ path: string; params: any }> = [];
@@ -21,7 +23,20 @@ function setup() {
   };
   const injector = Injector.create({
     providers: [
+      { provide: EffectScheduler, useValue: { add: () => undefined, schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
+      { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: Api, useValue: api },
+      {
+        provide: LocaleService,
+        useValue: {
+          language: signal('en'),
+          currency: signal('EUR')
+        }
+      },
+      {
+        provide: TranslationService,
+        useValue: { translate: (key: string) => key }
+      },
       {
         provide: UniverseService,
         useValue: { universe: signal('jewelry'), matchesUniverse: () => true }
@@ -39,7 +54,7 @@ describe('CatalogService storefront search', () => {
     service.search();
 
     expect(calls[0].path).toBe(searchFn.PATH);
-    expect(calls[0].params).toMatchObject({ published: true, status: 'PUBLISHED' });
+    expect(calls[0].params).toMatchObject({ published: true, status: 'PUBLISHED', locale: 'en' });
   });
 
   it('uses the same published filter for brand and related products', () => {
@@ -51,7 +66,8 @@ describe('CatalogService storefront search', () => {
     expect(calls[0].params).toMatchObject({
       categoryId: ['category-1'],
       published: true,
-      status: 'PUBLISHED'
+      status: 'PUBLISHED',
+      locale: 'en'
     });
   });
 });
@@ -74,7 +90,7 @@ describe('CatalogService.primaryMediaUrl', () => {
     url
   });
 
-  const productMedia = (mediaAsset: MediaAssetDto | null, isPrimary: boolean): ProductMediaDto => ({
+  const productMedia = (mediaAsset: MediaAssetDto, isPrimary: boolean): ProductMediaDto => ({
     id: 'pm-1',
     productId: 'product-1',
     variantId: null,

@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { QuoteService } from '../../../core/services/quote.service';
@@ -8,25 +10,25 @@ import { formatDate, money, moneyMinor, numberFr } from '../../../core/utils/for
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
 @Component({
-  selector: 'app-quote-detail',
+  selector: "app-quote-detail",
   standalone: true,
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [TranslatePipe, RouterLink, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <a routerLink="/account/quotes" class="text-xs font-semibold text-ink-500 hover:text-ink-900">← Retour aux devis</a>
+      <a routerLink="/account/quotes" class="text-xs font-semibold text-ink-500 hover:text-ink-900">{{ '← Retour aux devis' | translate }}</a>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Mon compte</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Détail devis</h1>
+          <p class="eyebrow">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Détail devis' | translate }}</h1>
           @if (quotes.current(); as quote) {
             <p class="mt-1 text-sm text-ink-500">{{ quote.id }} · {{ formatDate(quote.createdAt) }}</p>
           }
         </div>
         @if (quotes.current(); as quote) {
           <div class="flex gap-2">
-            <button type="button" class="btn-outline" [disabled]="quotes.saving()" (click)=\"addToCart(quote.id!)\">Ajouter au panier</button>
-            <button type="button" class="btn-primary" [disabled]=\"quotes.saving() || quote.status === 'CONVERTED' || quote.status === 'CANCELLED' || quote.status === 'DECLINED'\" (click)=\"convertToOrder(quote.id!)\">Convertir en commande</button>
+            <button type="button" class="btn-outline" [disabled]="quotes.saving()" (click)=\"addToCart(quote.id!)\">{{ 'Ajouter au panier' | translate }}</button>
+            <button type="button" class="btn-primary" [disabled]=\"quotes.saving() || quote.status === 'CONVERTED' || quote.status === 'CANCELLED' || quote.status === 'DECLINED'\" (click)=\"convertToOrder(quote.id!)\">{{ 'Convertir en commande' | translate }}</button>
           </div>
         }
       </div>
@@ -37,7 +39,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         @if (quotes.current(); as quote) {
           <div class="mt-6 card overflow-hidden">
             <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-              <p class="section-title text-sm">Lignes</p>
+              <p class="section-title text-sm">{{ 'Lignes' | translate }}</p>
               <app-status-badge kind="quote" [status]=\"quote.status\" />
             </div>
             <div class="divide-y divide-ink-100">
@@ -45,34 +47,35 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                 <div class="flex items-start justify-between gap-3 px-4 py-3 text-sm">
                   <div>
                     <p class="font-semibold text-ink-900">{{ item.productId }} @if (item.variantId) { <span class=\"text-ink-400\">· {{ item.variantId }}</span> }</p>
-                    <p class="mt-0.5 text-xs text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.unitPriceMinor ?? item.proposedPriceMinor, item.currency ?? quote.currency) }} HT</p>
+                    <p class="mt-0.5 text-xs text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.unitPriceMinor ?? item.proposedPriceMinor, item.currency ?? quote.currency) }} {{ 'HT' | translate }}</p>
                   </div>
                   <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.lineTotalMinor, item.currency ?? quote.currency) }}</span>
                 </div>
               }
             </div>
             <div class="space-y-1 border-t border-ink-200 px-4 py-3 text-sm">
-              <div class="flex justify-between"><span class=\"text-ink-500\">Sous-total HT</span><span class=\"font-semibold tabular-nums\">{{ money(quotes.totalOf(quote)) }}</span></div>
-              <div class="flex justify-between"><span class=\"text-ink-500\">Total TTC (si fourni)</span><span class=\"font-semibold tabular-nums\">{{ moneyMinor(quote.totalMinor, quote.currency) }}</span></div>
+              <div class="flex justify-between"><span class=\"text-ink-500\">{{ 'Sous-total HT' | translate }}</span><span class=\"font-semibold tabular-nums\">{{ money(quotes.totalOf(quote)) }}</span></div>
+              <div class="flex justify-between"><span class=\"text-ink-500\">{{ 'Total TTC (si fourni)' | translate }}</span><span class=\"font-semibold tabular-nums\">{{ moneyMinor(quote.totalMinor, quote.currency) }}</span></div>
             </div>
             @if (quote.notes) {
-              <div class="border-t border-ink-200 p-4 text-sm text-ink-700"><p class=\"font-semibold text-ink-900\">Notes</p><p class=\"mt-1\">{{ quote.notes }}</p></div>
+              <div class="border-t border-ink-200 p-4 text-sm text-ink-700"><p class=\"font-semibold text-ink-900\">{{ 'Notes' | translate }}</p><p class=\"mt-1\">{{ quote.notes }}</p></div>
             }
             @if (quote.status !== 'CONVERTED' && quote.status !== 'DECLINED') {
               <div class="mt-4 p-3 rounded-xl border border-brass-200 bg-brass-50">
-                <p class=\"font-semibold text-ink-900\">Statut</p>
+                <p class=\"font-semibold text-ink-900\">{{ 'Statut' | translate }}</p>
                 <p class=\"text-ink-600 small\">{{ quote.status }}</p>
               </div>
             }
           </div>
         } @else {
-          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Devis introuvable.</div>
+          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'Devis introuvable.' | translate }}</div>
         }
       }
     </div>
   `
 })
 export class QuoteDetailComponent {
+  readonly t = tr;
   readonly quotes = inject(QuoteService);
   private readonly cart = inject(CartService);
   private readonly toast = inject(ToastService);
@@ -89,8 +92,8 @@ export class QuoteDetailComponent {
 
   addToCart(id: string): void {
     this.quotes.addToCart(id).subscribe({
-      next: (cartDto) => { this.cart.cart.set(cartDto); this.toast.success('Devis ajouté au panier.'); void this.router.navigate(['/cart']); },
-      error: (err: unknown) => this.toast.error(apiErrorMessage(err, 'Ajout impossible.'))
+      next: (cartDto) => { this.cart.cart.set(cartDto); this.toast.success(tr("Devis ajouté au panier.")); void this.router.navigate(['/cart']); },
+      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Ajout impossible.")))
     });
   }
 
@@ -99,7 +102,7 @@ export class QuoteDetailComponent {
     // as the cart/checkout flow (no real address/payment capture on this screen).
     this.quotes.convertToOrder(id, {
       shippingCarrier: 'SERVER',
-      shippingMethod: 'standard',
+      shippingMethod: "standard",
       shippingServiceCode: 'STANDARD',
       paymentMethod: 'MANUAL',
       manualPaymentMethod: 'WIRE_TRANSFER',
@@ -107,10 +110,10 @@ export class QuoteDetailComponent {
       currency: 'EUR'
     }).subscribe({
       next: (order) => {
-        this.toast.success('Commande créée', 'Le devis a été converti en commande.');
+        this.toast.success(tr("Commande créée"), tr("Le devis a été converti en commande."));
         void this.router.navigate(['/account/orders', order.id ?? '']);
       },
-      error: (err: unknown) => this.toast.error(apiErrorMessage(err, 'Conversion impossible.'))
+      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Conversion impossible.")))
     });
   }
 }

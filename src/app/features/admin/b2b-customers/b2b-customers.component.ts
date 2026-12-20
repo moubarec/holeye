@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,43 +22,41 @@ interface CustomerRow {
 }
 
 @Component({
-  selector: 'app-b2b-customers',
+  selector: "app-b2b-customers",
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Comptes professionnels</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Clients B2B & conformité KYB</h1>
-          <p class="mt-1 max-w-3xl text-sm text-ink-500">
-            Contrôlez les comptes professionnels, instruisez les dossiers KYB, activez ou suspendez l’accès et identifiez les groupes tarifaires.
-          </p>
+          <p class="eyebrow">{{ 'Comptes professionnels' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Clients B2B & conformité KYB' | translate }}</h1>
+          <p class="mt-1 max-w-3xl text-sm text-ink-500">{{ 'Contrôlez les comptes professionnels, instruisez les dossiers KYB, activez ou suspendez l’accès et identifiez les groupes tarifaires.' | translate }}</p>
         </div>
-        <a routerLink="/admin/pricing" class="btn-outline"><app-icon name="tag" [size]="15" /> Tarifs dédiés</a>
+        <a routerLink="/admin/pricing" class="btn-outline"><app-icon name="tag" [size]="15" />{{ 'Tarifs dédiés' | translate }}</a>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card p-4">
-          <p class="label">Comptes professionnels</p>
+          <p class="label">{{ 'Comptes professionnels' | translate }}</p>
           <p class="mt-1 font-display text-2xl font-black tabular-nums text-ink-900">{{ businessAccounts().length }}</p>
-          <p class="mt-0.5 text-[11px] text-ink-500">hors administrateurs et support</p>
+          <p class="mt-0.5 text-[11px] text-ink-500">{{ 'hors administrateurs et support' | translate }}</p>
         </div>
         <div class="card p-4">
-          <p class="label">KYB vérifiés</p>
+          <p class="label">{{ 'KYB vérifiés' | translate }}</p>
           <p class="mt-1 font-display text-2xl font-black tabular-nums text-emerald-700">{{ verifiedCount() }}</p>
-          <p class="mt-0.5 text-[11px] text-ink-500">comptes validés pour le terme</p>
+          <p class="mt-0.5 text-[11px] text-ink-500">{{ 'comptes validés pour le terme' | translate }}</p>
         </div>
         <div class="card p-4">
-          <p class="label">Dossiers à instruire</p>
+          <p class="label">{{ 'Dossiers à instruire' | translate }}</p>
           <p class="mt-1 font-display text-2xl font-black tabular-nums text-amber-700">{{ pendingCount() }}</p>
-          <p class="mt-0.5 text-[11px] text-ink-500">KYB en attente ou en revue</p>
+          <p class="mt-0.5 text-[11px] text-ink-500">{{ 'KYB en attente ou en revue' | translate }}</p>
         </div>
         <div class="card p-4">
-          <p class="label">Accès suspendus</p>
+          <p class="label">{{ 'Accès suspendus' | translate }}</p>
           <p class="mt-1 font-display text-2xl font-black tabular-nums text-ink-900">{{ disabledCount() }}</p>
-          <p class="mt-0.5 text-[11px] text-ink-500">comptes désactivés</p>
+          <p class="mt-0.5 text-[11px] text-ink-500">{{ 'comptes désactivés' | translate }}</p>
         </div>
       </div>
 
@@ -71,7 +71,7 @@ interface CustomerRow {
         </div>
         <div class="relative">
           <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="13" /></span>
-          <input class="input input-sm w-56 pl-8" placeholder="Nom, email, société…" [ngModel]="search()" (ngModelChange)="search.set($event)" name="customerSearch" />
+          <input class="input input-sm w-56 pl-8" [placeholder]="t('Nom, email, société…')" [ngModel]="search()" (ngModelChange)="search.set($event)" name="customerSearch" />
         </div>
       </div>
 
@@ -91,8 +91,8 @@ interface CustomerRow {
       } @else if (rows().length === 0) {
         <app-empty-state
           icon="users"
-          title="Aucun compte ne correspond"
-          message="Ajustez la recherche ou le filtre pour retrouver un compte professionnel."
+          [title]="t('Aucun compte ne correspond')"
+          [message]="'Ajustez la recherche ou le filtre pour retrouver un compte professionnel.' | translate"
         />
       } @else {
         <div class="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
@@ -101,10 +101,10 @@ interface CustomerRow {
               <table class="table-dense min-w-[720px]">
                 <thead>
                   <tr>
-                    <th>Compte</th>
-                    <th>Groupe & rôle</th>
+                    <th>{{ 'Compte' | translate }}</th>
+                    <th>{{ 'Groupe & rôle' | translate }}</th>
                     <th>KYB</th>
-                    <th>Accès</th>
+                    <th>{{ 'Accès' | translate }}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -136,13 +136,13 @@ interface CustomerRow {
                       <td><app-status-badge kind="kyb" [status]="row.kybStatus" /></td>
                       <td>
                         @if (row.user.enabled === false) {
-                          <span class="badge bg-red-100 text-red-700">Suspendu</span>
+                          <span class="badge bg-red-100 text-red-700">{{ 'Suspendu' | translate }}</span>
                         } @else {
-                          <span class="badge bg-emerald-100 text-emerald-800">Actif</span>
+                          <span class="badge bg-emerald-100 text-emerald-800">{{ 'Actif' | translate }}</span>
                         }
                       </td>
                       <td class="text-right">
-                        <button type="button" class="btn-ghost btn-sm" (click)="select(row.user); $event.stopPropagation()">Dossier <app-icon name="chevron-right" [size]="12" /></button>
+                        <button type="button" class="btn-ghost btn-sm" (click)="select(row.user); $event.stopPropagation()">{{ 'Dossier' | translate }}<app-icon name="chevron-right" [size]="12" /></button>
                       </td>
                     </tr>
                   }
@@ -163,19 +163,19 @@ interface CustomerRow {
                         <p class="truncate text-[10px] text-ink-500">{{ user.email }}</p>
                       </div>
                     </div>
-                    <button type="button" class="text-ink-400 hover:text-ink-700" (click)="selected.set(null)" aria-label="Fermer"><app-icon name="x" [size]="15" /></button>
+                    <button type="button" class="text-ink-400 hover:text-ink-700" (click)="selected.set(null)" [attr.aria-label]="t('Fermer')"><app-icon name="x" [size]="15" /></button>
                   </div>
                 </div>
 
                 <div class="space-y-4 p-4">
                   <div class="rounded-xl border border-ink-200 p-3">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="label">Dossier KYB</p>
+                      <p class="label">{{ 'Dossier KYB' | translate }}</p>
                       <app-status-badge kind="kyb" [status]="kybStatus(user)" />
                     </div>
                     <div class="mt-2 grid grid-cols-2 gap-2 text-[11px]">
                       <div>
-                        <p class="text-ink-400">Société</p>
+                        <p class="text-ink-400">{{ 'Société' | translate }}</p>
                         <p class="font-semibold text-ink-900">{{ companyName(user) }}</p>
                       </div>
                       <div>
@@ -183,59 +183,59 @@ interface CustomerRow {
                         <p class="font-semibold text-ink-900">{{ companyProfile()?.siret || user.siret || '—' }}</p>
                       </div>
                       <div>
-                        <p class="text-ink-400">TVA</p>
+                        <p class="text-ink-400">{{ 'TVA' | translate }}</p>
                         <p class="font-semibold text-ink-900">{{ companyProfile()?.vatNumber || user.vatNumber || '—' }}</p>
                       </div>
                       <div>
-                        <p class="text-ink-400">TVA validée</p>
+                        <p class="text-ink-400">{{ 'TVA validée' | translate }}</p>
                         <p class="font-semibold" [class]="companyProfile()?.vatValidated || user.vatValidated ? 'text-emerald-700' : 'text-ink-500'">
-                          {{ companyProfile()?.vatValidated || user.vatValidated ? 'Oui' : 'Non' }}
+                          {{ companyProfile()?.vatValidated || user.vatValidated ? t('Oui') : t('Non') }}
                         </p>
                       </div>
                       <div>
-                        <p class="text-ink-400">Téléphone</p>
+                        <p class="text-ink-400">{{ 'Téléphone' | translate }}</p>
                         <p class="font-semibold text-ink-900">{{ user.phone || '—' }}</p>
                       </div>
                       <div>
                         <p class="text-ink-400">MFA</p>
-                        <p class="font-semibold text-ink-900">{{ user.isMfaEnabled ? 'Activée' : 'Non activée' }}</p>
+                        <p class="font-semibold text-ink-900">{{ user.isMfaEnabled ? t('Activée') : t('Non activée') }}</p>
                       </div>
                       <div>
-                        <p class="text-ink-400">Dernière connexion</p>
+                        <p class="text-ink-400">{{ 'Dernière connexion' | translate }}</p>
                         <p class="font-semibold text-ink-900">{{ formatDate(user.lastLoginAt) }}</p>
                       </div>
                       <div>
-                        <p class="text-ink-400">Devise</p>
+                        <p class="text-ink-400">{{ 'Devise' | translate }}</p>
                         <p class="font-semibold text-ink-900">{{ user.currency || 'EUR' }}</p>
                       </div>
                     </div>
                     @if (companyProfile()?.kybReason || companyProfile()?.kybNotes) {
                       <div class="mt-2 rounded-lg bg-ink-50 px-2 py-1.5 text-[10px] leading-relaxed text-ink-600">
-                        @if (companyProfile()?.kybReason) { <p><span class="font-bold">Motif :</span> {{ companyProfile()?.kybReason }}</p> }
-                        @if (companyProfile()?.kybNotes) { <p><span class="font-bold">Notes :</span> {{ companyProfile()?.kybNotes }}</p> }
+                        @if (companyProfile()?.kybReason) { <p><span class="font-bold">{{ 'Motif :' | translate }}</span> {{ companyProfile()?.kybReason }}</p> }
+                        @if (companyProfile()?.kybNotes) { <p><span class="font-bold">{{ 'Notes :' | translate }}</span> {{ companyProfile()?.kybNotes }}</p> }
                       </div>
                     }
                     <div class="mt-2 space-y-2 border-t border-ink-100 pt-2">
                       <div>
-                        <label class="label" [attr.for]="'kyb-reason-' + user.id">Motif visible au client</label>
+                        <label class="label" [attr.for]="'kyb-reason-' + user.id">{{ 'Motif visible au client' | translate }}</label>
                         <input [id]="'kyb-reason-' + user.id" class="input input-sm" [ngModel]="kybReason()" (ngModelChange)="kybReason.set($event)" [name]="'kyb-reason-' + user.id" />
                       </div>
                       <div>
-                        <label class="label" [attr.for]="'kyb-notes-' + user.id">Note interne</label>
+                        <label class="label" [attr.for]="'kyb-notes-' + user.id">{{ 'Note interne' | translate }}</label>
                         <textarea [id]="'kyb-notes-' + user.id" class="input h-14 text-[11px]" [ngModel]="kybNotes()" (ngModelChange)="kybNotes.set($event)" [name]="'kyb-notes-' + user.id"></textarea>
                       </div>
                     </div>
                     <div class="mt-2 grid grid-cols-3 gap-1">
-                      <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-1 py-1.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100" [disabled]="admin.saving()" (click)="setKyb(user, 'VERIFIED')">Valider</button>
-                      <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-1 py-1.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100" [disabled]="admin.saving()" (click)="setKyb(user, 'IN_REVIEW')">En revue</button>
-                      <button type="button" class="rounded-lg border border-red-200 bg-red-50 px-1 py-1.5 text-[10px] font-bold text-red-700 hover:bg-red-100" [disabled]="admin.saving()" (click)="setKyb(user, 'REJECTED')">Refuser</button>
+                      <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-1 py-1.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100" [disabled]="admin.saving()" (click)="setKyb(user, 'VERIFIED')">{{ 'Valider' | translate }}</button>
+                      <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-1 py-1.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100" [disabled]="admin.saving()" (click)="setKyb(user, 'IN_REVIEW')">{{ 'En revue' | translate }}</button>
+                      <button type="button" class="rounded-lg border border-red-200 bg-red-50 px-1 py-1.5 text-[10px] font-bold text-red-700 hover:bg-red-100" [disabled]="admin.saving()" (click)="setKyb(user, 'REJECTED')">{{ 'Refuser' | translate }}</button>
                     </div>
                   </div>
 
                   @if (user.billingAddress; as address) {
                     <div class="rounded-xl border border-ink-200 p-3 text-[11px] leading-relaxed">
-                      <p class="label">Adresse de facturation</p>
-                      <p class="mt-1 font-semibold text-ink-900">{{ address.addressName || 'Siège' }}</p>
+                      <p class="label">{{ 'Adresse de facturation' | translate }}</p>
+                      <p class="mt-1 font-semibold text-ink-900">{{ address.addressName || t('Siège') }}</p>
                       <p class="text-ink-600">
                         {{ address.line1 }}<br />
                         @if (address.line2) { {{ address.line2 }}<br /> }
@@ -246,8 +246,8 @@ interface CustomerRow {
                   }
 
                   <div class="rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
-                    <p class="font-semibold text-ink-700">Groupe tarifaire</p>
-                    <p class="mt-1">Le groupe détermine les règles de prix appliquées au compte.</p>
+                    <p class="font-semibold text-ink-700">{{ 'Groupe tarifaire' | translate }}</p>
+                    <p class="mt-1">{{ 'Le groupe détermine les règles de prix appliquées au compte.' | translate }}</p>
                     <select
                       class="input input-sm mt-2"
                       [ngModel]="user.customerGroup ?? 'B2B'"
@@ -255,8 +255,8 @@ interface CustomerRow {
                       [disabled]="admin.saving()"
                       [name]="'group-' + user.id"
                     >
-                      <option value="B2B">B2B standard</option>
-                      <option value="WHOLESALE">Grossiste</option>
+                      <option value="B2B">{{ 'B2B standard' | translate }}</option>
+                      <option value="WHOLESALE">{{ 'Grossiste' | translate }}</option>
                     </select>
                   </div>
 
@@ -268,19 +268,19 @@ interface CustomerRow {
                     (click)="toggleAccess(user)"
                   >
                     <app-icon [name]="user.enabled === false ? 'check' : 'lock'" [size]="14" class="mr-1 inline" />
-                    {{ user.enabled === false ? 'Réactiver le compte' : 'Suspendre l’accès' }}
+                    {{ user.enabled === false ? t('Réactiver le compte') : t('Suspendre l’accès') }}
                   </button>
                 </div>
               </div>
             } @else {
               <div class="card p-5 text-xs leading-relaxed text-ink-500">
-                <p class="section-title text-sm text-ink-900">Instruction KYB</p>
+                <p class="section-title text-sm text-ink-900">{{ 'Instruction KYB' | translate }}</p>
                 <ol class="mt-3 space-y-2.5">
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">1</span> Vérifiez le SIRET, la TVA et les dirigeants.</li>
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">2</span> Passez le dossier en revue puis validez ou refusez.</li>
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">3</span> Activez les conditions de paiement à terme.</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">1</span>{{ 'Vérifiez le SIRET, la TVA et les dirigeants.' | translate }}</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">2</span>{{ 'Passez le dossier en revue puis validez ou refusez.' | translate }}</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">3</span>{{ 'Activez les conditions de paiement à terme.' | translate }}</li>
                 </ol>
-                <p class="mt-3 border-t border-ink-100 pt-2 text-[10px] text-ink-400">Sélectionnez un compte pour ouvrir son dossier.</p>
+                <p class="mt-3 border-t border-ink-100 pt-2 text-[10px] text-ink-400">{{ 'Sélectionnez un compte pour ouvrir son dossier.' | translate }}</p>
               </div>
             }
           </aside>
@@ -290,6 +290,7 @@ interface CustomerRow {
   `
 })
 export class B2bCustomersComponent {
+  readonly t = tr;
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
 
@@ -306,11 +307,11 @@ export class B2bCustomersComponent {
   readonly kybNotes = signal('');
 
   readonly filters: Array<{ id: CustomerFilter; label: string }> = [
-    { id: 'ALL', label: 'Tous' },
-    { id: 'BUSINESS', label: 'Professionnels' },
-    { id: 'VERIFIED', label: 'KYB validés' },
-    { id: 'PENDING', label: 'À instruire' },
-    { id: 'DISABLED', label: 'Suspendus' }
+    { id: 'ALL', label: tr("Tous") },
+    { id: 'BUSINESS', label: tr("Professionnels") },
+    { id: 'VERIFIED', label: tr("KYB validés") },
+    { id: 'PENDING', label: tr("À instruire") },
+    { id: 'DISABLED', label: tr("Suspendus") }
   ];
 
   readonly businessAccounts = computed(() =>
@@ -335,7 +336,7 @@ export class B2bCustomersComponent {
         kybStatus: this.kybStatus(user),
         initial: initials(`${user.firstName} ${user.lastName}`),
         companyName:
-          user.companyName || user.billingAddress?.addressName || 'Société non renseignée'
+          user.companyName || user.billingAddress?.addressName || tr("Société non renseignée")
       }))
       .filter((row) => {
         if (filter === 'VERIFIED' && !this.isVerified(row.kybStatus)) return false;
@@ -358,18 +359,18 @@ export class B2bCustomersComponent {
     return this.disabledCount();
   }
 
-  roleLabel(role: UserDto['role']): string {
+  roleLabel(role: UserDto["role"]): string {
     switch (role) {
       case 'ROLE_SUPER_ADMIN':
-        return 'Super administrateur';
+        return tr("Super administrateur");
       case 'ROLE_ADMIN':
-        return 'Administrateur';
+        return tr("Administrateur");
       case 'ROLE_MODERATOR':
-        return 'Modérateur';
+        return tr("Modérateur");
       case 'ROLE_SUPPORT':
-        return 'Support';
+        return tr("Support");
       default:
-        return 'Client B2B';
+        return tr("Client B2B");
     }
   }
 
@@ -401,11 +402,11 @@ export class B2bCustomersComponent {
       next: (updated) => {
         this.selected.set(updated);
         this.toast.success(
-          'Groupe tarifaire mis à jour',
-          `${updated.firstName} ${updated.lastName} — ${updated.customerGroup === 'WHOLESALE' ? 'Grossiste' : 'B2B standard'}`
+          tr("Groupe tarifaire mis à jour"),
+          `${updated.firstName} ${updated.lastName} — ${updated.customerGroup === 'WHOLESALE' ? tr("Grossiste") : tr("B2B standard")}`
         );
       },
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
@@ -434,9 +435,9 @@ export class B2bCustomersComponent {
         );
         this.kybReason.set('');
         this.kybNotes.set('');
-        this.toast.success('Statut KYB mis à jour', `${user.firstName} ${user.lastName} — ${stored}`);
+        this.toast.success(tr("Statut KYB mis à jour"), `${user.firstName} ${user.lastName} — ${stored}`);
       },
-      error: (error: unknown) => this.toast.error('Mise à jour KYB impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Mise à jour KYB impossible"), apiErrorMessage(error))
     });
   }
 
@@ -446,11 +447,11 @@ export class B2bCustomersComponent {
       next: (updated) => {
         this.selected.set(updated);
         this.toast.info(
-          updated.enabled === false ? 'Compte suspendu' : 'Compte réactivé',
+          updated.enabled === false ? tr("Compte suspendu") : tr("Compte réactivé"),
           `${updated.firstName} ${updated.lastName}`
         );
       },
-      error: (error: unknown) => this.toast.error('Action impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Action impossible"), apiErrorMessage(error))
     });
   }
 

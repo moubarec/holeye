@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   CompleteCycleCountRequest,
@@ -48,7 +49,7 @@ import { warehouseDashboardControllerPickItem as pickItemRequest } from '../../a
 import { warehouseDashboardControllerCompleteWave as completeWaveRequest } from '../../api/fn/admin-warehouse/warehouse-dashboard-controller-complete-wave';
 import { warehouseDashboardControllerCancelWave as cancelWaveRequest } from '../../api/fn/admin-warehouse/warehouse-dashboard-controller-cancel-wave';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminInventoryService {
   private readonly api = inject(Api);
 
@@ -110,7 +111,7 @@ export class AdminInventoryService {
 
   loadWaves(page = this.wavePage()): void {
     this.wavePage.set(Math.max(0, page));
-    this.api.invoke(listWavesPage, { warehouseId: this.selectedWarehouseId() || undefined, page: this.wavePage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listWavesPage, { warehouseId: this.selectedWarehouseId() || undefined, page: this.wavePage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.waves.set(res.content ?? []);
         this.waveTotalPages.set(res.page?.totalPages ?? 1);
@@ -273,7 +274,7 @@ export class AdminInventoryService {
 
   loadPurchaseOrders(page = this.purchaseOrderPage()): void {
     this.purchaseOrderPage.set(Math.max(0, page));
-    this.api.invoke(listPurchaseOrdersPage, { page: this.purchaseOrderPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listPurchaseOrdersPage, { page: this.purchaseOrderPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.purchaseOrders.set(res.content ?? []);
         this.purchaseOrderTotalPages.set(res.page?.totalPages ?? 1);
@@ -305,7 +306,7 @@ export class AdminInventoryService {
 
   loadCycleCounts(page = this.cycleCountPage()): void {
     this.cycleCountPage.set(Math.max(0, page));
-    this.api.invoke(listCycleCountsPage, { page: this.cycleCountPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listCycleCountsPage, { page: this.cycleCountPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.cycleCounts.set(res.content ?? []);
         this.cycleCountTotalPages.set(res.page?.totalPages ?? 1);

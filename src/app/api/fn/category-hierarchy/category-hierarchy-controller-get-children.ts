@@ -11,12 +11,14 @@ import { CategoryHierarchyDto } from '../../models/category-hierarchy-dto';
 
 export interface CategoryHierarchyControllerGetChildren$Params {
   parentId: string;
+  locale?: string;
 }
 
 export function categoryHierarchyControllerGetChildren(http: HttpClient, rootUrl: string, params: CategoryHierarchyControllerGetChildren$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CategoryHierarchyDto>>> {
   const rb = new RequestBuilder(rootUrl, categoryHierarchyControllerGetChildren.PATH, 'get');
   if (params) {
     rb.path('parentId', params.parentId, {});
+    rb.query('locale', params.locale, {});
   }
 
   return http.request(

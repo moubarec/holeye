@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 interface SpringErrorPayload {
@@ -12,40 +13,40 @@ interface SpringErrorPayload {
 }
 
 const STATUS_FALLBACK: Record<number, string> = {
-  0: 'Le serveur est injoignable. Vérifiez votre connexion ou réessayez dans un instant.',
-  400: 'La requête est invalide. Vérifiez les informations saisies.',
-  401: 'Votre session a expiré. Veuillez vous reconnecter.',
-  403: 'Vous n’avez pas les droits nécessaires pour cette action.',
-  404: 'La ressource demandée est introuvable.',
-  409: 'Un conflit empêche la modification (doublon ou état incompatible).',
-  422: 'Certaines informations sont invalides ou incomplètes.',
-  429: 'Trop de requêtes. Patientez quelques instants.',
-  500: 'Une erreur interne est survenue. Réessayez ou contactez le support.',
-  502: 'Le service est momentanément indisponible.',
-  503: 'Le service est en maintenance. Réessayez plus tard.'
+  0: tr("Le serveur est injoignable. Vérifiez votre connexion ou réessayez dans un instant."),
+  400: tr("La requête est invalide. Vérifiez les informations saisies."),
+  401: tr("Votre session a expiré. Veuillez vous reconnecter."),
+  403: tr("Vous n’avez pas les droits nécessaires pour cette action."),
+  404: tr("La ressource demandée est introuvable."),
+  409: tr("Un conflit empêche la modification (doublon ou état incompatible)."),
+  422: tr("Certaines informations sont invalides ou incomplètes."),
+  429: tr("Trop de requêtes. Patientez quelques instants."),
+  500: tr("Une erreur interne est survenue. Réessayez ou contactez le support."),
+  502: tr("Le service est momentanément indisponible."),
+  503: tr("Le service est en maintenance. Réessayez plus tard.")
 };
 
 function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
-  return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
+  return values.find((value) => typeof value === "string" && value.trim().length > 0)?.trim();
 }
 
-export function apiErrorMessage(error: unknown, fallback = 'Une erreur est survenue.'): string {
+export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est survenue.")): string {
   if (!error) return fallback;
 
   if (error instanceof HttpErrorResponse) {
     const payload = error.error as SpringErrorPayload | string | null;
 
-    if (typeof payload === 'string' && payload.trim().length > 0 && payload.length < 500) {
+    if (typeof payload === "string" && payload.trim().length > 0 && payload.length < 500) {
       return payload;
     }
 
-    // Binary downloads use responseType: 'blob', so Angular keeps even JSON
+    // Binary downloads use responseType: "blob", so Angular keeps even JSON
     // error envelopes as an unreadable Blob. Use apiErrorMessageAsync there.
     if (payload instanceof Blob) {
       return STATUS_FALLBACK[error.status] ?? fallback;
     }
 
-    if (payload && typeof payload === 'object') {
+    if (payload && typeof payload === "object") {
       const details = Array.isArray(payload.details) ? payload.details.join(' · ') : payload.details;
       const fieldErrors = payload.errors
         ?.map((item) => item.defaultMessage ?? item.message ?? item.field)
@@ -81,16 +82,16 @@ export function apiErrorMessage(error: unknown, fallback = 'Une erreur est surve
   return fallback;
 }
 
-/** Reads the JSON error envelope from a `responseType: 'blob'` download failure. */
+/** Reads the JSON error envelope from a responseType "blob" download failure. */
 export async function apiErrorMessageAsync(
   error: unknown,
-  fallback = 'Une erreur est survenue.'
+  fallback = tr("Une erreur est survenue.")
 ): Promise<string> {
   if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
     try {
       const text = await error.error.text();
       const payload: unknown = JSON.parse(text);
-      if (payload && typeof payload === 'object') {
+      if (payload && typeof payload === "object") {
         return apiErrorMessage(
           new HttpErrorResponse({
             error: payload,

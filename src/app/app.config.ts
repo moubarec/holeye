@@ -1,3 +1,4 @@
+import { tr } from './core/i18n/translation.service';
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import {
   provideRouter,
@@ -13,7 +14,7 @@ import { demoBackendInterceptor } from './core/demo/demo-backend.interceptor';
 import { idempotencyInterceptor } from './core/http/idempotency.interceptor';
 import { routes } from './app.routes';
 
-// L'intercepteur d'authentification doit s'exécuter en premier afin que le
+// Ltr("intercepteur d")authentification doit s'exécuter en premier afin que le
 // backend de démonstration reçoive le jeton Bearer et puisse résoudre le bon
 // utilisateur (compte pro ou administrateur).
 const interceptors = environment.demoMode
@@ -26,8 +27,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
-      withRouterConfig({ paramsInheritanceStrategy: 'always' })
+      withInMemoryScrolling({ scrollPositionRestoration: "top", anchorScrolling: "enabled" }),
+      withRouterConfig({ paramsInheritanceStrategy: "always" })
     ),
     provideHttpClient(withInterceptors(interceptors)),
     provideApiConfiguration(environment.apiUrl)

@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Subscription, finalize, interval, switchMap, takeWhile } from 'rxjs';
+import { Subscription, finalize, interval, switchMap, takeWhile } from "rxjs";
 import { Api } from '../../api/api';
 import { OrderDto } from '../../api/models';
 import { orderControllerGetOrder as getOrder } from '../../api/fn/orders/order-controller-get-order';
@@ -40,7 +41,7 @@ export function isSuccessfulPaymentStatus(status?: string | null): boolean {
  * browser-side state machine: intent creation, polling and return-url
  * reconciliation. No endpoint URL is hard-coded in components.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class PaymentFlowService {
   private readonly api = inject(Api);
   private readonly payments = inject(PaymentService);
@@ -68,7 +69,7 @@ export class PaymentFlowService {
   ): void {
     if (!orderId) return;
     if (method && !this.payments.isMethodAvailable(method)) {
-      this.error.set(`Le mode de paiement ${method} n'est pas disponible.`);
+      this.error.set(`${tr("Le mode de paiement")} ${method} ${tr("n'est pas disponible.")}`);
       return;
     }
 
@@ -100,7 +101,7 @@ export class PaymentFlowService {
     billing?: StripeBillingDetails
   ): void {
     if (!orderId) {
-      this.error.set('Commande introuvable après le retour du fournisseur de paiement.');
+      this.error.set(tr("Commande introuvable après le retour du fournisseur de paiement."));
       return;
     }
 
@@ -133,7 +134,7 @@ export class PaymentFlowService {
       error: (error: unknown) => {
         this.busy.set(false);
         this.status.set('UNKNOWN');
-        this.error.set(apiErrorMessage(error, 'Retour de paiement impossible à vérifier.'));
+        this.error.set(apiErrorMessage(error, tr("Retour de paiement impossible à vérifier.")));
       }
     });
   }
@@ -151,10 +152,10 @@ export class PaymentFlowService {
       this.stripeContext = (await this.stripe.mount(container, method)) ?? undefined;
       this.stripeMounted.set(Boolean(this.stripeContext));
       if (!this.stripeContext) {
-        this.error.set('Le formulaire Stripe est indisponible pour ce moyen de paiement.');
+        this.error.set(tr("Le formulaire Stripe est indisponible pour ce moyen de paiement."));
       }
     } catch (error) {
-      this.error.set(apiErrorMessage(error, 'Impossible de charger le formulaire Stripe.'));
+      this.error.set(apiErrorMessage(error, tr("Impossible de charger le formulaire Stripe.")));
     }
   }
 
@@ -163,7 +164,7 @@ export class PaymentFlowService {
     const context = this.stripeContext;
     const secret = this.clientSecret();
     if (!context || !secret) {
-      this.error.set('Le formulaire de paiement n’est pas prêt.');
+      this.error.set(tr("Le formulaire de paiement n’est pas prêt."));
       return;
     }
 
@@ -227,7 +228,7 @@ export class PaymentFlowService {
       error: (error: unknown) => {
         this.busy.set(false);
         this.status.set('FAILED');
-        this.error.set(apiErrorMessage(error, "Impossible de créer l'intent de paiement."));
+        this.error.set(apiErrorMessage(error, tr("Impossible de créer l'intent de paiement.")));
       }
     });
   }
@@ -244,7 +245,7 @@ export class PaymentFlowService {
       .subscribe({
         next: (order) => this.applyOrder(order),
         error: (error: unknown) => {
-          this.error.set(apiErrorMessage(error, 'Statut du paiement indisponible.'));
+          this.error.set(apiErrorMessage(error, tr("Statut du paiement indisponible.")));
         }
       });
   }

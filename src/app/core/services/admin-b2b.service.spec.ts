@@ -7,6 +7,7 @@ import { OrderDto } from '../../api/models';
 import { orderAdminControllerRelease as releaseOrder } from '../../api/fn/admin-orders/order-admin-controller-release';
 import { orderAdminControllerValidate as validateOrder } from '../../api/fn/admin-orders/order-admin-controller-validate';
 import { adminOrderStatusControllerTransitionStatus as transitionOrderStatus } from '../../api/fn/admin-order-status/admin-order-status-controller-transition-status';
+import { adminOrderStatusControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/admin-order-status/admin-order-status-controller-get-allowed-transitions';
 import { AdminB2bService } from './admin-b2b.service';
 
 function setup(options: { releasedStatus?: string } = {}) {
@@ -18,6 +19,7 @@ function setup(options: { releasedStatus?: string } = {}) {
       if (fn.PATH === releaseOrder.PATH) return of(released);
       if (fn.PATH === validateOrder.PATH) return of(undefined);
       if (fn.PATH === transitionOrderStatus.PATH) return of(undefined);
+      if (fn.PATH === getAllowedTransitions.PATH) return of({ allowedStatuses: ['VALIDATED'] });
       throw new Error(`Unexpected endpoint ${fn.PATH}`);
     })
   };
@@ -68,6 +70,32 @@ describe('AdminB2bService fraud review decisions', () => {
       params: {
         orderId: 'order-1',
         body: { targetStatus: 'CANCELLED', reason: 'Annulation fraude' }
+      }
+    }]);
+  });
+});
+
+describe('AdminB2bService order workflow transitions', () => {
+  it('loads allowed transitions from the admin status endpoint', async () => {
+    const { service, calls } = setup();
+
+    const result = await firstValueFrom(service.loadOrderAllowedTransitions('order-1'));
+
+    expect(result).toEqual({ allowedStatuses: ['VALIDATED'] });
+    expect(calls).toEqual([{ path: getAllowedTransitions.PATH, params: { orderId: 'order-1' } }]);
+    expect(getAllowedTransitions.PATH).toBe('/api/v1/admin/orders/{orderId}/status/allowed-transitions');
+  });
+
+  it('cancels an order through the admin status contract', async () => {
+    const { service, calls } = setup();
+
+    await firstValueFrom(service.cancelOrder('order-1', 'Client demande'));
+
+    expect(calls).toEqual([{
+      path: transitionOrderStatus.PATH,
+      params: {
+        orderId: 'order-1',
+        body: { targetStatus: 'CANCELLED', reason: 'Client demande' }
       }
     }]);
   });

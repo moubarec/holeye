@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable } from "rxjs";
 import { Api } from '../../api/api';
 import { PaymentIntentResponse } from '../../api/models';
 import { paymentControllerCreateIntent as createIntent } from '../../api/fn/payments/payment-controller-create-intent';
@@ -7,7 +8,7 @@ import { paymentControllerCreateIntent as createIntent } from '../../api/fn/paym
 export type OnlinePaymentMethod = 'CREDIT_CARD' | 'SEPA_DEBIT';
 export type CheckoutPaymentMethod = OnlinePaymentMethod | 'MANUAL';
 
-const INTENT_KEY_PREFIX = 'holeye.payment.intent.v1.';
+const INTENT_KEY_PREFIX = "holeye.payment.intent.v1.";
 
 /**
  * Thin wrapper around the backend payment surface.
@@ -17,12 +18,12 @@ const INTENT_KEY_PREFIX = 'holeye.payment.intent.v1.';
  * provider redirect configured on the backend; this service owns the
  * idempotency key so a retry of the same logical attempt reuses the intent.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class PaymentService {
   private readonly api = inject(Api);
 
   /**
-   * Backend-supported methods (see `com.ecommerce.back.enumerate.PaymentMethod`).
+   * Backend-supported methods (see "com.ecommerce.back.enumerate.PaymentMethod").
    * Toggle here when provider configuration changes; UI reads this instead of
    * hard-coding availability in the component.
    */
@@ -50,7 +51,7 @@ export class PaymentService {
     });
   }
 
-  /** Force the next `createIntent` call to use a fresh intent for this order. */
+  /** Force the next "createIntent" call to use a fresh intent for this order. */
   clearIntentKey(orderId: string): void {
     try {
       sessionStorage.removeItem(`${INTENT_KEY_PREFIX}${orderId}`);

@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/translation.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
-import { Subscription } from 'rxjs';
+import { Subscription } from "rxjs";
 import { CatalogService } from '../../../core/services/catalog.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { CartService } from '../../../core/services/cart.service';
@@ -33,6 +34,8 @@ import { QuantityStepperComponent } from '../../../shared/components/quantity-st
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import {
   AttributeSelection,
   attributeValuesOf,
@@ -42,7 +45,7 @@ import {
 } from './variant-selection';
 
 @Component({
-  selector: 'app-product-detail',
+  selector: "app-product-detail",
   standalone: true,
   imports: [
     FormsModule,
@@ -51,15 +54,16 @@ import {
     QuantityStepperComponent,
     ProductVisualComponent,
     PriceDisplayComponent,
-    EmptyStateComponent
+    EmptyStateComponent,
+    TranslatePipe
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-5">
       <nav class="mb-4 flex items-center gap-1.5 text-xs text-ink-500">
-        <a routerLink="/" class="hover:text-ink-900">Accueil</a>
+        <a routerLink="/" class="hover:text-ink-900">{{ 'nav.home' | translate }}</a>
         <app-icon name="chevron-right" [size]="11" />
-        <a routerLink="/catalog" class="hover:text-ink-900">Catalogue</a>
+        <a routerLink="/catalog" class="hover:text-ink-900">{{ 'nav.catalog' | translate }}</a>
         @if (catalog.product(); as product) {
           <app-icon name="chevron-right" [size]="11" />
           <span class="truncate text-ink-800">{{ product.name }}</span>
@@ -80,9 +84,9 @@ import {
       } @else if (!catalog.product()) {
         <app-empty-state
           icon="box"
-          title="Produit introuvable"
-          message="Cette référence n’existe plus ou n’est pas publiée. Retrouvez les autres produits du catalogue."
-          actionLabel="Retour au catalogue"
+          [title]="'empty.product_not_found' | translate"
+          [message]="'empty.product_not_found_msg' | translate"
+          [actionLabel]="'empty.back_to_catalog' | translate"
           (action)="goCatalog()"
         />
       } @else {
@@ -106,7 +110,7 @@ import {
                       type="button"
                       class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition"
                       [class]="selectedMediaIndex() === index ? 'border-ink-900' : 'border-ink-200 hover:border-ink-400'"
-                      [attr.aria-label]="'Média ' + (index + 1)"
+                      [attr.aria-label]="t('media.aria_label', { index: index + 1 })"
                       (click)="selectMedia(index)"
                     >
                       @if (item.mediaAsset.fileType === 'IMAGE' && item.mediaAsset.url) {
@@ -126,35 +130,35 @@ import {
                 }
                 @if (selected.mediaAsset.fileType !== 'IMAGE') {
                   <button type="button" class="btn-secondary btn-sm mt-2" (click)="downloadMedia(selected)">
-                    <app-icon name="download" [size]="14" /> Télécharger le fichier
+                    <app-icon name="download" [size]="14" /> {{ 'compliance.download_file' | translate }}
                   </button>
                 }
               }
 
               <div class="mt-3 grid grid-cols-3 gap-2">
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Acier</p>
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.steel' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">316L</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Stock</p>
-                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(product.stock) }} u.</p>
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.stock' | translate }}</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(product.stock) }} {{ 'spec.units' | translate }}</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">TVA</p>
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.vat' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? 20 }} %</p>
                 </div>
               </div>
 
               <div class="card mt-4 p-4">
                 <div class="flex items-center justify-between">
-                  <p class="section-title text-sm">Dossier de conformité</p>
+                  <p class="section-title text-sm">{{ 'compliance.title' | translate }}</p>
                   <span class="badge bg-sage-100 text-sage-800">
-                    <app-icon name="shield" [size]="11" /> REACH / CE
+                    <app-icon name="shield" [size]="11" /> {{ 'compliance.reach_ce' | translate }}
                   </span>
                 </div>
                 <p class="mt-1 text-xs leading-relaxed text-ink-500">
-                  Certificats et fiches techniques téléchargeables au format fichier pour vos dossiers qualité.
+                  {{ 'compliance.desc' | translate }}
                 </p>
                 <div class="mt-3 space-y-1.5">
                   @for (document of catalog.documents(); track document.id) {
@@ -173,7 +177,7 @@ import {
                       <app-icon name="download" [size]="15" class="shrink-0 text-ink-400" />
                     </button>
                   } @empty {
-                    <p class="text-xs text-ink-400">Aucun document joint pour cette référence.</p>
+                    <p class="text-xs text-ink-400">{{ 'compliance.no_documents' | translate }}</p>
                   }
                 </div>
               </div>
@@ -188,10 +192,10 @@ import {
                   <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">{{ product.brandName }}</span>
                 }
                 @if (product.bestSeller) {
-                  <span class="badge bg-brass-100 text-brass-800">Best-seller</span>
+                  <span class="badge bg-brass-100 text-brass-800">{{ 'badge.best_seller' | translate }}</span>
                 }
                 @if (product.newArrival) {
-                  <span class="badge bg-sage-100 text-sage-800">Nouveau</span>
+                  <span class="badge bg-sage-100 text-sage-800">{{ 'badge.new_arrival' | translate }}</span>
                 }
                 <span class="badge bg-ink-100 text-ink-600">{{ product.sku }}</span>
               </div>
@@ -211,25 +215,25 @@ import {
                 <div class="bg-ink-950 px-4 py-3.5 text-white">
                   <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">Votre prix effectif</p>
+                      <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">{{ 'price.effective_price' | translate }}</p>
                       <div class="mt-1 flex items-baseline gap-2">
                         <span class="font-display text-3xl font-black tabular-nums text-white">{{ formattedUnitPrice() }}</span>
-                        <span class="text-[10px] font-bold uppercase tracking-[0.1em] text-brass-300">HT / unité</span>
+                        <span class="text-[10px] font-bold uppercase tracking-[0.1em] text-brass-300">{{ 'price.ht_per_unit' | translate }}</span>
                       </div>
-                      <p class="mt-0.5 text-xs text-ink-300">{{ formattedUnitTtc() }} TTC · TVA {{ product.taxRate ?? 20 }} %</p>
+                      <p class="mt-0.5 text-xs text-ink-300">{{ formattedUnitTtc() }} {{ 'price.ttc' | translate }} · {{ 'spec.vat' | translate }} {{ product.taxRate ?? 20 }} %</p>
                     </div>
                     @if (effective()?.priceSource) {
-                      <span class="badge" [class]="sourceInfo().tone">{{ sourceInfo().label }}</span>
+                      <span class="badge" [class]="sourceInfo().tone">{{ t(sourceInfo().key) }}</span>
                     }
                   </div>
                   @if (catalog.priceLoading()) {
                     <div class="mt-2 flex items-center gap-2 text-[11px] text-ink-400">
                       <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/20 border-t-brass-300"></span>
-                      Recalcul du tarif…
+                      {{ 'price.recalculating' | translate }}
                     </div>
                   } @else {
                     <p class="mt-2 text-[11px] text-ink-400">
-                      Recalculé pour {{ numberFr(quantity()) }} unité(s) — ajustez la quantité pour voir le palier applicable.
+                      {{ t('price.recalculated_for', { qty: numberFr(quantity()) }) }}
                     </p>
                   }
                 </div>
@@ -237,7 +241,7 @@ import {
                 <div class="space-y-4 p-4">
                   @if (variants().length > 0) {
                     <div>
-                      <p class="label">Variante / finition</p>
+                      <p class="label">{{ 'variant.label' | translate }}</p>
                       @if (attributeOptions().length > 0) {
                         @for (option of attributeOptions(); track option.id) {
                           <div class="mt-3">
@@ -268,14 +272,14 @@ import {
                             >
                               {{ variantLabel(variant) }}
                               @if (variant.stock === 0) {
-                                <span class="text-[9px] opacity-70">(rupture)</span>
+                                <span class="text-[9px] opacity-70">{{ 'variant.out_of_stock' | translate }}</span>
                               }
                             </button>
                           }
                         </div>
                       }
                       @if (selectedVariant(); as variant) {
-                        <p class="mt-2 text-[11px] text-ink-500">Sélection : {{ variantLabel(variant) }} · {{ variant.sku }}</p>
+                        <p class="mt-2 text-[11px] text-ink-500">{{ t('variant.selected', { label: variantLabel(variant), sku: variant.sku }) }}</p>
                       }
                     </div>
                   }
@@ -286,13 +290,13 @@ import {
                       [minimum]="minimumQuantity()"
                       [step]="stepQuantity()"
                       [maximum]="maxQuantity()"
-                      label="Quantité"
+                      label="{{ 'qty.label' | translate }}"
                       (valueChange)="onQuantityChange($event)"
                     />
                     <div class="flex-1">
-                      <p class="label">Total ligne</p>
-                      <p class="font-display text-xl font-black tabular-nums text-ink-900">{{ formattedLineTotal() }} <span class="text-[10px] font-bold uppercase text-ink-400">HT</span></p>
-                      <p class="text-[11px] text-ink-500">{{ formattedLineTotalTtc() }} TTC</p>
+                      <p class="label">{{ 'qty.line_total' | translate }}</p>
+                      <p class="font-display text-xl font-black tabular-nums text-ink-900">{{ formattedLineTotal() }} <span class="text-[10px] font-bold uppercase text-ink-400">{{ 'price.ht' | translate }}</span></p>
+                      <p class="text-[11px] text-ink-500">{{ formattedLineTotalTtc() }} {{ 'price.ttc' | translate }}</p>
                     </div>
                   </div>
 
@@ -307,56 +311,56 @@ import {
                     <button type="button" class="btn-primary flex-1 py-3" [disabled]="adding()" (click)="addToCart()">
                       @if (adding()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                        Ajout…
+                        {{ 'btn.adding' | translate }}
                       } @else {
-                        <app-icon name="cart" [size]="17" /> Ajouter au panier
+                        <app-icon name="cart" [size]="17" /> {{ 'btn.add_to_cart' | translate }}
                       }
                     </button>
                     <button type="button" class="btn-outline py-3" [disabled]="requestingQuote()" (click)="requestQuote()">
                       @if (requestingQuote()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
                       } @else {
-                        <app-icon name="file" [size]="16" /> Demander un devis
+                        <app-icon name="file" [size]="16" /> {{ 'btn.request_quote' | translate }}
                       }
                     </button>
                   </div>
 
                   <div class="grid grid-cols-2 gap-2 border-t border-ink-100 pt-3 text-[11px] text-ink-500">
-                    <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" /> Expédition 24/48 h</span>
-                    <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" /> Paiement sécurisé</span>
-                    <span class="flex items-center gap-1.5"><app-icon name="box" [size]="13" /> Colisage {{ product.packagingLabel }}</span>
-                    <span class="flex items-center gap-1.5"><app-icon name="file" [size]="13" /> Facture PDF</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" /> {{ 'shipping.express' | translate }}</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" /> {{ 'payment.secure' | translate }}</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="box" [size]="13" /> {{ t('packaging.label', { label: product.packagingLabel }) }}</span>
+                    <span class="flex items-center gap-1.5"><app-icon name="file" [size]="13" /> {{ 'invoice.pdf' | translate }}</span>
                   </div>
                 </div>
               </div>
 
               <!-- Spécifications -->
               <div class="card mt-4 p-4">
-                <p class="section-title text-sm">Caractéristiques</p>
+                <p class="section-title text-sm">{{ 'specs.title' | translate }}</p>
                 <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">Référence</dt>
+                    <dt class="text-ink-500">{{ 'specs.reference' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ product.sku }}</dd>
                   </div>
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">Marque</dt>
+                    <dt class="text-ink-500">{{ 'specs.brand' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ product.brandName }}</dd>
                   </div>
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">MOQ</dt>
+                    <dt class="text-ink-500">{{ 'specs.moq' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ numberFr(minimumQuantity()) }}</dd>
                   </div>
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">Pas de commande</dt>
+                    <dt class="text-ink-500">{{ 'specs.order_step' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ numberFr(stepQuantity()) }}</dd>
                   </div>
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">Conditionnement</dt>
+                    <dt class="text-ink-500">{{ 'specs.packaging' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ product.packagingLabel }}</dd>
                   </div>
                   <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">Poids</dt>
-                    <dd class="font-semibold text-ink-900">{{ product.weightKg ? product.weightKg + ' kg' : '—' }}</dd>
+                    <dt class="text-ink-500">{{ 'specs.weight' | translate }}</dt>
+                    <dd class="font-semibold text-ink-900">{{ product.weightKg ? product.weightKg + ' ' + ('specs.kg' | translate) : '—' }}</dd>
                   </div>
                 </dl>
               </div>
@@ -365,8 +369,8 @@ import {
 
           @if (catalog.related().length > 0) {
             <section class="mt-10">
-              <h2 class="font-display text-lg font-black tracking-tight text-ink-900">Produits similaires</h2>
-              <p class="mt-0.5 text-xs text-ink-500">Même catégorie, publiés et disponibles au catalogue.</p>
+              <h2 class="font-display text-lg font-black tracking-tight text-ink-900">{{ 'related.title' | translate }}</h2>
+              <p class="mt-0.5 text-xs text-ink-500">{{ 'related.desc' | translate }}</p>
               <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @for (related of catalog.related(); track related.id) {
                   <a [routerLink]="['/product', related.id]" class="card block overflow-hidden transition hover:border-ink-400">
@@ -398,6 +402,7 @@ import {
 })
 export class ProductDetailComponent {
   readonly catalog = inject(CatalogService);
+  readonly translation = inject(TranslationService);
   private readonly mediaApi = inject(MediaApiService);
   private readonly cart = inject(CartService);
   private readonly quotes = inject(QuoteService);
@@ -493,7 +498,7 @@ export class ProductDetailComponent {
     const min = this.minimumQuantity();
     const step = this.stepQuantity();
     if (min <= 1 && step <= 1) return '';
-    return `Conditionnement professionnel : minimum ${numberFr(min)} unité(s) et pas de ${numberFr(step)}. La quantité est ajustée automatiquement.`;
+    return this.t('moq.notice', { min: numberFr(min), step: numberFr(step) });
   });
 
   constructor() {
@@ -521,10 +526,10 @@ export class ProductDetailComponent {
         this.selectedAttributeValues.set({});
         this.selectedMediaIndex.set(0);
         this.quantity.set(product.minOrderQuantity ?? 1);
-        this.pageTitle.setTitle(`${product.name} — Holyeye Pro`);
+        this.pageTitle.setTitle(`${product.name} ${tr("— Holyeye Pro")}`);
         const description = (product.description ?? '').replace(/\s+/g, ' ').trim();
         if (description) {
-          this.meta.updateTag({ name: 'description', content: description.length > 160 ? `${description.slice(0, 157)}…` : description });
+          this.meta.updateTag({ name: "description", content: description.length > 160 ? `${description.slice(0, 157)}…` : description });
         }
       }
     });
@@ -561,6 +566,10 @@ export class ProductDetailComponent {
       .map((attribute) => attribute.attributeValue)
       .filter(Boolean);
     return values.length > 0 ? values.join(' · ') : variant.sku ?? '—';
+  }
+
+  t(key: string, params?: Record<string, string | number | null | undefined>): string {
+    return this.translation.translate(key, params);
   }
 
   isAttributeValueAvailable(attributeId: string, value: string): boolean {
@@ -601,13 +610,13 @@ export class ProductDetailComponent {
           this.mediaApi.downloadNamed(media.id, metadata.fileName || media.fileName).subscribe({
             next: ({ blob, filename }) => {
               if (!downloadBlob(blob, filename)) {
-                this.toast.error('Fichier indisponible', 'Le fichier retourné est vide.');
+                this.toast.error(this.t('toast.doc_unavailable_title'), this.t('toast.doc_empty_msg'));
               }
             },
-            error: (error: unknown) => this.toast.error('Fichier indisponible', apiErrorMessage(error))
+            error: (error: unknown) => this.toast.error(this.t('toast.doc_unavailable_title'), apiErrorMessage(error))
           });
         },
-        error: (error: unknown) => this.toast.error('Fichier indisponible', apiErrorMessage(error))
+        error: (error: unknown) => this.toast.error(this.t('toast.doc_unavailable_title'), apiErrorMessage(error))
       });
   }
 
@@ -625,11 +634,11 @@ export class ProductDetailComponent {
       .subscribe({
         next: () => {
           this.adding.set(false);
-          this.toast.success('Ajouté au panier', `${numberFr(this.quantity())} × ${product.name}`);
+          this.toast.success(this.t('toast.added_to_cart_title'), `${numberFr(this.quantity())} × ${product.name}`);
         },
         error: (error: unknown) => {
           this.adding.set(false);
-          this.toast.error('Ajout impossible', apiErrorMessage(error));
+          this.toast.error(this.t('toast.add_failed_title'), apiErrorMessage(error));
         }
       });
   }
@@ -651,12 +660,12 @@ export class ProductDetailComponent {
       .subscribe({
         next: (quote) => {
           this.requestingQuote.set(false);
-          this.toast.success('Demande de devis envoyée', `Devis ${quote.id} créé — notre équipe revient vers vous.`);
+          this.toast.success(this.t('toast.quote_sent_title'), this.t('toast.quote_sent_msg', { id: quote.id }));
           void this.router.navigate(['/account/quotes']);
         },
         error: (error: unknown) => {
           this.requestingQuote.set(false);
-          this.toast.error('Demande impossible', apiErrorMessage(error));
+          this.toast.error(this.t('toast.quote_failed_title'), apiErrorMessage(error));
         }
       });
   }
@@ -669,25 +678,25 @@ export class ProductDetailComponent {
         .subscribe({
           next: (media) => {
             const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
-            const baseName = document.code ?? document.title ?? 'document';
+            const baseName = document.code ?? document.title ?? "document";
             this.mediaApi.downloadNamed(document.mediaId as string, `${baseName}${extension}`).subscribe({
               next: ({ blob, filename }) => {
                 if (!downloadBlob(blob, filename)) {
-                  this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
+                  this.toast.error(this.t('toast.doc_unavailable_title'), this.t('toast.doc_empty_msg'));
                 }
               },
               error: (error: unknown) =>
-                this.toast.error('Document indisponible', apiErrorMessage(error))
+                this.toast.error(this.t('toast.doc_unavailable_title'), apiErrorMessage(error))
             });
           },
           error: (error: unknown) =>
-            this.toast.error('Document indisponible', apiErrorMessage(error))
+            this.toast.error(this.t('toast.doc_unavailable_title'), apiErrorMessage(error))
         });
       return;
     }
     this.toast.error(
-      'Document indisponible',
-      'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
+      this.t('toast.doc_unavailable_title'),
+      this.t('toast.doc_no_binary_msg')
     );
   }
 
@@ -695,9 +704,9 @@ export class ProductDetailComponent {
     const nameExtension = fileName?.includes('.') ? fileName.slice(fileName.lastIndexOf('.')) : '';
     if (nameExtension) return nameExtension;
     const mimeExtensions: Record<string, string> = {
-      'application/pdf': '.pdf',
-      'application/msword': '.doc',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+      'application/pdf': ".pdf",
+      'application/msword': ".doc",
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ".docx"
     };
     return mimeType ? mimeExtensions[mimeType] ?? '' : '';
   }
@@ -722,7 +731,7 @@ export class ProductDetailComponent {
 
   private ensureAuthenticated(): boolean {
     if (this.auth.isAuthenticated()) return true;
-    this.toast.info('Connexion requise', 'Connectez-vous pour accéder aux prix et au panier professionnel.');
+    this.toast.info(this.t('auth.required_title'), this.t('auth.required_msg'));
     void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
     return false;
   }

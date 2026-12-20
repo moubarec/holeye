@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { tr } from '../i18n/translation.service';
 import { Api } from '../../api/api';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, tap } from "rxjs";
 import { OrderDto, OrderMessageDto, OrderStatusHistoryDto, ResolveBreachRequest, SlaBreachDto, SlaConfigDto, SlaConfigRequest, SystemHealthDto } from '../../api/models';
 import { healthControllerHealth as getHealth } from '../../api/fn/health-controller/health-controller-health';
 import { cacheAdminControllerGetCacheNames as getCacheNames } from '../../api/fn/admin-cache/cache-admin-controller-get-cache-names';
@@ -19,7 +20,7 @@ import { slaAdminControllerListBreaches as listSlaBreaches } from '../../api/fn/
 import { slaAdminControllerCountUnresolved as countUnresolvedBreaches } from '../../api/fn/admin-sla/sla-admin-controller-count-unresolved';
 import { slaAdminControllerResolveBreach as resolveBreachRequest } from '../../api/fn/admin-sla/sla-admin-controller-resolve-breach';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminSystemService {
   private readonly api = inject(Api);
 
@@ -54,7 +55,7 @@ export class AdminSystemService {
       next: (health) => this.health.set(health),
       error: () => {
         this.health.set(null);
-        this.healthError.set('État du système indisponible.');
+        this.healthError.set(tr("État du système indisponible."));
       }
     });
   }
@@ -76,7 +77,7 @@ export class AdminSystemService {
 
   loadModerationOrders(page = this.moderationOrderPage()): void {
     this.moderationOrderPage.set(Math.max(0, page));
-    this.api.invoke(listModerationOrders, { page: this.moderationOrderPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listModerationOrders, { page: this.moderationOrderPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.moderationOrders.set(res.content ?? []);
         this.moderationOrderTotalPages.set(res.page?.totalPages ?? 1);
@@ -91,7 +92,7 @@ export class AdminSystemService {
     this.api.invoke(getModerationOrder, { id }).subscribe({
       next: (order) => {
         this.selectedOrder.set(order);
-        this.api.invoke(getModerationOrderHistory, { orderId: id, page: 0, size: 50, sort: ['changedAt,asc'] }).subscribe({
+        this.api.invoke(getModerationOrderHistory, { orderId: id, page: 0, size: 50, sort: ["changedAt,asc"] }).subscribe({
           next: (res) => this.selectedOrderHistory.set(res.content ?? []),
           error: () => this.selectedOrderHistory.set([])
         });
@@ -102,7 +103,7 @@ export class AdminSystemService {
 
   loadModerationMessages(page = this.moderationMessagePage()): void {
     this.moderationMessagePage.set(Math.max(0, page));
-    this.api.invoke(listModerationMessages, { page: this.moderationMessagePage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listModerationMessages, { page: this.moderationMessagePage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.moderationMessages.set(res.content ?? []);
         this.moderationMessageTotalPages.set(res.page?.totalPages ?? 1);
@@ -150,7 +151,7 @@ export class AdminSystemService {
 
   loadSlaBreaches(page = this.slaBreachPage()): void {
     this.slaBreachPage.set(Math.max(0, page));
-    this.api.invoke(listSlaBreaches, { page: this.slaBreachPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listSlaBreaches, { page: this.slaBreachPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.slaBreaches.set(res.content ?? []);
         this.slaBreachTotalPages.set(res.page?.totalPages ?? 1);

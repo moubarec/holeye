@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,35 +16,30 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
 @Component({
-  selector: 'app-cart',
+  selector: "app-cart",
   standalone: true,
-  imports: [
-    FormsModule,
+  imports: [TranslatePipe, FormsModule,
     RouterLink,
     IconComponent,
     QuantityStepperComponent,
     VatNoticeComponent,
-    EmptyStateComponent
-  ],
+    EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Panier professionnel</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Votre sélection</h1>
+          <p class="eyebrow">{{ 'Panier professionnel' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Votre sélection' | translate }}</h1>
           <p class="mt-1 text-sm text-ink-500">
-            {{ cart.lineCount() }} ligne(s) · {{ numberFr(cart.itemCount()) }} unité(s) — prix HT recalculés selon vos conditions.
-          </p>
+            {{ cart.lineCount() }} {{ 'ligne(s) ·' | translate }} {{ numberFr(cart.itemCount()) }} {{ 'unité(s) — prix HT recalculés selon vos conditions.' | translate }} </p>
           @if (cart.isGuest()) {
             <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-steel-50 px-2.5 py-1.5 text-[11px] font-medium text-steel-800">
-              <app-icon name="shield" [size]="12" /> Panier invité : connectez-vous pour passer commande — vos articles seront conservés après connexion.
-            </p>
+              <app-icon name="shield" [size]="12" />{{ 'Panier invité : connectez-vous pour passer commande — vos articles seront conservés après connexion.' | translate }}</p>
           }
         </div>
         <a routerLink="/catalog" class="btn-outline">
-          <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Continuer mes achats
-        </a>
+          <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Continuer mes achats' | translate }}</a>
       </div>
 
       @if (cart.loading()) {
@@ -65,13 +62,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
         <div class="mt-6">
           <app-empty-state
             icon="cart"
-            title="Votre panier est vide"
-            message="Ajoutez des références depuis le catalogue ou utilisez la commande rapide par SKU pour gagner du temps."
-            actionLabel="Parcourir le catalogue"
+            [title]="t('Votre panier est vide')"
+            [message]="'Ajoutez des références depuis le catalogue ou utilisez la commande rapide par SKU pour gagner du temps.' | translate"
+            [actionLabel]="'Parcourir le catalogue' | translate"
             (action)="goCatalog()"
           />
           <div class="mt-4 flex justify-center">
-            <a routerLink="/quick-order" class="btn-outline"><app-icon name="clipboard" [size]="15" /> Commander par SKU</a>
+            <a routerLink="/quick-order" class="btn-outline"><app-icon name="clipboard" [size]="15" />{{ 'Commander par SKU' | translate }}</a>
           </div>
         </div>
       } @else {
@@ -92,9 +89,9 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
             <div class="card overflow-hidden">
               <div class="hidden border-b border-ink-200 bg-ink-50/70 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500 sm:grid sm:grid-cols-[1fr_9rem_7rem_2rem] sm:items-center sm:gap-3">
-                <span>Article</span>
-                <span class="text-center">Quantité</span>
-                <span class="text-right">Total HT</span>
+                <span>{{ 'Article' | translate }}</span>
+                <span class="text-center">{{ 'Quantité' | translate }}</span>
+                <span class="text-right">{{ 'Total HT' | translate }}</span>
                 <span></span>
               </div>
 
@@ -111,11 +108,11 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                         </a>
                         <p class="mt-0.5 font-mono text-[10px] text-ink-400">{{ line.sku }}</p>
                         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-ink-500">
-                          <span>{{ money(line.unitPrice) }} HT / u.</span>
+                          <span>{{ money(line.unitPrice) }} {{ 'HT / u.' | translate }}</span>
                           <span class="text-ink-300">·</span>
-                          <span>TVA {{ line.taxRate }} %</span>
+                          <span>{{ 'TVA' | translate }} {{ line.taxRate }} %</span>
                           <span class="text-ink-300">·</span>
-                          <span>MOQ {{ line.minOrderQuantity }} / pas {{ line.quantityStep }}</span>
+                          <span>{{ 'MOQ' | translate }} {{ line.minOrderQuantity }} {{ '/ pas' | translate }} {{ line.quantityStep }}</span>
                         </div>
                       </div>
                     </div>
@@ -133,7 +130,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
                     <div class="text-left sm:text-right">
                       <p class="font-display text-sm font-black tabular-nums text-ink-900">{{ money(line.subtotal) }}</p>
-                      <p class="text-[10px] tabular-nums text-ink-500">{{ money(line.subtotalIncludingTax) }} TTC</p>
+                      <p class="text-[10px] tabular-nums text-ink-500">{{ money(line.subtotalIncludingTax) }} {{ 'TTC' | translate }}</p>
                     </div>
 
                     <div class="flex justify-end">
@@ -142,7 +139,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                         class="rounded-lg p-1.5 text-ink-400 transition hover:bg-red-50 hover:text-red-600"
                         [disabled]="cart.mutating()"
                         (click)="removeLine(line)"
-                        aria-label="Retirer l’article"
+                        [attr.aria-label]="t('Retirer l’article')"
                       >
                         <app-icon name="trash" [size]="15" />
                       </button>
@@ -153,11 +150,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
               <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-200 bg-ink-50/50 px-4 py-3">
                 <a routerLink="/quick-order" class="text-xs font-semibold text-ink-600 hover:text-ink-900">
-                  <app-icon name="plus" [size]="12" class="mr-1 inline" /> Ajouter via commande rapide
-                </a>
-                <button type="button" class="text-xs font-semibold text-red-600 hover:text-red-700" [disabled]="cart.mutating()" (click)="clearCart()">
-                  Vider le panier
-                </button>
+                  <app-icon name="plus" [size]="12" class="mr-1 inline" />{{ 'Ajouter via commande rapide' | translate }}</a>
+                <button type="button" class="text-xs font-semibold text-red-600 hover:text-red-700" [disabled]="cart.mutating()" (click)="clearCart()">{{ 'Vider le panier' | translate }}</button>
               </div>
             </div>
 
@@ -167,30 +161,27 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                 <div class="flex gap-3">
                   <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-100 text-brass-700"><app-icon name="file" [size]="18" /></span>
                   <div>
-                    <p class="text-sm font-bold text-ink-900">Besoin d’un chiffrage sur mesure ?</p>
-                    <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-ink-500">
-                      Transformez votre panier en demande de devis. Notre équipe commerciale ajuste les prix, les délais et les conditions de règlement.
-                    </p>
+                    <p class="text-sm font-bold text-ink-900">{{ 'Besoin d’un chiffrage sur mesure ?' | translate }}</p>
+                    <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-ink-500">{{ 'Transformez votre panier en demande de devis. Notre équipe commerciale ajuste les prix, les délais et les conditions de règlement.' | translate }}</p>
                   </div>
                 </div>
                 <button type="button" class="btn-outline" (click)="quoteOpen.set(!quoteOpen())">
-                  <app-icon name="file" [size]="15" /> Demander un devis
-                </button>
+                  <app-icon name="file" [size]="15" />{{ 'Demander un devis' | translate }}</button>
               </div>
 
               @if (quoteOpen()) {
                 <div class="mt-3 border-t border-ink-100 pt-3">
-                  <label class="label" for="quoteNotes">Précisions pour l’équipe commerciale</label>
+                  <label class="label" for="quoteNotes">{{ 'Précisions pour l’équipe commerciale' | translate }}</label>
                   <textarea
                     id="quoteNotes"
                     class="input h-20 text-xs"
-                    placeholder="Volumes annuels, délais souhaités, conditions de paiement…"
+                    [placeholder]="t('Volumes annuels, délais souhaités, conditions de paiement…')"
                     [ngModel]="quoteNotes()"
                     (ngModelChange)="quoteNotes.set($event)"
                     name="quoteNotes"
                   ></textarea>
                   <div class="mt-2 flex justify-end gap-2">
-                    <button type="button" class="btn-ghost btn-sm" (click)="quoteOpen.set(false)">Annuler</button>
+                    <button type="button" class="btn-ghost btn-sm" (click)="quoteOpen.set(false)">{{ 'Annuler' | translate }}</button>
                     <button type="button" class="btn-primary btn-sm" [disabled]="quotes.saving()" (click)="requestQuote()">
                       @if (quotes.saving()) {
                         <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
@@ -208,64 +199,58 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           <aside class="lg:sticky lg:top-20">
             <div class="card overflow-hidden">
               <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                <p class="section-title text-sm">Récapitulatif</p>
+                <p class="section-title text-sm">{{ 'Récapitulatif' | translate }}</p>
               </div>
               <div class="space-y-2.5 p-4 text-sm">
                 <div class="flex items-center justify-between">
-                  <span class="text-ink-500">Sous-total HT</span>
+                  <span class="text-ink-500">{{ 'Sous-total HT' | translate }}</span>
                   <span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalHt()) }}</span>
                 </div>
                 <div class="flex items-center justify-between">
-                  <span class="text-ink-500">TVA</span>
+                  <span class="text-ink-500">{{ 'TVA' | translate }}</span>
                   <span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalTax()) }}</span>
                 </div>
                 <div class="flex items-center justify-between">
-                  <span class="text-ink-500">Livraison</span>
+                  <span class="text-ink-500">{{ 'Livraison' | translate }}</span>
                   @if (cart.preview(); as preview) {
                     <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(preview.shippingCostMinor, preview.currency) }}</span>
                   } @else {
-                    <span class="text-xs font-semibold text-emerald-700">Calculée au checkout</span>
+                    <span class="text-xs font-semibold text-emerald-700">{{ 'Calculée au checkout' | translate }}</span>
                   }
                 </div>
                 @if (cart.preview(); as preview) {
                   <div class="flex items-center justify-between text-xs">
-                    <span class="text-ink-500">Total estimé (standard)</span>
+                    <span class="text-ink-500">{{ 'Total estimé (standard)' | translate }}</span>
                     <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(preview.totalMinor, preview.currency) }}</span>
                   </div>
-                  <p class="text-right text-[10px] text-ink-400">Estimation serveur — tarif définitif au checkout</p>
+                  <p class="text-right text-[10px] text-ink-400">{{ 'Estimation serveur — tarif définitif au checkout' | translate }}</p>
                 }
 
                 @if (cart.reverseCharge()) {
-                  <div class="rounded-lg bg-steel-50 px-3 py-2 text-[11px] text-steel-800">
-                    Autoliquidation : TVA due par le preneur (UE).
-                  </div>
+                  <div class="rounded-lg bg-steel-50 px-3 py-2 text-[11px] text-steel-800">{{ 'Autoliquidation : TVA due par le preneur (UE).' | translate }}</div>
                 }
 
                 <div class="border-t border-ink-200 pt-3">
                   <div class="flex items-end justify-between">
-                    <span class="text-xs font-bold uppercase tracking-[0.08em] text-ink-500">Total TTC</span>
+                    <span class="text-xs font-bold uppercase tracking-[0.08em] text-ink-500">{{ 'Total TTC' | translate }}</span>
                     <span class="font-display text-2xl font-black tabular-nums text-ink-900">{{ money(cart.totalTtc()) }}</span>
                   </div>
-                  <p class="mt-0.5 text-right text-[10px] text-ink-400">Hors frais de port · TVA {{ cart.reverseCharge() ? '0 % (autoliquidation)' : '20 %' }}</p>
+                  <p class="mt-0.5 text-right text-[10px] text-ink-400">{{ 'Hors frais de port · TVA' | translate }} {{ cart.reverseCharge() ? t('0 % (autoliquidation)') : '20 %' }}</p>
                 </div>
 
-                <a routerLink="/checkout" class="btn-primary mt-1 w-full py-3">
-                  Passer commande <app-icon name="arrow-right" [size]="16" />
+                <a routerLink="/checkout" class="btn-primary mt-1 w-full py-3">{{ 'Passer commande' | translate }}<app-icon name="arrow-right" [size]="16" />
                 </a>
-                <p class="text-center text-[10px] text-ink-400">
-                  Paiement carte, virement ou conditions NET 30/60 selon votre compte.
-                </p>
+                <p class="text-center text-[10px] text-ink-400">{{ 'Paiement carte, virement ou conditions NET 30/60 selon votre compte.' | translate }}</p>
               </div>
             </div>
 
             <div class="card mt-3 p-4">
               <div class="flex items-center gap-2 text-[11px] font-semibold text-ink-700">
-                <app-icon name="shield" [size]="15" class="text-sage-600" /> Achat professionnel sécurisé
-              </div>
+                <app-icon name="shield" [size]="15" class="text-sage-600" />{{ 'Achat professionnel sécurisé' | translate }}</div>
               <ul class="mt-2 space-y-1.5 text-[11px] text-ink-500">
-                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Facture PDF conforme SIRET / TVA / PO</li>
-                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Certificats REACH et FDS joints</li>
-                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Prix effectifs recalculés au panier</li>
+                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Facture PDF conforme SIRET / TVA / PO' | translate }}</li>
+                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Certificats REACH et FDS joints' | translate }}</li>
+                <li class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Prix effectifs recalculés au panier' | translate }}</li>
               </ul>
             </div>
           </aside>
@@ -275,6 +260,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
   `
 })
 export class CartComponent {
+  readonly t = tr;
   readonly cart = inject(CartService);
   readonly quotes = inject(QuoteService);
   private readonly auth = inject(AuthService);
@@ -295,21 +281,21 @@ export class CartComponent {
 
   updateQuantity(line: CartLineView, quantity: number): void {
     this.cart.setQuantity(line, quantity).subscribe({
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
   removeLine(line: CartLineView): void {
     this.cart.setQuantity(line, 0).subscribe({
-      next: () => this.toast.info('Article retiré', line.name),
-      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+      next: () => this.toast.info(tr("Article retiré"), line.name),
+      error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
     });
   }
 
   clearCart(): void {
     this.cart.clear().subscribe({
-      next: () => this.toast.info('Panier vidé'),
-      error: (error: unknown) => this.toast.error('Action impossible', apiErrorMessage(error))
+      next: () => this.toast.info(tr("Panier vidé")),
+      error: (error: unknown) => this.toast.error(tr("Action impossible"), apiErrorMessage(error))
     });
   }
 
@@ -328,10 +314,10 @@ export class CartComponent {
       next: (quote) => {
         this.quoteOpen.set(false);
         this.quoteNotes.set('');
-        this.toast.success('Demande de devis envoyée', `Devis ${quote.id} en cours de chiffrage.`);
+        this.toast.success(tr("Demande de devis envoyée"), `${tr("Devis")} ${quote.id} ${tr("en cours de chiffrage.")}`);
         void this.router.navigate(['/account/quotes']);
       },
-      error: (error: unknown) => this.toast.error('Demande impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Demande impossible"), apiErrorMessage(error))
     });
   }
 

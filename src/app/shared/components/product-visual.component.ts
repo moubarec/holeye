@@ -1,17 +1,18 @@
+import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ProductDto } from '../../api/models';
 
 const PALETTES: Record<string, string> = {
-  'c-fermoirs': 'from-brass-300 via-brass-200 to-brass-100',
-  'c-chaines': 'from-steel-300 via-steel-200 to-steel-100',
-  'c-bijoux': 'from-brass-200 via-amber-100 to-orange-50',
-  'c-outillage': 'from-slate-300 via-slate-200 to-slate-100',
-  'c-consommables': 'from-sage-200 via-sage-100 to-emerald-50',
-  'c-kits': 'from-rose-200 via-rose-100 to-amber-50'
+  'c-fermoirs': "from-brass-300 via-brass-200 to-brass-100",
+  'c-chaines': "from-steel-300 via-steel-200 to-steel-100",
+  'c-bijoux': "from-brass-200 via-amber-100 to-orange-50",
+  'c-outillage': "from-slate-300 via-slate-200 to-slate-100",
+  'c-consommables': "from-sage-200 via-sage-100 to-emerald-50",
+  'c-kits': "from-rose-200 via-rose-100 to-amber-50"
 };
 
 @Component({
-  selector: 'app-product-visual',
+  selector: "app-product-visual",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -41,7 +42,7 @@ export class ProductVisualComponent {
   readonly product = input<ProductDto | null | undefined>(null);
   readonly label = input('Holyeye');
   readonly showLabel = input(false);
-  readonly rounded = input<'xl' | '2xl'>('xl');
+  readonly rounded = input<"xl" | "2xl">("xl");
   readonly ratio = input('4 / 3');
 
   readonly monogram = computed(() => {
@@ -56,6 +57,6 @@ export class ProductVisualComponent {
 
   readonly palette = computed(() => {
     const category = this.product()?.categoryIds?.[0] ?? '';
-    return PALETTES[category] ?? 'from-ink-200 via-ink-100 to-white';
+    return PALETTES[category] ?? "from-ink-200 via-ink-100 to-white";
   });
 }

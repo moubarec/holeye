@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,23 +18,21 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
 @Component({
-  selector: 'app-orders',
+  selector: "app-orders",
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Mon compte</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Mes commandes</h1>
-          <p class="mt-1 max-w-2xl text-sm text-ink-500">
-            Suivez vos expéditions, téléchargez vos factures PDF, réapprovisionnez votre panier et consultez les documents de conformité.
-          </p>
+          <p class="eyebrow">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Mes commandes' | translate }}</h1>
+          <p class="mt-1 max-w-2xl text-sm text-ink-500">{{ 'Suivez vos expéditions, téléchargez vos factures PDF, réapprovisionnez votre panier et consultez les documents de conformité.' | translate }}</p>
         </div>
         <div class="flex gap-2">
-          <a routerLink="/quick-order" class="btn-outline"><app-icon name="clipboard" [size]="15" /> Commande rapide</a>
-          <a routerLink="/catalog" class="btn-primary"><app-icon name="search" [size]="15" /> Catalogue</a>
+          <a routerLink="/quick-order" class="btn-outline"><app-icon name="clipboard" [size]="15" />{{ 'Commande rapide' | translate }}</a>
+          <a routerLink="/catalog" class="btn-primary"><app-icon name="search" [size]="15" />{{ 'Catalogue' | translate }}</a>
         </div>
       </div>
 
@@ -45,27 +45,26 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
         }
         @if (filter() !== 'ALL') {
           <button type="button" class="chip chip-primary" (click)="filter.set('ALL')">
-            <app-icon name="x" [size]="11" /> Réinitialiser
-          </button>
+            <app-icon name="x" [size]="11" />{{ 'Réinitialiser' | translate }}</button>
         }
       </div>
 
       <div class="mt-5 flex flex-wrap items-center gap-3">
-        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderStatus">Statut</label>
+        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderStatus">{{ 'Statut' | translate }}</label>
         <select id="orderStatus" class="input input-sm" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter">
-          <option value="ALL">Tous</option>
-          <option value="OPEN">En cours</option>
-          <option value="SHIPPED">Expédiées</option>
-          <option value="CLOSED">Clôturées</option>
+          <option value="ALL">{{ 'Tous' | translate }}</option>
+          <option value="OPEN">{{ 'En cours' | translate }}</option>
+          <option value="SHIPPED">{{ 'Expédiées' | translate }}</option>
+          <option value="CLOSED">{{ 'Clôturées' | translate }}</option>
         </select>
 
-        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderSearch">Recherche</label>
+        <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderSearch">{{ 'Recherche' | translate }}</label>
         <div class="relative">
           <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="14" /></span>
           <input
             id="orderSearch"
             class="input input-sm pl-8"
-            placeholder="ID, PO, suivi, entreprise"
+            [placeholder]="t('ID, PO, suivi, entreprise')"
             [ngModel]="search()"
             (ngModelChange)="search.set($event.target.value)"
             name="search"
@@ -90,9 +89,9 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
         <div class="mt-5">
           <app-empty-state
             icon="box"
-            title="Aucune commande"
-            message="Votre historique de commandes apparaîtra ici après votre première validation de panier."
-            actionLabel="Découvrir le catalogue"
+            [title]="t('Aucune commande')"
+            [message]="'Votre historique de commandes apparaîtra ici après votre première validation de panier.' | translate"
+            [actionLabel]="'Découvrir le catalogue' | translate"
             (action)="goCatalog()"
           />
         </div>
@@ -123,28 +122,26 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     </div>
                   </div>
                   <div class="text-right">
-                    <p class="font-display text-base font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }} <span class="text-[10px] font-bold uppercase text-ink-400">TTC</span></p>
-                    <p class="text-[10px] text-ink-500">{{ moneyMinor(order.subtotalMinor, order.currency) }} HT</p>
+                    <p class="font-display text-base font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }} <span class="text-[10px] font-bold uppercase text-ink-400">{{ 'TTC' | translate }}</span></p>
+                    <p class="text-[10px] text-ink-500">{{ moneyMinor(order.subtotalMinor, order.currency) }} {{ 'HT' | translate }}</p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/50 px-4 py-2 text-[10px] text-ink-500">
-                  <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ order.shippingMethod || 'Livraison' }}</span>
+                  <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ order.shippingMethod || t('Livraison') }}</span>
                   <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                   @if (order.reverseChargeApplied) {
-                    <span class="flex items-center gap-1 text-steel-700"><app-icon name="shield" [size]="11" /> Autoliquidation</span>
+                    <span class="flex items-center gap-1 text-steel-700"><app-icon name="shield" [size]="11" />{{ 'Autoliquidation' | translate }}</span>
                   }
-                  <span class="ml-auto font-semibold text-ink-600">Détail <app-icon name="chevron-right" [size]="10" class="inline" /></span>
+                  <span class="ml-auto font-semibold text-ink-600">{{ 'Détail' | translate }}<app-icon name="chevron-right" [size]="10" class="inline" /></span>
                 </div>
               </article>
             } @empty {
-              <div class="rounded-2xl border border-dashed border-ink-300 bg-white/60 px-6 py-10 text-center text-sm text-ink-500">
-                Aucune commande dans cette catégorie.
-              </div>
+              <div class="rounded-2xl border border-dashed border-ink-300 bg-white/60 px-6 py-10 text-center text-sm text-ink-500">{{ 'Aucune commande dans cette catégorie.' | translate }}</div>
             }
             @if (orders.hasMore()) {
               <div class="flex justify-center pt-2">
                 <button type="button" class="btn-outline" [disabled]="orders.loading()" (click)="orders.loadMore()">
-                  {{ orders.loading() ? 'Chargement…' : 'Charger plus' }}
+                  {{ orders.loading() ? 'Chargement…' : t('Charger plus') }}
                 </button>
               </div>
             }
@@ -156,7 +153,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="section-title text-sm">Commande {{ order.id }}</p>
+                      <p class="section-title text-sm">{{ 'Commande' | translate }} {{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
                     <app-status-badge kind="order" [status]="order.status" />
@@ -166,7 +163,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 <div class="space-y-3 p-4">
                   <div class="grid grid-cols-2 gap-2 text-xs">
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
-                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">Paiement</p>
+                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'Paiement' | translate }}</p>
                       <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                     </div>
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
@@ -179,24 +176,24 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                         <div class="min-w-0">
                           <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
-                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
+                          <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} {{ 'HT' | translate }}</p>
                         </div>
                         <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                       </div>
                     }
 
                     <div class="space-y-1 border-t border-ink-200 pt-2.5 text-xs">
-                      <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
-                      <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
-                      <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
-                      <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between"><span class="text-ink-500">{{ 'Sous-total HT' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between"><span class="text-ink-500">{{ 'TVA' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between"><span class="text-ink-500">{{ 'Frais de port' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+                      <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                     </div>
 
                     @if (order.reverseChargeApplied) {
                       <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                     }
 
-                    <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">Ouvrir la page détail</a>
+                    <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">{{ 'Ouvrir la page détail' | translate }}</a>
                     <div class="grid grid-cols-2 gap-1.5">
                       <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
                         @if (orders.downloadingInvoiceId() === order.id) {
@@ -207,12 +204,10 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                         Facture PDF
                       </button>
                       <button type="button" class="btn-primary btn-sm" [disabled]="orders.busy()" (click)="reorder(order)">
-                        <app-icon name="cart" [size]="13" /> Réapprovisionner
-                      </button>
+                        <app-icon name="cart" [size]="13" />{{ 'Réapprovisionner' | translate }}</button>
                       @if (canCancel(order)) {
                         <button type="button" class="btn-ghost btn-sm col-span-2 text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order)">
-                          <app-icon name="x" [size]="13" /> Annuler la commande
-                        </button>
+                          <app-icon name="x" [size]="13" />{{ 'Annuler la commande' | translate }}</button>
                       }
                     </div>
                   </div>
@@ -220,12 +215,12 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
               </div>
             } @else {
               <div class="card p-5 text-xs leading-relaxed text-ink-500">
-                <p class="section-title text-sm text-ink-900">Factures & conformité</p>
-                <p class="mt-2">Sélectionnez une commande pour télécharger sa facture PDF, suivre le colis et récupérer les certificats produits.</p>
+                <p class="section-title text-sm text-ink-900">{{ 'Factures & conformité' | translate }}</p>
+                <p class="mt-2">{{ 'Sélectionnez une commande pour télécharger sa facture PDF, suivre le colis et récupérer les certificats produits.' | translate }}</p>
                 <div class="mt-3 space-y-1.5 text-[11px]">
-                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Facture PDF avec SIRET et TVA</p>
-                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Certificats 316L / REACH</p>
-                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" /> Réapprovisionnement en un clic</p>
+                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Facture PDF avec SIRET et TVA' | translate }}</p>
+                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Certificats 316L / REACH' | translate }}</p>
+                  <p class="flex items-center gap-1.5"><app-icon name="check" [size]="11" class="text-emerald-600" />{{ 'Réapprovisionnement en un clic' | translate }}</p>
                 </div>
               </div>
             }
@@ -236,6 +231,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
   `
 })
 export class OrdersComponent {
+  readonly t = tr;
   readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);
   private readonly mediaApi = inject(MediaApiService);
@@ -252,10 +248,10 @@ export class OrdersComponent {
   readonly selected = signal<OrderDto | null>(null);
 
   readonly filters: Array<{ id: OrderFilter; label: string }> = [
-    { id: 'ALL', label: 'Toutes' },
-    { id: 'OPEN', label: 'En cours' },
-    { id: 'SHIPPED', label: 'Expédiées' },
-    { id: 'CLOSED', label: 'Clôturées' }
+    { id: 'ALL', label: tr("Toutes") },
+    { id: 'OPEN', label: tr("En cours") },
+    { id: 'SHIPPED', label: tr("Expédiées") },
+    { id: 'CLOSED', label: tr("Clôturées") }
   ];
 
   readonly filteredOrders = computed(() => {
@@ -339,7 +335,7 @@ export class OrdersComponent {
         this.cart.load(true);
         void this.router.navigate(['/cart']);
       },
-      error: (error: unknown) => this.toast.error('Réapprovisionnement impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Réapprovisionnement impossible"), apiErrorMessage(error))
     });
   }
 
@@ -348,9 +344,9 @@ export class OrdersComponent {
     this.orders.cancelOrder(order.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);
-        this.toast.info('Commande annulée', `${order.id} — ${orderStatusLabel(updated.status ?? undefined)}`);
+        this.toast.info(tr("Commande annulée"), `${order.id} — ${orderStatusLabel(updated.status ?? undefined)}`);
       },
-      error: (error: unknown) => this.toast.error('Annulation impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
     });
   }
 
@@ -359,23 +355,23 @@ export class OrdersComponent {
       this.mediaApi.getMetadata(document.mediaId).subscribe({
         next: (media) => {
           const extension = this.fileExtension(media.mimeType ?? undefined, media.fileName ?? undefined);
-          const fallback = `${document.code ?? document.title ?? 'document'}${extension}`;
+          const fallback = `${document.code ?? document.title ?? "document"}${extension}`;
           this.mediaApi.downloadNamed(document.mediaId as string, fallback).subscribe({
             next: ({ blob, filename }) => {
               if (!downloadBlob(blob, filename)) {
-                this.toast.error('Document indisponible', 'Le fichier retourné est vide.');
+                this.toast.error(tr("Document indisponible"), tr("Le fichier retourné est vide."));
               }
             },
-            error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
+            error: (error: unknown) => this.toast.error(tr("Document indisponible"), apiErrorMessage(error))
           });
         },
-        error: (error: unknown) => this.toast.error('Document indisponible', apiErrorMessage(error))
+        error: (error: unknown) => this.toast.error(tr("Document indisponible"), apiErrorMessage(error))
       });
       return;
     }
     this.toast.error(
-      'Document indisponible',
-      'Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.'
+      tr("Document indisponible"),
+      tr("Aucun fichier binaire n’est associé à ce document. Contactez notre équipe pour obtenir le certificat.")
     );
   }
 
@@ -383,9 +379,9 @@ export class OrdersComponent {
     const nameExtension = fileName?.includes('.') ? fileName.slice(fileName.lastIndexOf('.')) : '';
     if (nameExtension) return nameExtension;
     const mimeExtensions: Record<string, string> = {
-      'application/pdf': '.pdf',
-      'application/msword': '.doc',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+      'application/pdf': ".pdf",
+      'application/msword': ".doc",
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ".docx"
     };
     return mimeType ? mimeExtensions[mimeType] ?? '' : '';
   }

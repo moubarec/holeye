@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n/translation.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -6,26 +8,24 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { IconComponent } from '../../shared/components/icon.component';
 
 @Component({
-  selector: 'app-forgot-password',
+  selector: "app-forgot-password",
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="flex min-h-screen items-center justify-center bg-ink-50 px-5 py-12">
       <section class="w-full max-w-md rounded-2xl border border-ink-200 bg-white p-8 shadow-sm">
-        <p class="eyebrow">Connexion</p>
-        <h1 class="mt-2 font-display text-2xl font-black text-ink-900">Réinitialiser le mot de passe</h1>
-        <p class="mt-2 text-sm text-ink-600">Saisissez votre e-mail professionnel. Si un compte existe, un lien de réinitialisation sera envoyé.</p>
+        <p class="eyebrow">{{ 'Connexion' | translate }}</p>
+        <h1 class="mt-2 font-display text-2xl font-black text-ink-900">{{ 'Réinitialiser le mot de passe' | translate }}</h1>
+        <p class="mt-2 text-sm text-ink-600">{{ 'Saisissez votre e-mail professionnel. Si un compte existe, un lien de réinitialisation sera envoyé.' | translate }}</p>
 
         @if (sent()) {
-          <div class="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-            Si un compte correspond à <strong>{{ email() }}</strong>, un e-mail de réinitialisation a été envoyé.
-          </div>
-          <a class="btn-primary mt-6 w-full" routerLink="/auth/login">Retour à la connexion</a>
+          <div class="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ 'Si un compte correspond à' | translate }}<strong>{{ email() }}</strong>{{ ', un e-mail de réinitialisation a été envoyé.' | translate }}</div>
+          <a class="btn-primary mt-6 w-full" routerLink="/auth/login">{{ 'Retour à la connexion' | translate }}</a>
         } @else {
           <form class="mt-6 space-y-4" (submit)="submit($event)">
             <div>
-              <label class="label" for="email">Adresse e-mail</label>
+              <label class="label" for="email">{{ 'Adresse e-mail' | translate }}</label>
               <input id="email" name="email" type="email" class="input" [ngModel]="email()" (ngModelChange)="email.set($event)" required autocomplete="username" />
             </div>
             @if (error()) {
@@ -35,16 +35,17 @@ import { IconComponent } from '../../shared/components/icon.component';
               </div>
             }
             <button class="btn-primary w-full" type="submit" [disabled]="submitting()">
-              {{ submitting() ? 'Envoi…' : 'Envoyer le lien' }}
+              {{ submitting() ? 'Envoi…' : t('Envoyer le lien') }}
             </button>
           </form>
-          <p class="mt-5 text-center text-xs text-ink-500"><a routerLink="/auth/login" class="link">Retour à la connexion</a></p>
+          <p class="mt-5 text-center text-xs text-ink-500"><a routerLink="/auth/login" class="link">{{ 'Retour à la connexion' | translate }}</a></p>
         }
       </section>
     </main>
   `
 })
 export class ForgotPasswordComponent {
+  readonly t = tr;
   private readonly auth = inject(AuthService);
   readonly email = signal('');
   readonly submitting = signal(false);
@@ -59,7 +60,7 @@ export class ForgotPasswordComponent {
     this.error.set(null);
     this.auth.requestPasswordReset(email).subscribe({
       next: () => { this.sent.set(true); this.submitting.set(false); },
-      error: (err: unknown) => { this.error.set(apiErrorMessage(err, 'Impossible d’envoyer la demande.')); this.submitting.set(false); }
+      error: (err: unknown) => { this.error.set(apiErrorMessage(err, tr("Impossible d’envoyer la demande."))); this.submitting.set(false); }
     });
   }
 }

@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminB2bService } from '../../../core/services/admin-b2b.service';
@@ -39,26 +41,23 @@ interface QuoteDraftItem {
 }
 
 @Component({
-  selector: 'app-b2b-quotes',
+  selector: "app-b2b-quotes",
   standalone: true,
-  imports: [FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent],
+  imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Devis clients</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Chiffrage & envoi des devis</h1>
-          <p class="mt-1 max-w-3xl text-sm text-ink-500">
-            Analysez les demandes, ajustez le chiffrage local, envoyez la proposition au client et suivez son acceptation.
-          </p>
+          <p class="eyebrow">{{ 'Devis clients' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Chiffrage & envoi des devis' | translate }}</h1>
+          <p class="mt-1 max-w-3xl text-sm text-ink-500">{{ 'Analysez les demandes, ajustez le chiffrage local, envoyez la proposition au client et suivez son acceptation.' | translate }}</p>
         </div>
         <div class="flex gap-2 text-xs">
-          <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-ink-900">{{ admin.quotes().length }}</span> <span class="text-ink-500">devis</span></span>
-          <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-amber-700">{{ pendingCount() }}</span> <span class="text-ink-500">à traiter</span></span>
+          <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-ink-900">{{ admin.quotes().length }}</span> <span class="text-ink-500">{{ 'devis' | translate }}</span></span>
+          <span class="rounded-xl border border-ink-200 bg-white px-3 py-2"><span class="font-display text-lg font-black text-amber-700">{{ pendingCount() }}</span> <span class="text-ink-500">{{ 'à traiter' | translate }}</span></span>
           <button type="button" class="btn-primary btn-sm" (click)="toggleCreateForm()">
-            <app-icon name="plus" [size]="13" /> Nouveau devis
-          </button>
+            <app-icon name="plus" [size]="13" />{{ 'Nouveau devis' | translate }}</button>
         </div>
       </div>
 
@@ -66,24 +65,24 @@ interface QuoteDraftItem {
         <section class="card overflow-hidden">
           <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
             <div>
-              <p class="section-title text-sm">Créer un devis pour un client</p>
-              <p class="mt-0.5 text-[11px] text-ink-500">Le devis est créé côté serveur et apparaît dans le compte du client.</p>
+              <p class="section-title text-sm">{{ 'Créer un devis pour un client' | translate }}</p>
+              <p class="mt-0.5 text-[11px] text-ink-500">{{ 'Le devis est créé côté serveur et apparaît dans le compte du client.' | translate }}</p>
             </div>
-            <button type="button" class="text-ink-400 hover:text-ink-700" (click)="createOpen.set(false)" aria-label="Fermer"><app-icon name="x" [size]="15" /></button>
+            <button type="button" class="text-ink-400 hover:text-ink-700" (click)="createOpen.set(false)" [attr.aria-label]="t('Fermer')"><app-icon name="x" [size]="15" /></button>
           </div>
           <div class="space-y-3 p-4">
             <div class="grid gap-3 sm:grid-cols-3">
               <div class="sm:col-span-2">
-                <label class="label" for="newQuoteCustomer">Client professionnel</label>
+                <label class="label" for="newQuoteCustomer">{{ 'Client professionnel' | translate }}</label>
                 <select id="newQuoteCustomer" class="input" [ngModel]="createUserId()" (ngModelChange)="createUserId.set($event)" name="newQuoteCustomer">
-                  <option value="">Sélectionner un client…</option>
+                  <option value="">{{ 'Sélectionner un client…' | translate }}</option>
                   @for (user of businessUsers(); track user.id) {
                     <option [value]="user.id">{{ user.companyName || (user.firstName + ' ' + user.lastName) }} — {{ user.email }}</option>
                   }
                 </select>
               </div>
               <div>
-                <label class="label" for="newQuoteValidUntil">Valable jusqu’au</label>
+                <label class="label" for="newQuoteValidUntil">{{ 'Valable jusqu’au' | translate }}</label>
                 <input id="newQuoteValidUntil" type="date" class="input" [ngModel]="createValidUntil()" (ngModelChange)="createValidUntil.set($event)" name="newQuoteValidUntil" />
               </div>
             </div>
@@ -92,44 +91,44 @@ interface QuoteDraftItem {
               @for (item of createItems(); track item.key) {
                 <div class="grid gap-2 rounded-xl border border-ink-200 p-3 sm:grid-cols-[1.5fr_1.2fr_5.5rem_7rem_auto] sm:items-end">
                   <div>
-                    <label class="label" [attr.for]="'create-product-' + item.key">Produit</label>
+                    <label class="label" [attr.for]="'create-product-' + item.key">{{ 'Produit' | translate }}</label>
                     <select [id]="'create-product-' + item.key" class="input input-sm" [ngModel]="item.productId" (ngModelChange)="changeCreateProduct(item.key, $event)" [name]="'create-product-' + item.key">
-                      <option value="">Sélectionner…</option>
+                      <option value="">{{ 'Sélectionner…' | translate }}</option>
                       @for (product of products(); track product.id) {
                         <option [value]="product.id">{{ product.name }} — {{ product.sku }}</option>
                       }
                     </select>
                   </div>
                   <div>
-                    <label class="label" [attr.for]="'create-variant-' + item.key">Variante</label>
+                    <label class="label" [attr.for]="'create-variant-' + item.key">{{ 'Variante' | translate }}</label>
                     <select [id]="'create-variant-' + item.key" class="input input-sm" [ngModel]="item.variantId" (ngModelChange)="changeCreateVariant(item.key, $event)" [name]="'create-variant-' + item.key" [disabled]="!item.productId">
-                      <option value="">Produit global</option>
+                      <option value="">{{ 'Produit global' | translate }}</option>
                       @for (variant of variantsFor(item.productId); track variant.id) {
                         <option [value]="variant.id">{{ variant.sku }} — {{ variantLabel(variant) }}</option>
                       }
                     </select>
                   </div>
                   <div>
-                    <label class="label" [attr.for]="'create-quantity-' + item.key">Quantité</label>
+                    <label class="label" [attr.for]="'create-quantity-' + item.key">{{ 'Quantité' | translate }}</label>
                     <input [id]="'create-quantity-' + item.key" type="number" min="1" step="1" class="input input-sm tabular-nums" [ngModel]="item.quantity" (ngModelChange)="patchCreateItem(item.key, { quantity: +$event })" [name]="'create-quantity-' + item.key" />
                   </div>
                   <div>
-                    <label class="label" [attr.for]="'create-price-' + item.key">Prix unitaire HT</label>
+                    <label class="label" [attr.for]="'create-price-' + item.key">{{ 'Prix unitaire HT' | translate }}</label>
                     <input [id]="'create-price-' + item.key" type="number" min="0.01" step="0.01" class="input input-sm tabular-nums" [ngModel]="item.unitPrice" (ngModelChange)="patchCreateItem(item.key, { unitPrice: +$event })" [name]="'create-price-' + item.key" />
                   </div>
-                  <button type="button" class="btn-ghost btn-sm justify-center text-red-600" [disabled]="createItems().length === 1" (click)="removeCreateItem(item.key)" aria-label="Retirer la ligne"><app-icon name="trash" [size]="13" /></button>
+                  <button type="button" class="btn-ghost btn-sm justify-center text-red-600" [disabled]="createItems().length === 1" (click)="removeCreateItem(item.key)" [attr.aria-label]="t('Retirer la ligne')"><app-icon name="trash" [size]="13" /></button>
                 </div>
               }
-              <button type="button" class="btn-outline btn-sm" (click)="addCreateItem()"><app-icon name="plus" [size]="13" /> Ajouter une ligne</button>
+              <button type="button" class="btn-outline btn-sm" (click)="addCreateItem()"><app-icon name="plus" [size]="13" />{{ 'Ajouter une ligne' | translate }}</button>
             </div>
 
             <div>
-              <label class="label" for="newQuoteNotes">Note commerciale</label>
+              <label class="label" for="newQuoteNotes">{{ 'Note commerciale' | translate }}</label>
               <textarea id="newQuoteNotes" class="input h-16 text-xs" [ngModel]="createNotes()" (ngModelChange)="createNotes.set($event)" name="newQuoteNotes"></textarea>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3">
-              <p class="text-[11px] text-ink-500">Total HT : <strong class="tabular-nums text-ink-900">{{ money(createTotal()) }}</strong></p>
+              <p class="text-[11px] text-ink-500">{{ 'Total HT :' | translate }}<strong class="tabular-nums text-ink-900">{{ money(createTotal()) }}</strong></p>
               <button type="button" class="btn-primary" [disabled]="admin.saving() || !createValid()" (click)="submitCreateQuote()">
                 @if (admin.saving()) { <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> Création… }
                 @else { <app-icon name="check" [size]="14" /> Créer le devis }
@@ -150,7 +149,7 @@ interface QuoteDraftItem {
         </div>
         <div class="relative">
           <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="13" /></span>
-          <input class="input input-sm w-56 pl-8" placeholder="N° devis, client, note…" [ngModel]="search()" (ngModelChange)="search.set($event)" name="quoteSearch" />
+          <input class="input input-sm w-56 pl-8" [placeholder]="t('N° devis, client, note…')" [ngModel]="search()" (ngModelChange)="search.set($event)" name="quoteSearch" />
         </div>
       </div>
 
@@ -162,15 +161,14 @@ interface QuoteDraftItem {
       } @else if (admin.quotes().length === 0) {
         <app-empty-state
           icon="file"
-          title="Aucun devis client"
-          message="Les demandes de chiffrage envoyées depuis le panier et les fiches produit apparaîtront ici."
+          [title]="t('Aucun devis client')"
+          [message]="'Les demandes de chiffrage envoyées depuis le panier et les fiches produit apparaîtront ici.' | translate"
         />
       } @else {
         <div class="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
           <section class="card overflow-hidden">
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500">
-              {{ filteredQuotes().length }} demande(s) — {{ money(filteredValue()) }} HT cumulés
-            </div>
+              {{ filteredQuotes().length }} {{ 'demande(s) —' | translate }} {{ money(filteredValue()) }} {{ 'HT cumulés' | translate }} </div>
             <div class="divide-y divide-ink-100">
               @for (quote of filteredQuotes(); track quote.id) {
                 <button
@@ -188,17 +186,17 @@ interface QuoteDraftItem {
                       <app-status-badge kind="quote" [status]="quote.status" />
                     </span>
                     <span class="mt-0.5 block truncate text-[11px] text-ink-500">
-                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items?.length ?? 0 }} ligne(s) · {{ formatDate(quote.createdAt) }}
+                      {{ customerLabel(quote.userId ?? undefined) }} · {{ quote.items?.length ?? 0 }} {{ 'ligne(s) ·' | translate }} {{ formatDate(quote.createdAt) }}
                     </span>
                   </span>
                   <span class="text-right">
                     <span class="block font-display text-sm font-black tabular-nums text-ink-900">{{ money(displayTotal(quote)) }}</span>
-                    <span class="block text-[10px] text-ink-400">{{ numberFr((quote.items ?? []).reduce(sumQuantity, 0)) }} unités</span>
+                    <span class="block text-[10px] text-ink-400">{{ numberFr((quote.items ?? []).reduce(sumQuantity, 0)) }} {{ 'unités' | translate }}</span>
                   </span>
                   <app-icon name="chevron-right" [size]="13" class="shrink-0 text-ink-300" />
                 </button>
               } @empty {
-                <div class="px-6 py-10 text-center text-xs text-ink-500">Aucun devis dans cette catégorie.</div>
+                <div class="px-6 py-10 text-center text-xs text-ink-500">{{ 'Aucun devis dans cette catégorie.' | translate }}</div>
               }
             </div>
           </section>
@@ -208,7 +206,7 @@ interface QuoteDraftItem {
               <div class="card overflow-hidden">
                 <div class="flex items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="min-w-0">
-                    <p class="section-title truncate text-sm">Devis {{ quote.id }}</p>
+                    <p class="section-title truncate text-sm">{{ 'Devis' | translate }} {{ quote.id }}</p>
                     <p class="mt-0.5 text-[11px] text-ink-500">{{ customerLabel(quote.userId ?? undefined) }} · {{ formatDate(quote.createdAt) }}</p>
                   </div>
                   <app-status-badge kind="quote" [status]="quote.status" />
@@ -217,15 +215,15 @@ interface QuoteDraftItem {
                 <div class="space-y-3 p-4">
                   @if (quote.notes) {
                     <div class="rounded-lg border border-brass-200 bg-brass-50/60 px-3 py-2 text-[11px] leading-relaxed text-brass-900">
-                      <p class="font-bold">Demande client</p>
+                      <p class="font-bold">{{ 'Demande client' | translate }}</p>
                       <p class="mt-0.5 italic">« {{ quote.notes }} »</p>
                     </div>
                   }
 
                   <div class="rounded-xl border border-ink-200">
                     <div class="flex items-center justify-between border-b border-ink-100 bg-ink-50/60 px-2.5 py-1.5">
-                      <p class="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">Lignes & prix cible</p>
-                      <p class="text-[10px] text-ink-400">Valable au {{ formatDate(quote.validUntil) }}</p>
+                      <p class="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">{{ 'Lignes & prix cible' | translate }}</p>
+                      <p class="text-[10px] text-ink-400">{{ 'Valable au' | translate }} {{ formatDate(quote.validUntil) }}</p>
                     </div>
                     <div class="divide-y divide-ink-100">
                       @for (item of quote.items; track item.id) {
@@ -241,7 +239,7 @@ interface QuoteDraftItem {
                             <span class="shrink-0 text-xs font-bold tabular-nums text-ink-900">{{ money(lineTotal(item)) }}</span>
                           </div>
                           <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <label class="text-[10px] font-semibold text-ink-500" [attr.for]="'quantity-' + item.id">Qté</label>
+                            <label class="text-[10px] font-semibold text-ink-500" [attr.for]="'quantity-' + item.id">{{ 'Qté' | translate }}</label>
                             <input
                               [id]="'quantity-' + item.id"
                               type="number"
@@ -252,7 +250,7 @@ interface QuoteDraftItem {
                               (ngModelChange)="setQuantity(item, $event)"
                               [name]="'quantity-' + item.id"
                             />
-                            <label class="ml-1 text-[10px] font-semibold text-ink-500" [attr.for]="'price-' + item.id">Prix cible</label>
+                            <label class="ml-1 text-[10px] font-semibold text-ink-500" [attr.for]="'price-' + item.id">{{ 'Prix cible' | translate }}</label>
                             <input
                               [id]="'price-' + item.id"
                               type="number"
@@ -263,7 +261,7 @@ interface QuoteDraftItem {
                               (ngModelChange)="setUnitPrice(item, $event)"
                               [name]="'price-' + item.id"
                             />
-                            <span class="text-[10px] text-ink-400">€ HT</span>
+                            <span class="text-[10px] text-ink-400">{{ '€ HT' | translate }}</span>
                           </div>
                         </div>
                       }
@@ -272,11 +270,11 @@ interface QuoteDraftItem {
 
                   <div class="rounded-xl bg-ink-950 p-3 text-white">
                     <div class="flex items-center justify-between text-[11px] text-ink-300">
-                      <span>Sous-total chiffrage local</span>
-                      <span class="font-semibold tabular-nums text-white">{{ money(displayTotal(quote)) }} HT</span>
+                      <span>{{ 'Sous-total chiffrage local' | translate }}</span>
+                      <span class="font-semibold tabular-nums text-white">{{ money(displayTotal(quote)) }} {{ 'HT' | translate }}</span>
                     </div>
                     <div class="mt-1 flex items-center justify-between text-[11px] text-ink-300">
-                      <span>Écart vs prix catalogue</span>
+                      <span>{{ 'Écart vs prix catalogue' | translate }}</span>
                       <span class="font-semibold tabular-nums" [class]="displayDelta(quote) <= 0 ? 'text-emerald-300' : 'text-brass-300'">
                         {{ displayDelta(quote) > 0 ? '+' : '' }}{{ money(displayDelta(quote)) }}
                       </span>
@@ -284,17 +282,13 @@ interface QuoteDraftItem {
                   </div>
 
                   <div class="rounded-lg bg-ink-50 px-3 py-2 text-[10px] leading-relaxed text-ink-500">
-                    <app-icon name="alert" [size]="11" class="mr-1 inline" />
-                    Enregistrez le chiffrage pour appliquer les prix de ligne au devis, puis envoyez-le : le client reçoit le PDF par e-mail et le statut passe à « Envoyé ».
-                  </div>
+                    <app-icon name="alert" [size]="11" class="mr-1 inline" />{{ 'Enregistrez le chiffrage pour appliquer les prix de ligne au devis, puis envoyez-le : le client reçoit le PDF par e-mail et le statut passe à « Envoyé ».' | translate }}</div>
 
                   <div class="grid grid-cols-2 gap-1.5">
                     <button type="button" class="btn-primary btn-sm" [disabled]="admin.saving() || !quotePricingValid(quote)" (click)="savePricing(quote)">
-                      <app-icon name="check" [size]="13" /> Enregistrer
-                    </button>
+                      <app-icon name="check" [size]="13" />{{ 'Enregistrer' | translate }}</button>
                     <button type="button" class="btn-primary btn-sm" [disabled]="admin.saving() || quote.status === 'SENT'" (click)="sendQuote(quote)">
-                      <app-icon name="mail" [size]="13" /> Envoyer
-                    </button>
+                      <app-icon name="mail" [size]="13" />{{ 'Envoyer' | translate }}</button>
                     <button type="button" class="btn-outline btn-sm" [disabled]="admin.saving()" (click)="downloadPdf(quote)">
                       <app-icon name="download" [size]="13" /> PDF
                     </button>
@@ -302,22 +296,20 @@ interface QuoteDraftItem {
                       <app-icon name="download" [size]="13" /> CSV
                     </button>
                     <button type="button" class="btn-outline btn-sm" [disabled]="admin.saving() || quote.status === 'ACCEPTED'" (click)="updateStatus(quote, 'ACCEPTED')">
-                      <app-icon name="check" [size]="13" /> Accepté
-                    </button>
+                      <app-icon name="check" [size]="13" />{{ 'Accepté' | translate }}</button>
                     <button type="button" class="btn-outline btn-sm" [disabled]="admin.saving() || quote.status === 'DECLINED'" (click)="updateStatus(quote, 'DECLINED')">
-                      <app-icon name="x" [size]="13" /> Décliné
-                    </button>
+                      <app-icon name="x" [size]="13" />{{ 'Décliné' | translate }}</button>
                   </div>
-                  <p class="text-center text-[10px] text-ink-400">Statut courant : {{ statusLabel(quote.status) }}</p>
+                  <p class="text-center text-[10px] text-ink-400">{{ 'Statut courant :' | translate }} {{ statusLabel(quote.status) }}</p>
                 </div>
               </div>
             } @else {
               <div class="card p-5 text-xs leading-relaxed text-ink-500">
-                <p class="section-title text-sm text-ink-900">Processus de chiffrage</p>
+                <p class="section-title text-sm text-ink-900">{{ 'Processus de chiffrage' | translate }}</p>
                 <ol class="mt-3 space-y-2.5">
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">1</span> Ouvrez une demande client et vérifiez les quantités.</li>
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">2</span> Simulez les prix cibles et exportez le chiffrage.</li>
-                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">3</span> Envoyez le devis puis enregistrez l’acceptation.</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">1</span>{{ 'Ouvrez une demande client et vérifiez les quantités.' | translate }}</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">2</span>{{ 'Simulez les prix cibles et exportez le chiffrage.' | translate }}</li>
+                  <li class="flex gap-2"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">3</span>{{ 'Envoyez le devis puis enregistrez l’acceptation.' | translate }}</li>
                 </ol>
               </div>
             }
@@ -328,6 +320,7 @@ interface QuoteDraftItem {
   `
 })
 export class B2bQuotesComponent {
+  readonly t = tr;
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
   private readonly api = inject(Api);
@@ -370,11 +363,11 @@ export class B2bQuotesComponent {
   private nextDraftKey = 1;
 
   readonly filters: Array<{ id: QuoteFilter; label: string }> = [
-    { id: 'ALL', label: 'Tous' },
-    { id: 'REQUESTED', label: 'Demandés' },
-    { id: 'SENT', label: 'Envoyés' },
-    { id: 'CONVERTED', label: 'Convertis' },
-    { id: 'CLOSED', label: 'Clôturés' }
+    { id: 'ALL', label: tr("Tous") },
+    { id: 'REQUESTED', label: tr("Demandés") },
+    { id: 'SENT', label: tr("Envoyés") },
+    { id: 'CONVERTED', label: tr("Convertis") },
+    { id: 'CLOSED', label: tr("Clôturés") }
   ];
 
   readonly pendingCount = computed(
@@ -520,23 +513,23 @@ export class B2bQuotesComponent {
           { key: this.nextDraftKey++, productId: '', variantId: '', quantity: 1, unitPrice: 0 }
         ]);
         this.select(quote);
-        this.toast.success('Devis créé', `Le devis ${quote.id} est disponible pour le client.`);
+        this.toast.success(tr("Devis créé"), `${tr("Le devis")} ${quote.id} ${tr("est disponible pour le client.")}`);
       },
       error: (error: unknown) =>
-        this.toast.error('Création impossible', apiErrorMessage(error))
+        this.toast.error(tr("Création impossible"), apiErrorMessage(error))
     });
   }
 
   customerLabel(userId: string | undefined): string {
-    if (!userId) return 'Client non renseigné';
+    if (!userId) return tr("Client non renseigné");
     const user = this.admin.users().find((item) => item.id === userId);
     return user ? user.companyName || `${user.firstName} ${user.lastName}` : userId;
   }
 
   itemLabel(item: QuoteItemDto): string {
     const product = this.products().find((entry) => entry.id === item.productId);
-    if (!product) return `Référence ${item.productId ?? '—'}`;
-    return item.variantId ? `${product.name} · variante` : product.name;
+    if (!product) return `${tr("Référence")} ${item.productId ?? '—'}`;
+    return item.variantId ? `${product.name} ${tr("· variante")}` : product.name;
   }
 
   unitPriceFor(item: QuoteItemDto): number {
@@ -610,11 +603,11 @@ export class B2bQuotesComponent {
       next: (updated) => {
         this.select(updated);
         this.toast.success(
-          'Devis mis à jour',
+          tr("Devis mis à jour"),
           `${updated.id ?? quote.id} — ${quoteStatusLabel(updated.status ?? undefined)}`
         );
       },
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
@@ -634,9 +627,9 @@ export class B2bQuotesComponent {
     this.admin.updateQuoteItems(quote.id, request).subscribe({
       next: (updated) => {
         this.select(updated);
-        this.toast.success('Devis mis à jour', 'Les quantités et prix de ligne sont désormais enregistrés.');
+        this.toast.success(tr("Devis mis à jour"), tr("Les quantités et prix de ligne sont désormais enregistrés."));
       },
-      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
     });
   }
 
@@ -645,28 +638,28 @@ export class B2bQuotesComponent {
     this.admin.sendQuote(quote.id).subscribe({
       next: (updated) => {
         this.select(updated);
-        this.toast.success('Devis envoyé', 'Le client a reçu le PDF par e-mail.');
+        this.toast.success(tr("Devis envoyé"), tr("Le client a reçu le PDF par e-mail."));
       },
-      error: (error: unknown) => this.toast.error('Envoi impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Envoi impossible"), apiErrorMessage(error))
     });
   }
 
   downloadPdf(quote: QuoteDto): void {
     if (!quote.id) return;
     this.admin.downloadQuotePdf(quote.id).subscribe({
-      next: (blob) => downloadBlob(blob, `devis-${quote.id}.pdf`),
-      error: (error: unknown) => this.toast.error('PDF indisponible', apiErrorMessage(error))
+      next: (blob) => downloadBlob(blob, `${"devis-"}${quote.id}${".pdf"}`),
+      error: (error: unknown) => this.toast.error(tr("PDF indisponible"), apiErrorMessage(error))
     });
   }
 
   exportQuote(quote: QuoteDto): void {
     const lines: string[] = [
-      `HOLYEYE SAS — CHIFFRAGE ${quote.id ?? ''}`,
-      `Client;${this.customerLabel(quote.userId ?? undefined)}`,
-      `Créé le;${formatDate(quote.createdAt)}`,
-      `Valable jusqu'au;${formatDate(quote.validUntil)}`,
+      `${tr("HOLYEYE SAS — CHIFFRAGE")} ${quote.id ?? ''}`,
+      `${tr("Client;")}${this.customerLabel(quote.userId ?? undefined)}`,
+      `${tr("Créé le;")}${formatDate(quote.createdAt)}`,
+      `${tr("Valable jusqu'au;")}${formatDate(quote.validUntil)}`,
       '',
-      'Produit;Variante;Quantité;PU cible HT;Total HT',
+      tr("Produit;Variante;Quantité;PU cible HT;Total HT"),
       ...(quote.items ?? []).map((item) =>
         [
           this.itemLabel(item),
@@ -677,16 +670,16 @@ export class B2bQuotesComponent {
         ].join(';')
       ),
       '',
-      `Total chiffrage;${this.displayTotal(quote).toFixed(2).replace('.', ',')} EUR HT`
+      `${tr("Total chiffrage;")}${this.displayTotal(quote).toFixed(2).replace('.', ',')} ${tr("EUR HT")}`
     ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    downloadBlob(blob, `chiffrage-${quote.id ?? 'devis'}.csv`);
-    this.toast.info('Chiffrage exporté', 'Le fichier CSV reprend les prix cibles saisis.');
+    const blob = new Blob([lines.join('\n')], { type: "text/csv;charset=utf-8" });
+    downloadBlob(blob, `${"chiffrage-"}${quote.id ?? tr("devis")}${".csv"}`);
+    this.toast.info(tr("Chiffrage exporté"), tr("Le fichier CSV reprend les prix cibles saisis."));
   }
 
   private loadProducts(): void {
     this.api
-      .invoke(search1, { status: 'PUBLISHED', page: 0, size: 200, sort: 'name,asc' })
+      .invoke(search1, { status: 'PUBLISHED', page: 0, size: 200, sort: "name,asc" })
       .subscribe({
         next: (result) => this.products.set(result.content ?? []),
         error: () => undefined

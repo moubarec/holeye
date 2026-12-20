@@ -10,6 +10,7 @@ import { CatalogService } from '../../../core/services/catalog.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UniverseService } from '../../../core/services/universe.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { CatalogComponent } from './catalog.component';
 
 type TreeNode = { id: string; name: string; parentId: string | null; children: TreeNode[]; createdAt: string };
@@ -55,6 +56,7 @@ function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: st
       { provide: EffectScheduler, useValue: { add: () => undefined, schedule: () => undefined, remove: () => undefined, flush: () => undefined } },
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: CatalogService, useValue: catalogStub },
+      { provide: TranslationService, useValue: { translate: (key: string) => key } },
       { provide: CartService, useValue: { add: vi.fn(() => of({})) } },
       { provide: UniverseService, useValue: { universe, setUniverse: vi.fn((value: string) => universe.set(value)) } },
       { provide: AuthService, useValue: { isAuthenticated: signal(false) } },

@@ -1,41 +1,42 @@
+import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type IconName =
-  | 'home'
-  | 'search'
-  | 'cart'
-  | 'box'
-  | 'file'
-  | 'building'
-  | 'users'
-  | 'tag'
-  | 'shield'
-  | 'truck'
-  | 'card'
-  | 'lock'
-  | 'check'
+  | "home"
+  | "search"
+  | "cart"
+  | "box"
+  | "file"
+  | "building"
+  | "users"
+  | "tag"
+  | "shield"
+  | "truck"
+  | "card"
+  | "lock"
+  | "check"
   | 'x'
-  | 'plus'
-  | 'minus'
-  | 'trash'
-  | 'download'
-  | 'upload'
-  | 'chevron-down'
-  | 'chevron-right'
-  | 'arrow-right'
-  | 'menu'
-  | 'logout'
-  | 'sparkles'
-  | 'alert'
-  | 'clock'
-  | 'external'
-  | 'clipboard'
-  | 'chart'
-  | 'settings'
-  | 'mail'
-  | 'phone'
-  | 'user'
-  | 'pin';
+  | "plus"
+  | "minus"
+  | "trash"
+  | "download"
+  | "upload"
+  | "chevron-down"
+  | "chevron-right"
+  | "arrow-right"
+  | "menu"
+  | "logout"
+  | "sparkles"
+  | "alert"
+  | "clock"
+  | "external"
+  | "clipboard"
+  | "chart"
+  | "settings"
+  | "mail"
+  | "phone"
+  | "user"
+  | "pin";
 
 const ICONS: Record<IconName, string[]> = {
   home: ['M3 10.5 12 3l9 7.5', 'M5.5 9.5V21h13V9.5', 'M9.5 21v-6h5v6'],
@@ -76,7 +77,7 @@ const ICONS: Record<IconName, string[]> = {
 };
 
 @Component({
-  selector: 'app-icon',
+  selector: "app-icon",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

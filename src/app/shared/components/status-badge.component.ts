@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   kybStatusLabel,
@@ -12,10 +13,10 @@ import {
   shipmentStatusTone
 } from '../../core/utils/format';
 
-export type BadgeKind = 'order' | 'quote' | 'kyb' | 'payment' | 'shipment' | 'custom';
+export type BadgeKind = "order" | "quote" | "kyb" | "payment" | "shipment" | "custom";
 
 @Component({
-  selector: 'app-status-badge',
+  selector: "app-status-badge",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -27,7 +28,7 @@ export type BadgeKind = 'order' | 'quote' | 'kyb' | 'payment' | 'shipment' | 'cu
 })
 export class StatusBadgeComponent {
   readonly status = input<string | undefined>(undefined);
-  readonly kind = input<BadgeKind>('custom');
+  readonly kind = input<BadgeKind>("custom");
   readonly customLabel = input<string | undefined>(undefined);
   readonly customTone = input<string | undefined>(undefined);
 
@@ -63,7 +64,7 @@ export class StatusBadgeComponent {
       case 'shipment':
         return shipmentStatusTone(this.status());
       default:
-        return 'bg-ink-100 text-ink-700';
+        return "bg-ink-100 text-ink-700";
     }
   });
 }

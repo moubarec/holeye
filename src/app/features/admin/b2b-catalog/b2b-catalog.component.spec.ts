@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CategoryHierarchyDto, CategoryMediaDto } from '../../../api/models';
 import { AdminCatalogService } from '../../../core/services/admin-catalog.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { B2bCatalogComponent } from './b2b-catalog.component';
@@ -56,11 +57,16 @@ function setup(tree: CategoryHierarchyDto[]) {
     removeCategoryMedia: vi.fn(() => of(undefined)),
     reorderCategoryMedia: vi.fn(() => of(undefined)),
     uploadMedia: vi.fn(() => of({ id: 'asset-1' })),
-    addCategoryMedia: vi.fn(() => of({}))
+    addCategoryMedia: vi.fn(() => of({})),
+    createCategory: vi.fn(() => of({})),
+    updateCategory: vi.fn(() => of({})),
+    createProduct: vi.fn(() => of({})),
+    updateProduct: vi.fn(() => of({}))
   };
   const injector = Injector.create({
     providers: [
       { provide: AdminCatalogService, useValue: catalogStub },
+      { provide: LocaleService, useValue: { locales: signal([{ code: 'en', name: 'English' }]), load: vi.fn() } },
       { provide: MediaApiService, useValue: { listByType: vi.fn(() => of([])), getMetadata: vi.fn(), download: vi.fn() } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
       { provide: AuthService, useValue: { hasAnyRole: () => false, isAuthenticated: () => true } }
@@ -145,5 +151,42 @@ describe('B2bCatalogComponent category media', () => {
     component.setPrimaryCategoryMedia(media('cm-2', 1));
 
     expect(catalogStub.updateCategoryMedia).toHaveBeenCalledWith('cm-2', { isPrimary: true });
+  });
+});
+
+describe('B2bCatalogComponent sections', () => {
+  it('defaults to the products section and switches tabs', () => {
+    const { component } = setup([node('a', null)]);
+
+    expect(component.activeSection()).toBe('products');
+    component.selectSection('categories');
+    expect(component.activeSection()).toBe('categories');
+    component.selectSection('seo');
+    expect(component.activeSection()).toBe('seo');
+  });
+});
+
+describe('B2bCatalogComponent translations', () => {
+  it('loads category translation rows and submits them', () => {
+    const { component, catalogStub } = setup([node('a', null)]);
+    const category = {
+      ...node('a', null),
+      translations: [{ id: 'tr-1', locale: 'en', name: 'Clasps', description: 'English desc' }]
+    } as CategoryHierarchyDto;
+
+    component.editCategory(category);
+
+    const enRow = component.catTranslations().find((row) => row.locale === 'en');
+    expect(enRow).toEqual({ locale: 'en', name: 'Clasps', description: 'English desc' });
+
+    component.updateCatTranslation('en', 'description', 'Updated desc');
+    component.submitCategory();
+
+    expect(catalogStub.updateCategory).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({
+        translations: [{ locale: 'en', name: 'Clasps', description: 'Updated desc' }]
+      })
+    );
   });
 });

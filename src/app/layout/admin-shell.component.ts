@@ -1,3 +1,5 @@
+import { tr } from '../core/i18n/translation.service';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { adminRoles, moderationRoles, supportRoles } from '../core/auth/role.guard';
@@ -16,36 +18,36 @@ interface AdminNavItem {
 }
 
 @Component({
-  selector: 'app-admin-shell',
+  selector: "app-admin-shell",
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [TranslatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-screen bg-ink-50 lg:grid lg:grid-cols-[16rem_1fr]">
       <!-- Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink-950 text-ink-200 transition-transform lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gradient-to-b from-ink-950 via-ink-950 to-ink-900 text-ink-200 shadow-2xl transition-transform lg:static lg:translate-x-0"
         [class.-translate-x-full]="!sidebarOpen()"
       >
         <div class="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-400 text-ink-950">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-400 text-ink-950 shadow-lg ring-1 ring-brass-300/30">
             <app-icon name="settings" [size]="18" />
           </span>
           <div class="leading-tight">
-            <p class="font-display text-sm font-black text-white">Back-office B2B</p>
+            <p class="font-display text-sm font-black text-white">{{ 'Back-office B2B' | translate }}</p>
             <p class="text-[10px] uppercase tracking-[0.16em] text-ink-400">{{ site.siteName() }}</p>
           </div>
-          <button type="button" class="ml-auto text-ink-400 hover:text-white lg:hidden" (click)="sidebarOpen.set(false)" aria-label="Fermer">
+          <button type="button" class="ml-auto text-ink-400 hover:text-white lg:hidden" (click)="sidebarOpen.set(false)" [attr.aria-label]="t('Fermer')">
             <app-icon name="x" [size]="18" />
           </button>
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-3">
-          <p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">Pilotage commercial</p>
+          <p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">{{ 'Pilotage commercial' | translate }}</p>
           @for (item of visibleNavItems(); track item.path) {
             <a
               [routerLink]="item.path"
-              routerLinkActive="bg-white/10 text-white"
+              routerLinkActive="bg-white/10 text-white ring-1 ring-white/10 shadow-sm"
               class="group flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-300 transition hover:bg-white/5 hover:text-white"
               (click)="sidebarOpen.set(false)"
             >
@@ -60,11 +62,9 @@ interface AdminNavItem {
             </a>
           }
 
-          <p class="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">Boutique</p>
+          <p class="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">{{ 'Boutique' | translate }}</p>
           <a routerLink="/" class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-300 transition hover:bg-white/5 hover:text-white">
-            <span class="text-brass-300"><app-icon name="home" [size]="17" /></span>
-            Retour au portail
-          </a>
+            <span class="text-brass-300"><app-icon name="home" [size]="17" /></span>{{ 'Retour au portail' | translate }}</a>
         </nav>
 
         <div class="border-t border-white/10 p-3">
@@ -76,29 +76,28 @@ interface AdminNavItem {
             </div>
           </div>
           <button type="button" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-ink-400 transition hover:bg-white/5 hover:text-white" (click)="logout()">
-            <app-icon name="logout" [size]="15" /> Se déconnecter
-          </button>
+            <app-icon name="logout" [size]="15" />{{ 'Se déconnecter' | translate }}</button>
         </div>
       </aside>
 
       @if (sidebarOpen()) {
-        <button type="button" class="fixed inset-0 z-40 bg-ink-950/50 lg:hidden" (click)="sidebarOpen.set(false)" aria-label="Fermer la navigation"></button>
+        <button type="button" class="fixed inset-0 z-40 bg-ink-950/50 lg:hidden" (click)="sidebarOpen.set(false)" [attr.aria-label]="t('Fermer la navigation')"></button>
       }
 
       <!-- Contenu -->
       <div class="flex min-w-0 flex-col">
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-          <button type="button" class="btn-ghost p-2 lg:hidden" (click)="sidebarOpen.set(true)" aria-label="Ouvrir la navigation">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 shadow-sm backdrop-blur-xl sm:px-6">
+          <button type="button" class="btn-ghost p-2 lg:hidden" (click)="sidebarOpen.set(true)" [attr.aria-label]="t('Ouvrir la navigation')">
             <app-icon name="menu" [size]="20" />
           </button>
           <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-400">Administration</p>
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-400">{{ 'Administration' | translate }}</p>
             <p class="truncate font-display text-sm font-bold text-ink-900">{{ headerSubtitle() }}</p>
           </div>
           <div class="ml-auto hidden items-center gap-4 text-xs text-ink-600 sm:flex">
-            <span class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Connecté</span>
-            <span class="rounded-full border border-ink-200 px-2.5 py-1 font-semibold">{{ admin.negotiatedPriceCount() }} tarifs négociés</span>
-            <a routerLink="/" class="btn-outline btn-sm">Voir la boutique</a>
+            <span class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{{ 'Connecté' | translate }}</span>
+            <span class="rounded-full border border-ink-200 px-2.5 py-1 font-semibold">{{ admin.negotiatedPriceCount() }} {{ 'tarifs négociés' | translate }}</span>
+            <a routerLink="/" class="btn-outline btn-sm">{{ 'Voir la boutique' | translate }}</a>
           </div>
         </header>
         <main class="min-w-0 flex-1 p-4 sm:p-6">
@@ -109,6 +108,7 @@ interface AdminNavItem {
   `
 })
 export class AdminShellComponent {
+  readonly t = tr;
   readonly auth = inject(AuthService);
   readonly admin = inject(AdminB2bService);
   readonly site = inject(SiteSettingsService);
@@ -118,33 +118,33 @@ export class AdminShellComponent {
   readonly userInitials = computed(() => initials(this.auth.displayName()));
   readonly roleLabel = computed(() => {
     const role = this.auth.role();
-    if (role === 'ROLE_SUPER_ADMIN') return 'Super administrateur';
-    if (role === 'ROLE_ADMIN') return 'Administrateur';
-    if (role === 'ROLE_SUPPORT') return 'Support client';
-    return 'Back-office';
+    if (role === 'ROLE_SUPER_ADMIN') return tr("Super administrateur");
+    if (role === 'ROLE_ADMIN') return tr("Administrateur");
+    if (role === 'ROLE_SUPPORT') return tr("Support client");
+    return tr("Back-office");
   });
   readonly headerSubtitle = computed(() =>
-    this.auth.isAdmin() ? 'Cockpit B2B — tarifs, comptes & devis' : 'Support — tickets & dossiers commandes'
+    this.auth.isAdmin() ? tr("Cockpit B2B — tarifs, comptes & devis") : tr("Support — tickets & dossiers commandes")
   );
   readonly visibleNavItems = computed(() =>
     this.navItems.filter((item) => this.auth.hasAnyRole(item.roles))
   );
 
   readonly navItems: AdminNavItem[] = [
-    { label: 'Tarification B2B', path: '/admin/pricing', roles: adminRoles, icon: 'tag', hint: 'Négociés & prix de groupe' },
-    { label: 'Comptes professionnels', path: '/admin/customers', roles: adminRoles, icon: 'users', hint: 'KYB, groupes, activation' },
-    { label: 'Devis clients', path: '/admin/quotes', roles: adminRoles, icon: 'file', hint: 'Chiffrage & envoi' },
-    { label: 'Commandes B2B', path: '/admin/orders', roles: adminRoles, icon: 'box', hint: 'Suivi & encours' },
-    { label: 'Expéditions', path: '/admin/shipments', roles: adminRoles, icon: 'truck', hint: 'Suivi transporteurs' },
-    { label: 'Paiements & rapports', path: '/admin/finance', roles: adminRoles, icon: 'card', hint: 'Litiges, revenus, exports' },
-    { label: 'Inventaire', path: '/admin/inventory', roles: adminRoles, icon: 'box', hint: 'Entrepôts & niveaux de stock' },
-    { label: 'Taxes', path: '/admin/taxes', roles: adminRoles, icon: 'file', hint: 'Barèmes TVA par zone' },
-    { label: 'Catalogue', path: '/admin/catalog', roles: adminRoles, icon: 'box', hint: 'Publication des produits' },
-    { label: 'Système & modération', path: '/admin/system', roles: moderationRoles, icon: 'shield', hint: 'Santé, caches, revue' },
-    { label: 'Support', path: '/admin/support', roles: supportRoles, icon: 'mail', hint: 'Tickets clients' },
-    { label: 'Dossiers commandes', path: '/admin/support-orders', roles: supportRoles, icon: 'clipboard', hint: 'Remboursements & messages' },
-    { label: 'Utilisateurs', path: '/admin/users', roles: adminRoles, icon: 'users', hint: 'Rôles & accès' },
-    { label: 'Paramètres', path: '/admin/settings', roles: adminRoles, icon: 'settings', hint: 'Identité du site' }
+    { label: tr("Tarification B2B"), path: '/admin/pricing', roles: adminRoles, icon: "tag", hint: tr("Négociés & prix de groupe") },
+    { label: tr("Comptes professionnels"), path: '/admin/customers', roles: adminRoles, icon: "users", hint: tr("KYB, groupes, activation") },
+    { label: tr("Devis clients"), path: '/admin/quotes', roles: adminRoles, icon: "file", hint: tr("Chiffrage & envoi") },
+    { label: tr("Commandes B2B"), path: '/admin/orders', roles: adminRoles, icon: "box", hint: tr("Suivi & encours") },
+    { label: tr("Expéditions"), path: '/admin/shipments', roles: adminRoles, icon: "truck", hint: tr("Suivi transporteurs") },
+    { label: tr("Paiements & rapports"), path: '/admin/finance', roles: adminRoles, icon: "card", hint: tr("Litiges, revenus, exports") },
+    { label: tr("Inventaire"), path: '/admin/inventory', roles: adminRoles, icon: "box", hint: tr("Entrepôts & niveaux de stock") },
+    { label: tr("Taxes"), path: '/admin/taxes', roles: adminRoles, icon: "file", hint: tr("Barèmes TVA par zone") },
+    { label: tr("Catalogue"), path: '/admin/catalog', roles: adminRoles, icon: "box", hint: tr("Publication des produits") },
+    { label: tr("Système & modération"), path: '/admin/system', roles: moderationRoles, icon: "shield", hint: tr("Santé, caches, revue") },
+    { label: tr("Support"), path: '/admin/support', roles: supportRoles, icon: "mail", hint: tr("Tickets clients") },
+    { label: tr("Dossiers commandes"), path: '/admin/support-orders', roles: supportRoles, icon: "clipboard", hint: tr("Remboursements & messages") },
+    { label: tr("Utilisateurs"), path: '/admin/users', roles: adminRoles, icon: "users", hint: tr("Rôles & accès") },
+    { label: tr("Paramètres"), path: '/admin/settings', roles: adminRoles, icon: "settings", hint: tr("Identité du site") }
   ];
 
   constructor() {

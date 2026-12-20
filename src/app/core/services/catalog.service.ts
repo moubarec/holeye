@@ -1,5 +1,6 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { tr } from '../i18n/translation.service';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AttributeDto,
@@ -37,6 +38,8 @@ import { productMediaControllerGetProductMedia as getProductMedia } from '../../
 import { apiErrorMessage } from '../utils/api-error';
 import { CatalogFilters, Universe } from '../models/ui.models';
 import { UniverseService } from './universe.service';
+import { LocaleService } from './locale.service';
+import { TranslationService } from '../i18n/translation.service';
 
 export const DEFAULT_FILTERS: CatalogFilters = {
   query: '',
@@ -46,10 +49,10 @@ export const DEFAULT_FILTERS: CatalogFilters = {
   minPrice: null,
   maxPrice: null,
   featured: false,
-  sort: 'featured,desc',
+  sort: "featured,desc",
   page: 0,
   size: 12,
-  universe: 'jewelry'
+  universe: "jewelry"
 };
 
 export interface ProductPage {
@@ -60,10 +63,12 @@ export interface ProductPage {
   size: number;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CatalogService {
   private readonly api = inject(Api);
   private readonly universeService = inject(UniverseService);
+  private readonly locale = inject(LocaleService);
+  private readonly translation = inject(TranslationService);
 
   readonly filters = signal<CatalogFilters>({ ...DEFAULT_FILTERS });
   readonly products = signal<ProductDto[]>([]);
@@ -109,19 +114,44 @@ export class CatalogService {
   });
 
   private taxonomyLoaded = false;
+  private lastLanguage: string | null = null;
+
+  constructor() {
+    effect(() => {
+      const language = this.locale.language();
+      if (this.lastLanguage === null) {
+        this.lastLanguage = language;
+        return;
+      }
+      if (this.lastLanguage === language) return;
+      this.lastLanguage = language;
+      untracked(() => this.reloadLocalizedContent());
+    });
+  }
+
+  private reloadLocalizedContent(): void {
+    this.taxonomyLoaded = false;
+    this.loadTaxonomy();
+    const currentProduct = this.product();
+    if (currentProduct?.id) this.loadProduct(currentProduct.id);
+    if (this.products().length > 0) this.search();
+    const currentBrand = this.brand();
+    if (currentBrand?.slug) this.loadBrand(currentBrand.slug);
+    if (this.facets()) this.loadFacets();
+  }
 
   loadTaxonomy(): void {
     if (this.taxonomyLoaded) return;
     this.taxonomyLoaded = true;
-    this.api.invoke(list4, {}).subscribe({
+    this.api.invoke(list4, { locale: this.locale.language() }).subscribe({
       next: (categories) => this.categories.set(categories ?? []),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Catégories indisponibles.'))
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, this.translation.translate('catalog.error.categories')))
     });
     this.api.invoke(getAll, {}).subscribe({
       next: (brands) => this.brands.set(brands.filter((brand) => brand.active !== false)),
       error: () => this.brands.set([])
     });
-    this.api.invoke(getCategoryTree, {}).subscribe({
+    this.api.invoke(getCategoryTree, { locale: this.locale.language() }).subscribe({
       next: (tree) => this.categoryTree.set(tree ?? []),
       error: () => this.categoryTree.set([])
     });
@@ -171,11 +201,16 @@ export class CatalogService {
   /**
    * Canonical storefront search. The backend has no separate
    * `/products/search-published` route; published-only results are requested
-   * from `/products/search` with `published=true` (and `status=PUBLISHED` for
+   * from `/products/search` with "published=true" (and "status=PUBLISHED" for
    * older backend versions). Admin screens keep using full search directly.
    */
   private searchPublished(params: ProductSearchControllerSearch$Params): Observable<PagedModelProductDto> {
-    return this.api.invoke(search1, { ...params, published: true, status: 'PUBLISHED' });
+    return this.api.invoke(search1, {
+      ...params,
+      published: true,
+      status: 'PUBLISHED',
+      locale: this.locale.language()
+    });
   }
 
   search(append = false): void {
@@ -197,6 +232,7 @@ export class CatalogService {
       maxPrice: filters.maxPrice ?? undefined,
       featured: filters.featured || undefined,
       sort: filters.sort || undefined,
+      currency: this.locale.currency() || undefined,
       page,
       size: filters.size
     })
@@ -216,7 +252,7 @@ export class CatalogService {
           this.filters.update((current) => ({ ...current, page }));
         },
         error: (error: unknown) => {
-          this.error.set(apiErrorMessage(error, 'Le catalogue est momentanément indisponible.'));
+          this.error.set(apiErrorMessage(error, this.translation.translate('catalog.error.unavailable')));
           if (!append) this.products.set([]);
         }
       });
@@ -238,7 +274,7 @@ export class CatalogService {
     this.related.set([]);
     this.effectivePrice.set(null);
     this.api
-      .invoke(getById3, { id })
+      .invoke(getById3, { id, locale: this.locale.language() })
       .pipe(finalize(() => this.productLoading.set(false)))
       .subscribe({
         next: (product) => {
@@ -247,7 +283,7 @@ export class CatalogService {
           this.loadRelated(product);
         },
         error: (error: unknown) => {
-          this.error.set(apiErrorMessage(error, 'Fiche produit indisponible.'));
+          this.error.set(apiErrorMessage(error, this.translation.translate('catalog.error.product_unavailable')));
           this.product.set(null);
         }
       });

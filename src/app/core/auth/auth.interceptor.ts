@@ -1,7 +1,8 @@
+import { tr } from '../i18n/translation.service';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from "rxjs";
 import { AuthService } from '../services/auth.service';
 import { AUTH_RETRIED, SKIP_AUTH } from './auth-context';
 
@@ -15,7 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   const token = auth.accessToken();
   const authenticatedRequest = token
-    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+    ? request.clone({ setHeaders: { Authorization: `${"Bearer"} ${token}` } })
     : request;
 
   return next(authenticatedRequest).pipe(
@@ -33,7 +34,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         switchMap((newToken) =>
           next(
             request.clone({
-              setHeaders: { Authorization: `Bearer ${newToken}` },
+              setHeaders: { Authorization: `${"Bearer"} ${newToken}` },
               context: request.context.set(AUTH_RETRIED, true)
             })
           )

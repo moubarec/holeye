@@ -1,6 +1,7 @@
+import { tr } from '../i18n/translation.service';
 import { UserAddressDto } from '../../api/models';
 
-export type Universe = 'jewelry' | 'beauty';
+export type Universe = "jewelry" | "beauty";
 
 export interface UniverseOption {
   id: Universe;
@@ -40,13 +41,13 @@ export interface QuickOrderFeedback {
   sku: string;
   requestedQuantity: number;
   appliedQuantity: number;
-  status: 'success' | 'warning' | 'error';
+  status: "success" | "warning" | "error";
   message: string;
 }
 
 export interface ToastMessage {
   id: number;
-  type: 'success' | 'error' | 'info' | 'warning';
+  type: "success" | "error" | "info" | "warning";
   title: string;
   message?: string;
 }
@@ -69,7 +70,7 @@ export interface PaymentOption {
   id: 'CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT';
   label: string;
   description: string;
-  icon: 'card' | 'building' | 'lock';
+  icon: "card" | "building" | "lock";
 }
 
 export interface ManualPaymentOption {

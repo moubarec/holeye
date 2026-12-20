@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
@@ -8,30 +9,34 @@ import { UniverseService } from '../core/services/universe.service';
 import { ToastService } from '../core/services/toast.service';
 import { CatalogService } from '../core/services/catalog.service';
 import { QuoteService } from '../core/services/quote.service';
+import { LocaleService } from '../core/services/locale.service';
+import { TranslationService } from '../core/i18n/translation.service';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { environment } from '../../environments/environment';
 import { IconComponent } from '../shared/components/icon.component';
 import { StatusBadgeComponent } from '../shared/components/status-badge.component';
 import { initials } from '../core/utils/format';
 import { FormsModule } from '@angular/forms';
+import { CurrencyInfo, LocaleInfo } from '../api/models';
 
 @Component({
-  selector: 'app-b2b-shell',
+  selector: "app-b2b-shell",
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, IconComponent, StatusBadgeComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, IconComponent, StatusBadgeComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-screen flex-col bg-ink-50">
       <!-- Bandeau légal / statut compte -->
-      <div class="bg-ink-950 text-ink-100">
+      <div class="border-b border-white/5 bg-gradient-to-r from-ink-950 via-ink-900 to-ink-950 text-ink-100">
         <div class="container-page flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-1 py-1.5 text-[11px]">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span class="flex items-center gap-1.5 font-semibold text-brass-300">
               <app-icon name="shield" [size]="13" />
-              Portail professionnel — prix HT & conditions dédiées
+              {{ 'shell.b2b_portal' | translate }}
             </span>
             @if (environment.demoMode) {
               <span class="rounded-full border border-brass-400/40 bg-brass-500/10 px-2 py-0.5 font-bold uppercase tracking-[0.1em] text-brass-300">
-                Démo
+                {{ 'shell.demo' | translate }}
               </span>
             }
           </div>
@@ -44,16 +49,16 @@ import { FormsModule } from '@angular/forms';
               @if (company.vatValidated()) {
                 <span class="flex items-center gap-1 text-emerald-300">
                   <app-icon name="check" [size]="12" />
-                  TVA VIES validée
+                  {{ 'shell.validated_vat' | translate }}
                 </span>
               } @else {
                 <a routerLink="/account/company" class="flex items-center gap-1 text-brass-300 hover:text-brass-200">
                   <app-icon name="alert" [size]="12" />
-                  Valider la TVA intracom.
+                  {{ 'shell.validate_vat' | translate }}
                 </a>
               }
             } @else {
-              <span>Commandes réservées aux comptes pros validés</span>
+              <span>{{ 'shell.accounts_only' | translate }}</span>
             }
             <a href="mailto:pro&#64;holyeye.fr" class="hidden items-center gap-1.5 hover:text-white sm:flex">
               <app-icon name="mail" [size]="12" />
@@ -64,14 +69,14 @@ import { FormsModule } from '@angular/forms';
       </div>
 
       <!-- Header -->
-      <header class="sticky top-0 z-40 border-b border-ink-200/80 bg-white/95 backdrop-blur">
+      <header class="sticky top-0 z-40 border-b border-ink-200/80 bg-white/90 shadow-sm backdrop-blur-xl">
         <div class="container-page flex h-16 items-center gap-3">
-          <button type="button" class="btn-ghost -ml-2 p-2 lg:hidden" (click)="mobileOpen.set(!mobileOpen())" aria-label="Ouvrir la navigation">
+          <button type="button" class="btn-ghost -ml-2 p-2 lg:hidden" (click)="mobileOpen.set(!mobileOpen())" [attr.aria-label]="'Ouvrir la navigation' | translate">
             <app-icon [name]="mobileOpen() ? 'x' : 'menu'" [size]="20" />
           </button>
 
           <a routerLink="/" class="flex shrink-0 items-center gap-2.5" (click)="mobileOpen.set(false)">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-950 text-brass-300">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-950 text-brass-300 shadow-md ring-1 ring-brass-300/25">
               <app-icon name="sparkles" [size]="19" />
             </span>
             <span class="leading-none">
@@ -89,9 +94,39 @@ import { FormsModule } from '@angular/forms';
                 [class]="universe.universe() === item.id ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800'"
                 (click)="switchUniverse(item.id)"
               >
-                {{ item.shortLabel }}
+                {{ 'universe.' + item.id + '.short_label' | translate }}
               </button>
             }
+          </div>
+
+          <!-- Langue / devise -->
+          <div class="ml-2 hidden items-center rounded-xl border border-ink-200 bg-ink-50 p-0.5 md:flex">
+            <select
+              id="languageSelect"
+              class="cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-[11px] font-bold text-ink-700 outline-none transition hover:bg-ink-100 focus:bg-ink-100"
+              [attr.aria-label]="'shell.language' | translate"
+              [ngModel]="locale.language()"
+              (ngModelChange)="switchLanguage($event)"
+              (focus)="locale.load()"
+              name="language"
+            >
+              @for (lang of locale.locales(); track lang.code) {
+                <option [value]="lang.code">{{ lang.name }}</option>
+              }
+            </select>
+            <select
+              id="currencySelect"
+              class="ml-1 cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-[11px] font-bold text-ink-700 outline-none transition hover:bg-ink-100 focus:bg-ink-100"
+              [attr.aria-label]="'shell.currency' | translate"
+              [ngModel]="locale.currency()"
+              (ngModelChange)="switchCurrency($event)"
+              (focus)="locale.load()"
+              name="currency"
+            >
+              @for (curr of locale.currencies(); track curr.code) {
+                <option [value]="curr.code">{{ curr.code }} {{ curr.symbol }}</option>
+              }
+            </select>
           </div>
 
           <form class="ml-auto hidden min-w-0 flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
@@ -101,8 +136,8 @@ import { FormsModule } from '@angular/forms';
               </span>
               <input
                 type="search"
-                class="input h-10 pl-9 pr-20"
-                placeholder="Rechercher un produit, un SKU, une finition…"
+                class="input h-10 bg-ink-50/70 pl-9 pr-20 focus:bg-white"
+                [placeholder]="'Rechercher un produit, un SKU, une finition…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 name="globalSearch"
@@ -112,11 +147,11 @@ import { FormsModule } from '@angular/forms';
           </form>
 
           <nav class="hidden items-center gap-0.5 xl:flex">
-            <a routerLink="/catalog" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">Catalogue</a>
-            <a routerLink="/quick-order" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">Commande rapide</a>
+            <a routerLink="/catalog" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">{{ 'shell.catalogue' | translate }}</a>
+            <a routerLink="/quick-order" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">{{ 'shell.quick_order' | translate }}</a>
             @if (auth.isAuthenticated()) {
               <a routerLink="/account/quotes" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">
-                Devis
+                {{ 'shell.quotes' | translate }}
                 @if (quotes.pendingCount() > 0) {
                   <span class="rounded-full bg-brass-500 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">{{ quotes.pendingCount() }}</span>
                 }
@@ -125,12 +160,12 @@ import { FormsModule } from '@angular/forms';
           </nav>
 
           <div class="ml-auto flex items-center gap-1.5 xl:ml-0">
-            <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex" title="Commande rapide par SKU">
+            <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex" [title]="'Commande rapide par SKU' | translate">
               <app-icon name="clipboard" [size]="18" />
             </a>
             <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-800 transition hover:border-ink-400">
               <app-icon name="cart" [size]="18" />
-              <span class="hidden sm:inline">Panier</span>
+              <span class="hidden sm:inline">{{ 'shell.cart' | translate }}</span>
               @if (cart.itemCount() > 0) {
                 <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-black text-ink-950">
                   {{ cart.itemCount() }}
@@ -150,46 +185,46 @@ import { FormsModule } from '@angular/forms';
                   </span>
                   <span class="hidden text-left leading-tight md:block">
                     <span class="block max-w-28 truncate text-xs font-bold text-ink-900">{{ auth.displayName() }}</span>
-                    <span class="block text-[10px] text-ink-500">{{ auth.user()?.customerGroup === 'WHOLESALE' ? 'Grossiste' : 'Compte B2B' }}</span>
+                    <span class="block text-[10px] text-ink-500">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</span>
                   </span>
                   <app-icon name="chevron-down" [size]="14" class="hidden text-ink-400 md:block" />
                 </button>
                 @if (accountOpen()) {
-                  <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" aria-label="Fermer le menu compte"></button>
+                  <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>
                   <div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift animate-rise">
                     <div class="border-b border-ink-100 px-3 py-2">
                       <p class="truncate text-sm font-bold text-ink-900">{{ auth.displayName() }}</p>
                       <p class="truncate text-xs text-ink-500">{{ auth.user()?.email }}</p>
                     </div>
                     <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                      <app-icon name="user" [size]="16" /> Mon profil & sécurité
+                      <app-icon name="user" [size]="16" /> {{ 'shell.my_profile' | translate }}
                     </a>
                     <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                      <app-icon name="building" [size]="16" /> Profil société
+                      <app-icon name="building" [size]="16" /> {{ 'shell.company_profile' | translate }}
                     </a>
                     <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                      <app-icon name="mail" [size]="16" /> Support
+                      <app-icon name="mail" [size]="16" /> {{ 'shell.support' | translate }}
                     </a>
                     <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                      <app-icon name="file" [size]="16" /> Mes devis
+                      <app-icon name="file" [size]="16" /> {{ 'shell.my_quotes' | translate }}
                     </a>
                     <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                      <app-icon name="box" [size]="16" /> Mes commandes
+                      <app-icon name="box" [size]="16" /> {{ 'shell.my_orders' | translate }}
                     </a>
                     @if (auth.isAdmin()) {
                       <a routerLink="/admin" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
-                        <app-icon name="settings" [size]="16" /> Back-office B2B
+                        <app-icon name="settings" [size]="16" /> {{ 'shell.back_office' | translate }}
                       </a>
                     }
                     <div class="my-1 border-t border-ink-100"></div>
                     <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50" (click)="logout()">
-                      <app-icon name="logout" [size]="16" /> Se déconnecter
+                      <app-icon name="logout" [size]="16" /> {{ 'shell.logout' | translate }}
                     </button>
                   </div>
                 }
               </div>
             } @else {
-              <a routerLink="/auth/login" class="btn-primary hidden sm:inline-flex">Se connecter</a>
+              <a routerLink="/auth/login" class="btn-primary hidden sm:inline-flex">{{ 'shell.login' | translate }}</a>
             }
           </div>
         </div>
@@ -200,44 +235,70 @@ import { FormsModule } from '@angular/forms';
             <form class="mb-3 flex items-center" (submit)="submitSearch($event)">
               <div class="relative w-full">
                 <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="16" /></span>
-                <input type="search" class="input h-10 pl-9" placeholder="Rechercher…" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" name="mobileSearch" />
+                <input type="search" class="input h-10 pl-9" [placeholder]="'Rechercher…' | translate" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" name="mobileSearch" />
               </div>
             </form>
             <div class="mb-3 flex gap-1.5">
               @for (item of universe.universes; track item.id) {
                 <button type="button" class="chip flex-1 justify-center" [class.chip-active]="universe.universe() === item.id" (click)="switchUniverse(item.id)">
-                  {{ item.shortLabel }}
+                  {{ 'universe.' + item.id + '.short_label' | translate }}
                 </button>
               }
             </div>
+            <div class="mb-3 grid grid-cols-2 gap-2">
+              <select
+                class="input h-9 cursor-pointer text-xs font-semibold"
+                [attr.aria-label]="'shell.language' | translate"
+                [ngModel]="locale.language()"
+                (ngModelChange)="switchLanguage($event)"
+                (focus)="locale.load()"
+                name="mobileLanguage"
+              >
+                @for (lang of locale.locales(); track lang.code) {
+                  <option [value]="lang.code">{{ lang.name }}</option>
+                }
+              </select>
+              <select
+                class="input h-9 cursor-pointer text-xs font-semibold"
+                [attr.aria-label]="'shell.currency' | translate"
+                [ngModel]="locale.currency()"
+                (ngModelChange)="switchCurrency($event)"
+                (focus)="locale.load()"
+                name="mobileCurrency"
+              >
+                @for (curr of locale.currencies(); track curr.code) {
+                  <option [value]="curr.code">{{ curr.code }} {{ curr.symbol }}</option>
+                }
+              </select>
+            </div>
             <nav class="grid gap-1">
               <a routerLink="/catalog" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                <app-icon name="search" [size]="17" /> Catalogue
+                <app-icon name="search" [size]="17" /> {{ 'shell.catalogue' | translate }}
               </a>
               <a routerLink="/quick-order" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                <app-icon name="clipboard" [size]="17" /> Commande rapide
+                <app-icon name="clipboard" [size]="17" /> {{ 'shell.quick_order' | translate }}
               </a>
               <a routerLink="/cart" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                <app-icon name="cart" [size]="17" /> Panier ({{ cart.itemCount() }})
+                <app-icon name="cart" [size]="17" /> {{ 'shell.cart' | translate }} ({{ cart.itemCount() }})
               </a>
               @if (auth.isAuthenticated()) {
                 <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                  <app-icon name="file" [size]="17" /> Mes devis
+                  <app-icon name="file" [size]="17" /> {{ 'shell.my_quotes' | translate }}
                 </a>
                 <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                  <app-icon name="box" [size]="17" /> Mes commandes
+                  <app-icon name="box" [size]="17" /> {{ 'shell.my_orders' | translate }}
                 </a>
                 <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                  <app-icon name="mail" [size]="17" /> Support
+                  <app-icon name="mail" [size]="17" /> {{ 'shell.support' | translate }}
                 </a>
                 <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                  <app-icon name="user" [size]="17" /> Mon profil & sécurité
+                  <app-icon name="user" [size]="17" /> {{ 'shell.my_profile' | translate }}
                 </a>
                 <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
-                  <app-icon name="building" [size]="17" /> Profil société
+                  <app-icon name="building" [size]="17" /> {{ 'shell.company_profile' | translate }}
                 </a>
               } @else {
-                <a routerLink="/auth/login" class="btn-primary mt-1" (click)="mobileOpen.set(false)">Se connecter</a>
+                <a routerLink="/auth/login" class="btn-primary mt-1" (click)="mobileOpen.set(false)">{{ 'shell.login' | translate }}</a>
               }
             </nav>
           </div>
@@ -248,47 +309,45 @@ import { FormsModule } from '@angular/forms';
         <router-outlet />
       </main>
 
-      <footer class="border-t border-ink-200 bg-white">
+      <footer class="border-t border-ink-200 bg-gradient-to-b from-white to-ink-50/70">
         <div class="container-page grid gap-8 py-10 md:grid-cols-4">
           <div class="md:col-span-2">
             <div class="flex items-center gap-2">
               <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-950 text-brass-300"><app-icon name="sparkles" [size]="16" /></span>
               <span class="font-display text-base font-black text-ink-900">{{ site.siteName() }}</span>
             </div>
-            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">
-              Apprêts et fournitures en acier inoxydable 316L pour la bijouterie, consommables et outillage pour les instituts de beauté. Prix HT professionnels, TVA intracommunautaire et conformité documentaire.
-            </p>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">{{ 'Apprêts et fournitures en acier inoxydable 316L pour la bijouterie, consommables et outillage pour les instituts de beauté. Prix HT professionnels, TVA intracommunautaire et conformité documentaire.' | translate }}</p>
             <p class="mt-3 text-xs text-ink-400">Holyeye SAS · 12 rue de la Fabrique, 75011 Paris · RCS Paris 842 519 663</p>
           </div>
           <div>
-            <p class="eyebrow">Catalogue</p>
+            <p class="eyebrow">{{ 'Catalogue' | translate }}</p>
             <ul class="mt-3 space-y-2 text-sm text-ink-600">
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="hover:text-ink-900">Apprêts & bijouterie 316L</a></li>
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="hover:text-ink-900">Fournitures & beauté pro</a></li>
-              <li><a routerLink="/quick-order" class="hover:text-ink-900">Commande rapide par SKU</a></li>
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="hover:text-ink-900">{{ 'Apprêts & bijouterie 316L' | translate }}</a></li>
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="hover:text-ink-900">{{ 'Fournitures & beauté pro' | translate }}</a></li>
+              <li><a routerLink="/quick-order" class="hover:text-ink-900">{{ 'Commande rapide par SKU' | translate }}</a></li>
             </ul>
           </div>
           <div>
-            <p class="eyebrow">Compte</p>
+            <p class="eyebrow">{{ 'Compte' | translate }}</p>
             <ul class="mt-3 space-y-2 text-sm text-ink-600">
-              <li><a routerLink="/account/company" class="hover:text-ink-900">Profil société & TVA</a></li>
-              <li><a routerLink="/contact" class="hover:text-ink-900">Contact support</a></li>
-              <li><a routerLink="/account/quotes" class="hover:text-ink-900">Devis B2B</a></li>
-              <li><a routerLink="/account/orders" class="hover:text-ink-900">Commandes & factures</a></li>
+              <li><a routerLink="/account/company" class="hover:text-ink-900">{{ 'Profil société & TVA' | translate }}</a></li>
+              <li><a routerLink="/contact" class="hover:text-ink-900">{{ 'Contact support' | translate }}</a></li>
+              <li><a routerLink="/account/quotes" class="hover:text-ink-900">{{ 'Devis B2B' | translate }}</a></li>
+              <li><a routerLink="/account/orders" class="hover:text-ink-900">{{ 'Commandes & factures' | translate }}</a></li>
               <li><a href="mailto:pro&#64;holyeye.fr" class="hover:text-ink-900">pro&#64;holyeye.fr</a></li>
             </ul>
           </div>
         </div>
         <div class="border-t border-ink-100">
           <div class="container-page flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-ink-400">
-            <span>© {{ year }} Holyeye SAS — Tous droits réservés.</span>
-            <span>Prix HT · TVA 20 % · Autoliquidation UE sur justificatif VIES</span>
+            <span>© {{ year }} {{ 'Holyeye SAS — Tous droits réservés.' | translate }}</span>
+            <span>{{ 'Prix HT · TVA 20 % · Autoliquidation UE sur justificatif VIES' | translate }}</span>
           </div>
         </div>
       </footer>
     </div>
   `,
-  host: { class: 'block' }
+  host: { class: "block" }
 })
 export class B2bShellComponent {
   readonly auth = inject(AuthService);
@@ -297,6 +356,8 @@ export class B2bShellComponent {
   readonly site = inject(SiteSettingsService);
   readonly universe = inject(UniverseService);
   readonly quotes = inject(QuoteService);
+  readonly locale = inject(LocaleService);
+  readonly translation = inject(TranslationService);
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -312,6 +373,7 @@ export class B2bShellComponent {
   constructor() {
     this.site.load();
     this.cart.load();
+    this.locale.load();
     if (this.auth.isAuthenticated()) {
       this.company.load();
       this.company.loadAddresses();
@@ -319,13 +381,27 @@ export class B2bShellComponent {
       if (!this.auth.user()) {
         this.auth.loadProfile().subscribe({
           next: () => this.company.load(true),
-          error: () => this.toast.error('Session expirée', 'Veuillez vous reconnecter.')
+          error: () => this.toast.error(tr("Session expirée"), tr("Veuillez vous reconnecter."))
         });
       }
     }
   }
 
-  switchUniverse(universe: 'jewelry' | 'beauty'): void {
+  switchLanguage(code: string): void {
+    this.locale.setLanguage(code);
+    this.mobileOpen.set(false);
+    this.accountOpen.set(false);
+  }
+
+  switchCurrency(code: string): void {
+    this.locale.setCurrency(code);
+    this.catalog.patchFilters({});
+    this.catalog.search();
+    this.mobileOpen.set(false);
+    this.accountOpen.set(false);
+  }
+
+  switchUniverse(universe: "jewelry" | "beauty"): void {
     this.universe.setUniverse(universe);
     this.catalog.patchFilters({ universe });
     this.catalog.search();
@@ -355,7 +431,7 @@ export class B2bShellComponent {
     });
   }
 
-  @HostListener('document:keydown.escape')
+  @HostListener("document:keydown.escape")
   closeOverlays(): void {
     this.accountOpen.set(false);
     this.mobileOpen.set(false);

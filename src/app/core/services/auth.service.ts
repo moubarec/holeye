@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap, throwError } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AuthRequest,
@@ -38,9 +39,9 @@ import { notificationPreferenceControllerGetPreferences as getNotificationPrefer
 import { notificationPreferenceControllerSetPreference as setNotificationPreference } from '../../api/fn/user-profile/notification-preference-controller-set-preference';
 import { contextWithoutAuth } from '../auth/auth-context';
 
-const ACCESS_KEY = 'holyeye.access-token';
-const REFRESH_KEY = 'holyeye.refresh-token';
-const USER_KEY = 'holyeye.user';
+const ACCESS_KEY = "holyeye.access-token";
+const REFRESH_KEY = "holyeye.refresh-token";
+const USER_KEY = "holyeye.user";
 
 type AppRole =
   | 'ROLE_SUPER_ADMIN'
@@ -79,7 +80,7 @@ export interface LoginOutcome {
 
 const ADMIN_ROLES: AppRole[] = ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN'];
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AuthService {
   private readonly api = inject(Api);
 
@@ -97,7 +98,7 @@ export class AuthService {
   readonly isBusiness = computed(() => this.role() === 'ROLE_BUSINESS' || this.role() === null);
   readonly displayName = computed(() => {
     const user = this.user();
-    if (!user) return 'Compte pro';
+    if (!user) return tr("Compte pro");
     return user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
   });
   readonly customerGroup = computed(() => this.user()?.customerGroup ?? 'B2B');
@@ -119,7 +120,7 @@ export class AuthService {
 
   refreshOnce(): Observable<string> {
     const token = this.refreshTokenValue();
-    if (!token) return throwError(() => new Error('Aucun jeton de rafraîchissement disponible.'));
+    if (!token) return throwError(() => new Error(tr("Aucun jeton de rafraîchissement disponible.")));
 
     if (!this.refreshRequest$) {
       const body: TokenRefreshRequest = { refreshToken: token };
@@ -128,7 +129,7 @@ export class AuthService {
           const payload = unwrap(response);
           this.applySession(payload);
           const access = this.accessToken();
-          if (!access) throw new Error('Réponse de rafraîchissement invalide.');
+          if (!access) throw new Error(tr("Réponse de rafraîchissement invalide."));
           return access;
         }),
         finalize(() => {
@@ -221,7 +222,7 @@ export class AuthService {
     const access = this.accessToken();
     const request$: Observable<unknown> = token
       ? this.api.invoke(logout, {
-          Authorization: access ? `Bearer ${access}` : undefined,
+          Authorization: access ? `${"Bearer"} ${access}` : undefined,
           body: { refreshToken: token }
         })
       : new Observable<void>((subscriber) => {
@@ -278,7 +279,7 @@ export class AuthService {
 
     this.applySession(payload);
     if (!this.accessToken()) {
-      throw new Error('La réponse de connexion ne contient pas de jeton d’accès.');
+      throw new Error(tr("La réponse de connexion ne contient pas de jeton d’accès."));
     }
     return { mfaRequired: false };
   }
@@ -307,7 +308,7 @@ export class AuthService {
           [payload.firstName, payload.lastName].filter(Boolean).join(' ') ??
           payload.email ??
           '',
-        role: (payload.role as UserDto['role'] | undefined) ?? this.user()?.role ?? 'ROLE_BUSINESS',
+        role: (payload.role as UserDto["role"] | undefined) ?? this.user()?.role ?? 'ROLE_BUSINESS',
         enabled: this.user()?.enabled ?? true,
         language: payload.language ?? this.user()?.language,
         currency: payload.currency ?? this.user()?.currency,
@@ -320,8 +321,8 @@ export class AuthService {
 
 function unwrap(response: unknown): SessionPayload {
   const raw = response as SessionPayload | null;
-  if (!raw || typeof raw !== 'object') return {};
-  return raw.data && typeof raw.data === 'object' ? raw.data : raw;
+  if (!raw || typeof raw !== "object") return {};
+  return raw.data && typeof raw.data === "object" ? raw.data : raw;
 }
 
 function readStorage(key: string): string | null {
@@ -353,7 +354,7 @@ function readUser(): UserDto | null {
     const raw = localStorage.getItem(USER_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as UserDto;
-    return parsed && typeof parsed === 'object' ? parsed : null;
+    return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;
   }

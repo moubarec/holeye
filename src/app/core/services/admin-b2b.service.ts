@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, map, of, switchMap, tap } from 'rxjs';
+import { Observable, finalize, map, of, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AdminQuoteCreateRequest,
@@ -72,7 +73,7 @@ import { orderAdminControllerClose as closeOrder } from '../../api/fn/admin-orde
 import { orderAdminControllerHold as holdOrder } from '../../api/fn/admin-orders/order-admin-controller-hold';
 import { orderAdminControllerRelease as releaseOrder } from '../../api/fn/admin-orders/order-admin-controller-release';
 import { orderAdminControllerPick as pickOrder } from '../../api/fn/admin-orders/order-admin-controller-pick';
-import { orderControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/orders/order-controller-get-allowed-transitions';
+import { adminOrderStatusControllerGetAllowedTransitions as getAllowedTransitions } from '../../api/fn/admin-order-status/admin-order-status-controller-get-allowed-transitions';
 import { adminOrderStatusControllerTransitionStatus as transitionOrderStatus } from '../../api/fn/admin-order-status/admin-order-status-controller-transition-status';
 import { orderAdminControllerListMessages as listAdminOrderMessages } from '../../api/fn/admin-orders/order-admin-controller-list-messages';
 import { orderAdminControllerPostMessage as postAdminOrderMessage } from '../../api/fn/admin-orders/order-admin-controller-post-message';
@@ -126,10 +127,10 @@ import { orderControllerGetRefunds as getOrderRefunds } from '../../api/fn/order
 import { apiErrorMessage } from '../utils/api-error';
 import { minorToMajor } from '../utils/format';
 
-export type KybStatus = KybStatusUpdateRequest['kybStatus'];
-export type CustomerGroup = UpdateCustomerGroupRequest['customerGroup'];
+export type KybStatus = KybStatusUpdateRequest["kybStatus"];
+export type CustomerGroup = UpdateCustomerGroupRequest["customerGroup"];
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminB2bService {
   private readonly api = inject(Api);
 
@@ -172,20 +173,20 @@ export class AdminB2bService {
     this.error.set(null);
     this.api.invoke(listNegotiatedPrices, { page: 0, size: 100 }).subscribe({
       next: (result) => this.negotiatedPrices.set(result.content ?? []),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Tarifs négociés indisponibles.'))
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Tarifs négociés indisponibles.")))
     });
     this.api.invoke(listCustomerGroupPrices, { page: 0, size: 100 }).subscribe({
       next: (result) => this.groupPrices.set(result.content ?? []),
       error: () => undefined
     });
     this.api
-      .invoke(listUsers, { page: 0, size: 100, sort: ['name,asc'] })
+      .invoke(listUsers, { page: 0, size: 100, sort: ["name,asc"] })
       .subscribe({
         next: (result: PagedModelUserDto) => this.users.set(result.content ?? []),
         error: () => undefined
       });
     this.api
-      .invoke(listAllQuotes, { page: 0, size: 100, sort: ['createdAt,desc'] })
+      .invoke(listAllQuotes, { page: 0, size: 100, sort: ["createdAt,desc"] })
       .subscribe({
         next: (result: PagedModelQuoteDto) => this.quotes.set(result.content ?? []),
         error: () => undefined
@@ -194,7 +195,7 @@ export class AdminB2bService {
       .invoke(search, {
         page: 0,
         size: 100,
-        sort: ['createdAt,desc'],
+        sort: ["createdAt,desc"],
         body: {}
       })
       .subscribe({
@@ -342,7 +343,7 @@ export class AdminB2bService {
   }
 
   loadOrderAllowedTransitions(orderId: string) {
-    return this.api.invoke(getAllowedTransitions, { id: orderId });
+    return this.api.invoke(getAllowedTransitions, { orderId });
   }
 
   /** Admin-only contract path: records a manual payment and moves the order to PAID. */
@@ -365,7 +366,7 @@ export class AdminB2bService {
       );
   }
 
-  runOrderAction(orderId: string, action: 'validate' | 'pick' | 'pack' | 'ship' | 'deliver' | 'close' | 'hold' | 'release', payload?: { reason?: string; carrier?: string; trackingNumber?: string }) {
+  runOrderAction(orderId: string, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release", payload?: { reason?: string; carrier?: string; trackingNumber?: string }) {
     this.saving.set(true);
     let req$: Observable<any>;
     switch (action) {
@@ -375,7 +376,7 @@ export class AdminB2bService {
       case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber } }); break;
       case 'deliver': req$ = this.api.invoke(deliverOrder, { id: orderId }); break;
       case 'close': req$ = this.api.invoke(closeOrder, { id: orderId }); break;
-      case 'hold': req$ = this.api.invoke(holdOrder, { id: orderId, body: { reason: payload?.reason || 'Mise en attente back-office' } }); break;
+      case 'hold': req$ = this.api.invoke(holdOrder, { id: orderId, body: { reason: payload?.reason || tr("Mise en attente back-office") } }); break;
       case 'release': req$ = this.api.invoke(releaseOrder, { id: orderId }); break;
     }
     return req$.pipe(
@@ -386,6 +387,19 @@ export class AdminB2bService {
     );
   }
 
+  cancelOrder(orderId: string, reason?: string): Observable<void> {
+    this.saving.set(true);
+    return this.api
+      .invoke(transitionOrderStatus, {
+        orderId,
+        body: { targetStatus: 'CANCELLED', reason: reason?.trim() || undefined }
+      })
+      .pipe(
+        map(() => undefined),
+        finalize(() => this.saving.set(false))
+      );
+  }
+
   /**
    * Resolves a fraud review without leaking raw endpoint paths into components.
    * Approve lifts the review (and validates the order when payment already succeeded),
@@ -394,7 +408,7 @@ export class AdminB2bService {
    */
   resolveFraudReview(
     orderId: string,
-    decision: 'approve' | 'reject' | 'cancel',
+    decision: "approve" | "reject" | "cancel",
     reason?: string
   ): Observable<OrderDto | void> {
     this.saving.set(true);
@@ -414,13 +428,13 @@ export class AdminB2bService {
       case 'reject':
         req$ = this.api.invoke(transitionOrderStatus, {
           orderId,
-          body: { targetStatus: 'ON_HOLD', reason: reason?.trim() || 'Revue fraude rejetée' }
+          body: { targetStatus: 'ON_HOLD', reason: reason?.trim() || tr("Revue fraude rejetée") }
         });
         break;
       case 'cancel':
         req$ = this.api.invoke(transitionOrderStatus, {
           orderId,
-          body: { targetStatus: 'CANCELLED', reason: reason?.trim() || 'Revue fraude annulée' }
+          body: { targetStatus: 'CANCELLED', reason: reason?.trim() || tr("Revue fraude annulée") }
         });
         break;
     }
@@ -435,7 +449,7 @@ export class AdminB2bService {
     );
   }
 
-  listOrderMessages(orderId: string) { return this.api.invoke(listAdminOrderMessages, { id: orderId, page: 0, size: 100, sort: ['createdAt,asc'] }); }
+  listOrderMessages(orderId: string) { return this.api.invoke(listAdminOrderMessages, { id: orderId, page: 0, size: 100, sort: ["createdAt,asc"] }); }
   postOrderMessage(orderId: string, message: string) { return this.api.invoke(postAdminOrderMessage, { id: orderId, body: { message } }); }
   listOrderReturns(orderId: string) { return this.api.invoke(getAdminReturns, { id: orderId }); }
   listOrderExchanges(orderId: string) { return this.api.invoke(getAdminExchanges, { id: orderId }); }
@@ -491,7 +505,7 @@ export class AdminB2bService {
       finalize(() => this.saving.set(false))
     );
   }
-  listUsersForRoles() { return this.api.invoke(listUsersForRoles, { page: 0, size: 100, sort: ['name,asc'] }); }
+  listUsersForRoles() { return this.api.invoke(listUsersForRoles, { page: 0, size: 100, sort: ["name,asc"] }); }
   changeUserRole(userId: string, role: any) { return this.api.invoke(updateUserRole, { userId, body: { role } }); }
   loadAdminSiteSettings() { return this.api.invoke(getAdminSiteSettings, {}); }
   saveAdminSiteSettings(body: any) { return this.api.invoke(updateAdminSiteSettings, { body }); }
@@ -506,7 +520,7 @@ export class AdminB2bService {
   resendRefundNotification(orderId: string) { return this.api.invoke(resendRefundNotification, { orderId }); }
   loadPromotions(page = this.promotionPage()) {
     this.promotionPage.set(Math.max(0, page));
-    this.api.invoke(listPromotionsPage, { page: this.promotionPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listPromotionsPage, { page: this.promotionPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.promotions.set(res.content ?? []);
         this.promotionTotalPages.set(res.page?.totalPages ?? 1);
@@ -543,14 +557,14 @@ export class AdminB2bService {
     });
   }
 
-  exportOrders(format: 'csv' | 'xlsx' | 'json', filter: OrderFilterRequest = {}): Observable<Blob> {
-    // The generated client sends `filter` as a single query parameter, which the
+  exportOrders(format: "csv" | "xlsx" | "json", filter: OrderFilterRequest = {}): Observable<Blob> {
+    // The generated client sends "filter" as a single query parameter, which the
     // backend ignores (it binds OrderFilterRequest fields individually); exports
     // therefore cover all orders. Documented in the roadmap.
     const response$ =
-      format === 'xlsx'
+      format === "xlsx"
         ? this.api.invoke(exportOrdersXlsx, { format, filter })
-        : format === 'json'
+        : format === "json"
           ? this.api.invoke(exportOrdersJson, { format, filter })
           : this.api.invoke(exportOrdersCsv, { format, filter });
     return response$.pipe(map((blob) => blob as unknown as Blob));

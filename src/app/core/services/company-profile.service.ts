@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, switchMap, tap } from 'rxjs';
+import { Observable, finalize, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
 import { B2BCompanyProfileDto, UserAddressDto } from '../../api/models';
 import { b2BCompanyProfileControllerGet as get } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-get';
@@ -14,7 +15,7 @@ import { profileControllerPatchAddress as patchAddress } from '../../api/fn/user
 import { profileControllerBulkAddressOperations as bulkAddressOperations } from '../../api/fn/user-profile/profile-controller-bulk-address-operations';
 import { apiErrorMessage } from '../utils/api-error';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CompanyProfileService {
   private readonly api = inject(Api);
 
@@ -50,7 +51,7 @@ export class CompanyProfileService {
             this.profile.set(null);
             return;
           }
-          this.error.set(apiErrorMessage(error, 'Profil société indisponible.'));
+          this.error.set(apiErrorMessage(error, tr("Profil société indisponible.")));
         }
       });
   }
@@ -59,7 +60,7 @@ export class CompanyProfileService {
     if (this.addresses().length > 0 && !force) return;
     this.api.invoke(getAddresses, {}).subscribe({
       next: (addresses) => this.addresses.set(addresses),
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Adresses indisponibles.'))
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Adresses indisponibles.")))
     });
   }
 
@@ -78,7 +79,7 @@ export class CompanyProfileService {
     const profile = draft ?? this.profile();
     if (!profile) {
       this.validatingVat.set(false);
-      throw new Error('Le profil société doit être renseigné avant la validation TVA.');
+      throw new Error(tr("Le profil société doit être renseigné avant la validation TVA."));
     }
     return this.api.invoke(update4, { body: profile }).pipe(
       tap((saved: B2BCompanyProfileDto) => this.profile.set(saved)),

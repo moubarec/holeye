@@ -13,6 +13,7 @@ export interface ProductControllerGetById$Params {
   id: string;
   currency?: string;
   countryCode?: string;
+  locale?: string;
 }
 
 export function productControllerGetById(http: HttpClient, rootUrl: string, params: ProductControllerGetById$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductDto>> {
@@ -21,6 +22,7 @@ export function productControllerGetById(http: HttpClient, rootUrl: string, para
     rb.path('id', params.id, {});
     rb.query('currency', params.currency, {});
     rb.query('countryCode', params.countryCode, {});
+    rb.query('locale', params.locale, {});
   }
 
   return http.request(

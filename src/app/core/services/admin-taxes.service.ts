@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
 import { TaxDto, TaxDtoRequest } from '../../api/models';
 import { taxAdminControllerListPage as listPage } from '../../api/fn/taxes-admin/tax-admin-controller-list-page';
@@ -7,7 +8,7 @@ import { taxAdminControllerCreate as createTaxRequest } from '../../api/fn/taxes
 import { taxAdminControllerUpdate as updateTaxRequest } from '../../api/fn/taxes-admin/tax-admin-controller-update';
 import { taxAdminControllerDelete as deleteTaxRequest } from '../../api/fn/taxes-admin/tax-admin-controller-delete';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminTaxesService {
   private readonly api = inject(Api);
 

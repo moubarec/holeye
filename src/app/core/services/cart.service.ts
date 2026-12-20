@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, switchMap, tap } from 'rxjs';
+import { Observable, finalize, forkJoin, switchMap, tap } from "rxjs";
 import { AuthService } from './auth.service';
 import { Api } from '../../api/api';
 import {
@@ -26,13 +27,13 @@ import { apiErrorMessage } from '../utils/api-error';
 import { minorToMajor } from '../utils/format';
 import { CartLineView, QuickOrderFeedback } from '../models/ui.models';
 
-const GUEST_SESSION_KEY = 'holyeye_guest_session_id';
+const GUEST_SESSION_KEY = "holyeye_guest_session_id";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class CartService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
-  private readonly cartMode = signal<'guest' | 'user'>('guest');
+  private readonly cartMode = signal<"guest" | "user">("guest");
 
   readonly cart = signal<CartDto | null>(null);
   readonly loading = signal(false);
@@ -61,7 +62,7 @@ export class CartService {
   readonly reverseChargeNotice = computed(() => this.cart()?.reverseChargeNotice ?? '');
   readonly lines = computed<CartLineView[]>(() =>
     (this.cart()?.items ?? []).map((item) => ({
-      id: item.id ?? `${item.product?.id}-${item.productVariantId ?? 'base'}`,
+      id: item.id ?? `${item.product?.id}-${item.productVariantId ?? "base"}`,
       productId: item.product?.id ?? '',
       variantId: item.productVariantId ?? undefined,
       name: item.name ?? item.product?.name ?? '',
@@ -80,7 +81,7 @@ export class CartService {
       quantityStep: item.productVariantId
         ? item.quantityStep ?? this.variantConstraints()[item.productVariantId]?.quantityStep ?? item.product?.quantityStep ?? 1
         : item.quantityStep ?? item.product?.quantityStep ?? 1,
-      imageTag: item.product?.brandName ?? 'Holyeye',
+      imageTag: item.product?.brandName ?? tr("Holyeye"),
       stock: item.product?.stock ?? 0
     }))
   );
@@ -131,7 +132,7 @@ export class CartService {
     }
   }
 
-  private applyCart(cart: CartDto, mode: 'guest' | 'user'): CartDto {
+  private applyCart(cart: CartDto, mode: "guest" | "user"): CartDto {
     const normalized = normalizeCart(cart);
     this.cartMode.set(mode);
     this.cart.set(normalized);
@@ -169,25 +170,25 @@ export class CartService {
   }
 
   load(force = false): void {
-    const mode = this.isGuest() ? 'guest' : 'user';
+    const mode = this.isGuest() ? "guest" : "user";
     if (this.cart() && !force && this.cartMode() === mode) return;
     this.loading.set(true);
     this.error.set(null);
-    const request$ = mode === 'guest'
+    const request$ = mode === "guest"
       ? this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
       : this.api.invoke(getUserCart, { currency: 'EUR' });
     request$
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (cart) => this.applyCart(cart, mode),
-        error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Le panier est indisponible.'))
+        error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Le panier est indisponible.")))
       });
   }
 
   add(productId: string, quantity: number, productVariantId?: string): Observable<CartDto> {
     this.mutating.set(true);
-    const mode = this.isGuest() ? 'guest' : 'user';
-    const request$ = mode === 'guest'
+    const mode = this.isGuest() ? "guest" : "user";
+    const request$ = mode === "guest"
       ? this.api.invoke(addItemGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR', body: { productId, quantity, productVariantId } })
       : this.api.invoke(addItem, { body: { productId, quantity, productVariantId } });
     return request$.pipe(
@@ -205,11 +206,11 @@ export class CartService {
       });
     }
     this.mutating.set(true);
-    const mode = this.isGuest() ? 'guest' : 'user';
-    const guestSession = mode === 'guest' ? (this.guestSessionId() as string) : '';
+    const mode = this.isGuest() ? "guest" : "user";
+    const guestSession = mode === "guest" ? (this.guestSessionId() as string) : '';
     const request$ =
       delta > 0
-        ? mode === 'guest'
+        ? mode === "guest"
           ? this.api.invoke(addItemGuest, {
               'X-Guest-Session-Id': guestSession,
               currency: 'EUR',
@@ -222,7 +223,7 @@ export class CartService {
                 productVariantId: line.variantId
               }
             })
-        : mode === 'guest'
+        : mode === "guest"
           ? this.api.invoke(removeItemGuest, {
               'X-Guest-Session-Id': guestSession,
               productId: line.productId,
@@ -247,8 +248,8 @@ export class CartService {
 
   clear(): Observable<CartDto> {
     this.mutating.set(true);
-    const mode = this.isGuest() ? 'guest' : 'user';
-    const request$ = mode === 'guest'
+    const mode = this.isGuest() ? "guest" : "user";
+    const request$ = mode === "guest"
       ? this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
       : this.api.invoke(emptyItems, {});
     return request$.pipe(
@@ -270,7 +271,7 @@ export class CartService {
         this.validation.set(result);
         this.fetchPricingPreview();
       },
-      error: (error: unknown) => this.error.set(apiErrorMessage(error, 'Validation du panier impossible.'))
+      error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Validation du panier impossible.")))
     });
   }
 
@@ -279,7 +280,7 @@ export class CartService {
     return this.api.invoke(quickOrder, { body: items }).pipe(
       tap((response) => {
         if (response.cart) {
-          this.applyCart(response.cart, 'user');
+          this.applyCart(response.cart, "user");
         }
         this.lastQuickOrder.set((response.results ?? []).map(toFeedback));
         this.fetchPricingPreview();
@@ -330,7 +331,7 @@ export class CartService {
       .invoke(previewPricing, {
         body: {
           shippingCarrier: 'SERVER',
-          shippingMethod: 'standard',
+          shippingMethod: "standard",
           shippingServiceCode: 'STANDARD',
           deliveryMode: 'HOME_DELIVERY'
         }
@@ -355,7 +356,7 @@ function toFeedback(result: QuickOrderItemResult): QuickOrderFeedback {
     sku: result.sku ?? '',
     requestedQuantity: result.requestedQuantity ?? 0,
     appliedQuantity: result.appliedQuantity ?? 0,
-    status: status === 'SUCCESS' ? 'success' : status === 'NOT_FOUND' ? 'error' : 'warning',
+    status: status === 'SUCCESS' ? "success" : status === 'NOT_FOUND' ? "error" : "warning",
     message: result.message ?? ''
   };
 }

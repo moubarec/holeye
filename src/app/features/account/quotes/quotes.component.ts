@@ -1,22 +1,26 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatDate } from '../../../core/utils/format';
 import { QuoteService } from '../../../core/services/quote.service';
 import { QuoteDto } from '../../../api/models';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable } from "rxjs";
+import { map } from "rxjs/operators";
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
-  selector: 'app-quotes',
+  selector: "app-quotes",
   standalone: true,
+  imports: [TranslatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <a routerLink="/account" class="text-xs font-semibold text-ink-500 hover:text-ink-900">← Mon compte</a>
+      <a routerLink="/account" class="text-xs font-semibold text-ink-500 hover:text-ink-900">{{ '← Mon compte' | translate }}</a>
       <div class="mb-4">
-        <p class="eyebrow">Mes devis</p>
-        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Devis</h1>
+        <p class="eyebrow">{{ 'Mes devis' | translate }}</p>
+        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Devis' | translate }}</h1>
       </div>
       <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         @for (quote of displayedQuotes(); track quote.id) {
@@ -25,16 +29,16 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
               <p class="font-semibold text-ink-900">{{ quote.id }}</p>
               <p class="text-ink-400 text-sm">{{ formatDate(quote.createdAt) }}</p>
               @if (quote.status === 'CONVERTED') {
-                <p class="text-ink-500 small">Converti en commande</p>
+                <p class="text-ink-500 small">{{ 'Converti en commande' | translate }}</p>
               } @else if (quote.status === 'DECLINED') {
-                <p class="text-ink-500 small">Décliné</p>
+                <p class="text-ink-500 small">{{ 'Décliné' | translate }}</p>
               } @else {
                 <p class="text-ink-500 small">{{ quote.status }}</p>
               }
             </div>
           </div>
         } @empty {
-          <p class="mt-6 text-center text-ink-400">Aucun devis trouvé.</p>
+          <p class="mt-6 text-center text-ink-400">{{ 'Aucun devis trouvé.' | translate }}</p>
         }
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,54 +29,51 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 const PAYMENT_OPTIONS: PaymentOption[] = [
   {
     id: 'CREDIT_CARD',
-    label: 'Carte bancaire',
-    description: 'Paiement immédiat sécurisé 3-D Secure.',
-    icon: 'card'
+    label: tr("Carte bancaire"),
+    description: tr("Paiement immédiat sécurisé 3-D Secure."),
+    icon: "card"
   },
   {
     id: 'MANUAL',
-    label: 'Paiement différé',
-    description: 'Virement, facture ou conditions NET 30/60 selon votre compte.',
-    icon: 'building'
+    label: tr("Paiement différé"),
+    description: tr("Virement, facture ou conditions NET 30/60 selon votre compte."),
+    icon: "building"
   },
   {
     id: 'SEPA_DEBIT',
-    label: 'Prélèvement SEPA',
-    description: 'Mandat SEPA sur compte professionnel, validé par notre équipe.',
-    icon: 'lock'
+    label: tr("Prélèvement SEPA"),
+    description: tr("Mandat SEPA sur compte professionnel, validé par notre équipe."),
+    icon: "lock"
   }
 ];
 
 const MANUAL_OPTIONS: ManualPaymentOption[] = [
-  { id: 'WIRE_TRANSFER', label: 'Virement bancaire', description: 'IBAN communiqué sur facture, expédition à réception.' },
-  { id: 'INVOICE', label: 'Facture à réception', description: 'Réservé aux comptes validés par le service financier.' },
-  { id: 'NET_30', label: 'NET 30', description: 'Paiement à 30 jours date de facture.' },
-  { id: 'NET_60', label: 'NET 60', description: 'Paiement à 60 jours, selon encours autorisé.' }
+  { id: 'WIRE_TRANSFER', label: tr("Virement bancaire"), description: tr("IBAN communiqué sur facture, expédition à réception.") },
+  { id: 'INVOICE', label: tr("Facture à réception"), description: tr("Réservé aux comptes validés par le service financier.") },
+  { id: 'NET_30', label: 'NET 30', description: tr("Paiement à 30 jours date de facture.") },
+  { id: 'NET_60', label: 'NET 60', description: tr("Paiement à 60 jours, selon encours autorisé.") }
 ];
 
 @Component({
-  selector: 'app-checkout',
+  selector: "app-checkout",
   standalone: true,
-  imports: [
-    FormsModule,
+  imports: [TranslatePipe, FormsModule,
     RouterLink,
     IconComponent,
     VatNoticeComponent,
     StatusBadgeComponent,
-    EmptyStateComponent
-  ],
+    EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Commande</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Finaliser votre commande</h1>
-          <p class="mt-1 text-sm text-ink-500">Livraison, paiement et revue HT / TVA en quatre étapes.</p>
+          <p class="eyebrow">{{ 'Commande' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Finaliser votre commande' | translate }}</h1>
+          <p class="mt-1 text-sm text-ink-500">{{ 'Livraison, paiement et revue HT / TVA en quatre étapes.' | translate }}</p>
         </div>
         <a routerLink="/cart" class="btn-ghost">
-          <app-icon name="arrow-right" [size]="15" class="rotate-180" /> Retour au panier
-        </a>
+          <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Retour au panier' | translate }}</a>
       </div>
 
       <!-- Progression -->
@@ -102,15 +101,13 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
       @if (paymentFlow.status() || paymentIntentClientSecret() || paymentFlow.error()) {
         <div class="mt-4 rounded-xl border border-brass-300 bg-brass-50 px-4 py-3 text-xs text-brass-900">
           <div class="flex flex-wrap items-center gap-2">
-            <p class="font-bold">Paiement en ligne</p>
+            <p class="font-bold">{{ 'Paiement en ligne' | translate }}</p>
             @if (paymentStatus()) {
               <app-status-badge kind="payment" [status]="paymentStatus() || undefined" />
             }
             @if (paymentFlow.polling()) {
               <span class="inline-flex items-center gap-1.5 text-[11px] text-brass-800">
-                <span class="h-3 w-3 animate-spin rounded-full border-2 border-brass-300 border-t-brass-800"></span>
-                Vérification du statut…
-              </span>
+                <span class="h-3 w-3 animate-spin rounded-full border-2 border-brass-300 border-t-brass-800"></span>{{ 'Vérification du statut…' | translate }}</span>
             }
           </div>
           <p class="mt-1">
@@ -123,7 +120,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
             <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
           }
           @if (paymentIntentClientSecret() && !paymentSucceeded()) {
-            <p class="mt-1 text-[11px]">Intent actif — secret de client masqué pour éviter tout affichage accidentel.</p>
+            <p class="mt-1 text-[11px]">{{ 'Intent actif — secret de client masqué pour éviter tout affichage accidentel.' | translate }}</p>
             @if (needsOnlinePayment()) {
               <div class="mt-2 rounded-lg border border-brass-200 bg-white p-2">
                 @if (paymentFlow.stripeConfigured()) {
@@ -134,31 +131,27 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                     [disabled]="paymentFlow.stripeConfirming() || !paymentFlow.stripeMounted()"
                     (click)="confirmOnlinePayment()"
                   >
-                    {{ paymentFlow.stripeConfirming() ? 'Confirmation…' : 'Confirmer le paiement' }}
+                    {{ paymentFlow.stripeConfirming() ? 'Confirmation…' : t('Confirmer le paiement') }}
                   </button>
                 } @else {
-                  <p class="text-[11px] text-brass-900">
-                    Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.
-                  </p>
+                  <p class="text-[11px] text-brass-900">{{ 'Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.' | translate }}</p>
                 }
               </div>
             }
           }
           <div class="mt-2 flex flex-wrap gap-2">
             @if (paymentIntentOrderId()) {
-              <a class="btn-outline" [routerLink]="['/account/orders', paymentIntentOrderId()]">Voir le statut de la commande</a>
+              <a class="btn-outline" [routerLink]="['/account/orders', paymentIntentOrderId()]">{{ 'Voir le statut de la commande' | translate }}</a>
             }
             @if (!paymentSucceeded() && paymentIntentOrderId()) {
-              <button type="button" class="btn-ghost" [disabled]="paymentFlow.busy()" (click)="retryOnlinePayment()">
-                Nouvelle tentative de paiement
-              </button>
+              <button type="button" class="btn-ghost" [disabled]="paymentFlow.busy()" (click)="retryOnlinePayment()">{{ 'Nouvelle tentative de paiement' | translate }}</button>
             }
           </div>
         </div>
       }
 
       @if (resumingSession()) {
-        <div class="mt-4 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-xs text-ink-600">Restauration de votre session de commande en cours…</div>
+        <div class="mt-4 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-xs text-ink-600">{{ 'Restauration de votre session de commande en cours…' | translate }}</div>
       }
 
       @if (checkout.confirmedOrder(); as order) {
@@ -169,16 +162,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                 <app-icon name="check" [size]="26" />
               </span>
-              <h2 class="mt-4 font-display text-2xl font-black tracking-tight">Commande confirmée</h2>
-              <p class="mt-1.5 text-sm text-ink-300">
-                Merci ! Votre commande <span class="font-mono font-semibold text-white">{{ order.id }}</span> a été enregistrée.
-              </p>
+              <h2 class="mt-4 font-display text-2xl font-black tracking-tight">{{ 'Commande confirmée' | translate }}</h2>
+              <p class="mt-1.5 text-sm text-ink-300">{{ 'Merci ! Votre commande' | translate }}<span class="font-mono font-semibold text-white">{{ order.id }}</span>{{ 'a été enregistrée.' | translate }}</p>
               <div class="mt-4 flex flex-wrap gap-2">
                 <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                 <app-status-badge kind="order" [status]="order.status" />
               </div>
               @if (order.customerPoNumber) {
-                <p class="mt-3 text-xs text-ink-300">Référence commande (PO) : <span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>
+                <p class="mt-3 text-xs text-ink-300">{{ 'Référence commande (PO) :' | translate }}<span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>
               }
             </div>
             <div class="space-y-3 p-5">
@@ -187,45 +178,44 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               }
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="rounded-xl border border-ink-200 p-3">
-                  <p class="label mb-1">Total HT</p>
+                  <p class="label mb-1">{{ 'Total HT' | translate }}</p>
                   <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.subtotalMinor, order.currency) }}</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 p-3">
-                  <p class="label mb-1">Total TTC</p>
+                  <p class="label mb-1">{{ 'Total TTC' | translate }}</p>
                   <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</p>
                 </div>
               </div>
               <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
-                <p class="font-semibold text-ink-800">Prochaines étapes</p>
-                <p class="mt-1">Vous recevrez la confirmation par e-mail. La facture PDF et les documents de conformité sont disponibles dans votre espace commandes.</p>
+                <p class="font-semibold text-ink-800">{{ 'Prochaines étapes' | translate }}</p>
+                <p class="mt-1">{{ 'Vous recevrez la confirmation par e-mail. La facture PDF et les documents de conformité sont disponibles dans votre espace commandes.' | translate }}</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <a routerLink="/account/orders" class="btn-primary">Voir mes commandes</a>
+                <a routerLink="/account/orders" class="btn-primary">{{ 'Voir mes commandes' | translate }}</a>
                 <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
-                  <app-icon name="download" [size]="15" /> Facture PDF
-                </button>
-                <a routerLink="/catalog" class="btn-ghost">Continuer mes achats</a>
+                  <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
+                <a routerLink="/catalog" class="btn-ghost">{{ 'Continuer mes achats' | translate }}</a>
               </div>
             </div>
           </div>
 
           <aside class="card p-5">
-            <p class="section-title text-sm">Détail de la commande</p>
+            <p class="section-title text-sm">{{ 'Détail de la commande' | translate }}</p>
             <div class="mt-3 divide-y divide-ink-100">
               @for (item of order.items; track item.id) {
                 <div class="flex items-start justify-between gap-3 py-2.5 text-xs">
                   <div class="min-w-0">
                     <p class="truncate font-semibold text-ink-900">{{ item.productName }}</p>
-                    <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} HT</p>
+                    <p class="mt-0.5 text-ink-500">{{ numberFr(item.quantity) }} × {{ moneyMinor(item.priceMinor, item.currency) }} {{ 'HT' | translate }}</p>
                   </div>
                   <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ moneyMinor(item.totalMinor, item.currency) }}</span>
                 </div>
               }
             </div>
             <div class="mt-3 space-y-1.5 border-t border-ink-200 pt-3 text-xs">
-              <div class="flex justify-between"><span class="text-ink-500">Frais de port</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
-              <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
-              <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">{{ 'Frais de port' | translate }}</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
+              <div class="flex justify-between"><span class="text-ink-500">{{ 'TVA' | translate }}</span><span class="font-semibold text-ink-900">{{ moneyMinor(order.taxAmountMinor, order.currency) }}</span></div>
+              <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
             </div>
           </aside>
         </div>
@@ -233,9 +223,9 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
         <div class="mt-6">
           <app-empty-state
             icon="cart"
-            title="Votre panier est vide"
-            message="Ajoutez des références avant de passer commande."
-            actionLabel="Parcourir le catalogue"
+            [title]="t('Votre panier est vide')"
+            [message]="'Ajoutez des références avant de passer commande.' | translate"
+            [actionLabel]="'Parcourir le catalogue' | translate"
             (action)="goCatalog()"
           />
         </div>
@@ -247,7 +237,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 <app-icon name="alert" [size]="15" class="mt-0.5 shrink-0" />
                 <span class="min-w-0 flex-1">{{ checkout.error() }}</span>
                 @if (sessionExpired()) {
-                  <button type="button" class="btn-outline" (click)="restartCheckout()">Recréer la commande depuis le panier</button>
+                  <button type="button" class="btn-outline" (click)="restartCheckout()">{{ 'Recréer la commande depuis le panier' | translate }}</button>
                 }
               </div>
             }
@@ -256,8 +246,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               <!-- Étape 1 : livraison -->
               <section class="card overflow-hidden">
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                  <p class="section-title text-sm">Adresse de livraison</p>
-                  <p class="mt-0.5 text-xs text-ink-500">Choisissez une adresse enregistrée ou saisissez une nouvelle destination.</p>
+                  <p class="section-title text-sm">{{ 'Adresse de livraison' | translate }}</p>
+                  <p class="mt-0.5 text-xs text-ink-500">{{ 'Choisissez une adresse enregistrée ou saisissez une nouvelle destination.' | translate }}</p>
                 </div>
                 <div class="space-y-4 p-4">
                   @if (company.addresses().length > 0) {
@@ -270,9 +260,9 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                           (click)="useAddress(address)"
                         >
                           <span class="flex items-center justify-between gap-2">
-                            <span class="font-bold text-ink-900">{{ address.addressName || 'Adresse' }}</span>
+                            <span class="font-bold text-ink-900">{{ address.addressName || t('Adresse') }}</span>
                             @if (address.isDefaultShipping) {
-                              <span class="badge bg-brass-100 text-brass-800">Défaut</span>
+                              <span class="badge bg-brass-100 text-brass-800">{{ 'Défaut' | translate }}</span>
                             }
                           </span>
                           <span class="mt-1 block leading-relaxed text-ink-600">
@@ -287,75 +277,73 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   <div class="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label class="label" for="shipFirstName">Prénom</label>
+                      <label class="label" for="shipFirstName">{{ 'Prénom' | translate }}</label>
                       <input id="shipFirstName" class="input" [ngModel]="draft().shippingAddress.firstName" (ngModelChange)="patchAddress('shipping', { firstName: $event })" name="shipFirstName" />
                     </div>
                     <div>
-                      <label class="label" for="shipLastName">Nom</label>
+                      <label class="label" for="shipLastName">{{ 'Nom' | translate }}</label>
                       <input id="shipLastName" class="input" [ngModel]="draft().shippingAddress.lastName" (ngModelChange)="patchAddress('shipping', { lastName: $event })" name="shipLastName" />
                     </div>
                     <div class="sm:col-span-2">
-                      <label class="label" for="shipCompany">Société</label>
+                      <label class="label" for="shipCompany">{{ 'Société' | translate }}</label>
                       <input id="shipCompany" class="input" [ngModel]="draft().shippingAddress.addressName" (ngModelChange)="patchAddress('shipping', { addressName: $event })" name="shipCompany" />
                     </div>
                     <div class="sm:col-span-2">
-                      <label class="label" for="shipLine1">Adresse</label>
+                      <label class="label" for="shipLine1">{{ 'Adresse' | translate }}</label>
                       <input id="shipLine1" class="input" [ngModel]="draft().shippingAddress.line1" (ngModelChange)="patchAddress('shipping', { line1: $event })" name="shipLine1" />
                     </div>
                     <div>
-                      <label class="label" for="shipPostal">Code postal</label>
+                      <label class="label" for="shipPostal">{{ 'Code postal' | translate }}</label>
                       <input id="shipPostal" class="input tabular-nums" [ngModel]="draft().shippingAddress.postalCode" (ngModelChange)="patchAddress('shipping', { postalCode: $event })" name="shipPostal" />
                     </div>
                     <div>
-                      <label class="label" for="shipCity">Ville</label>
+                      <label class="label" for="shipCity">{{ 'Ville' | translate }}</label>
                       <input id="shipCity" class="input" [ngModel]="draft().shippingAddress.city" (ngModelChange)="patchAddress('shipping', { city: $event })" name="shipCity" />
                     </div>
                     <div>
-                      <label class="label" for="shipCountry">Pays</label>
+                      <label class="label" for="shipCountry">{{ 'Pays' | translate }}</label>
                       <input id="shipCountry" class="input" [ngModel]="draft().shippingAddress.country" (ngModelChange)="patchAddress('shipping', { country: $event })" name="shipCountry" />
                     </div>
                     <div>
-                      <label class="label" for="shipCountryCode">Code pays</label>
+                      <label class="label" for="shipCountryCode">{{ 'Code pays' | translate }}</label>
                       <input id="shipCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().shippingAddress.countryCode" (ngModelChange)="patchAddress('shipping', { countryCode: ($event || '').toUpperCase() })" name="shipCountryCode" />
                     </div>
                     <div class="sm:col-span-2">
                       <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
-                        <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="draft().sameBillingAddress" (change)="toggleSameBilling()" />
-                        Utiliser la même adresse pour la facturation
-                      </label>
+                        <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="draft().sameBillingAddress" (change)="toggleSameBilling()" />{{ 'Utiliser la même adresse pour la facturation' | translate }}</label>
                     </div>
                   </div>
 
                   @if (!draft().sameBillingAddress) {
                     <div class="border-t border-ink-100 pt-3">
-                      <p class="label">Adresse de facturation</p>
+                      <p class="label">{{ 'Adresse de facturation' | translate }}</p>
                       <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                          <label class="label" for="billFirstName">Prénom</label>
+                          <label class="label" for="billFirstName">{{ 'Prénom' | translate }}</label>
                           <input id="billFirstName" class="input" [ngModel]="draft().billingAddress.firstName" (ngModelChange)="patchAddress('billing', { firstName: $event })" name="billFirstName" />
                         </div>
                         <div>
-                          <label class="label" for="billLastName">Nom</label>
+                          <label class="label" for="billLastName">{{ 'Nom' | translate }}</label>
                           <input id="billLastName" class="input" [ngModel]="draft().billingAddress.lastName" (ngModelChange)="patchAddress('billing', { lastName: $event })" name="billLastName" />
                         </div>
                         <div class="sm:col-span-2">
-                          <label class="label" for="billLine1">Adresse</label>
+                          <label class="label" for="billLine1">{{ 'Adresse' | translate }}</label>
                           <input id="billLine1" class="input" [ngModel]="draft().billingAddress.line1" (ngModelChange)="patchAddress('billing', { line1: $event })" name="billLine1" />
                         </div>
                         <div>
-                          <label class="label" for="billPostal">Code postal</label>
+                          <label class="label" for="billPostal">{{ 'Code postal' | translate }}</label>
                           <input id="billPostal" class="input tabular-nums" [ngModel]="draft().billingAddress.postalCode" (ngModelChange)="patchAddress('billing', { postalCode: $event })" name="billPostal" />
                         </div>
                         <div>
-                          <label class="label" for="billCity">Ville</label>
+                          <label class="label" for="billCity">{{ 'Ville' | translate }}</label>
                           <input id="billCity" class="input" [ngModel]="draft().billingAddress.city" (ngModelChange)="patchAddress('billing', { city: $event })" name="billCity" />
                         </div>
                         <div>
-                          <label class="label" for="billCountry">Pays</label>
+                          <label class="label" for="billCountry">{{ 'Pays' | translate }}</label>
                           <input id="billCountry" class="input" [ngModel]="draft().billingAddress.country" (ngModelChange)="patchAddress('billing', { country: $event })" name="billCountry" />
                         </div>
                         <div>
-                          <label class="label" for="billCountryCode">Code pays</label>
+                          <label class="label" for="billCountryCode">{{ 'Code pays' | translate }}</label>
                           <input id="billCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().billingAddress.countryCode" (ngModelChange)="patchAddress('billing', { countryCode: ($event || '').toUpperCase() })" name="billCountryCode" />
                         </div>
                       </div>
@@ -363,14 +351,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   }
 
                   <div class="border-t border-ink-100 pt-3">
-                    <p class="label">Mode de livraison</p>
+                    <p class="label">{{ 'Mode de livraison' | translate }}</p>
                     <div class="grid gap-2">
                       @if (shippingOffersLoading()) {
-                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">Calcul des offres de livraison…</div>
+                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">{{ 'Calcul des offres de livraison…' | translate }}</div>
                       } @else if (shippingOffersError()) {
                         <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{{ shippingOffersError() }}</div>
                       } @else if (shippingOptions().length === 0) {
-                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">Aucune offre disponible. Renseignez une adresse complète.</div>
+                        <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-500">{{ 'Aucune offre disponible. Renseignez une adresse complète.' | translate }}</div>
                       }
                       @for (option of shippingOptions(); track option.serviceCode) {
                         <button
@@ -397,12 +385,12 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                     @if (selectedShipping().relay) {
                       <div class="mt-2 rounded-xl border border-ink-200 bg-ink-50/60 p-3">
                         <div class="flex items-center justify-between gap-2">
-                          <p class="label mb-0">Point relais</p>
+                          <p class="label mb-0">{{ 'Point relais' | translate }}</p>
                           <button type="button" class="text-[11px] font-bold text-ink-600 hover:text-ink-900" [disabled]="relaysLoading()" (click)="loadRelays()">
-                            {{ relaysLoading() ? 'Recherche…' : 'Rechercher' }}
+                            {{ relaysLoading() ? 'Recherche…' : t('Rechercher') }}
                           </button>
                         </div>
-                        <p class="mt-1 text-[10px] text-ink-500">Recherche autour du code postal {{ draft().shippingAddress.postalCode || '—' }}.</p>
+                        <p class="mt-1 text-[10px] text-ink-500">{{ 'Recherche autour du code postal' | translate }} {{ draft().shippingAddress.postalCode || '—' }}.</p>
                         <select
                           class="input input-sm mt-2"
                           [ngModel]="draft().pickupRelayId ?? ''"
@@ -410,20 +398,20 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                           [disabled]="relaysLoading() || relays().length === 0"
                           name="pickupRelay"
                         >
-                          <option value="">Sélectionner un point relais…</option>
+                          <option value="">{{ 'Sélectionner un point relais…' | translate }}</option>
                           @for (relay of relays(); track relay.id) {
                             <option [value]="relay.id">{{ relay.name }} — {{ relay.addressLine1 }}, {{ relay.postalCode }} {{ relay.city }}</option>
                           }
                         </select>
                         @if (!relaysLoading() && relays().length === 0) {
-                          <p class="mt-1 text-[10px] text-ink-400">Aucun point relais trouvé pour ce code postal. Lancez une recherche ou choisissez la livraison à domicile.</p>
+                          <p class="mt-1 text-[10px] text-ink-400">{{ 'Aucun point relais trouvé pour ce code postal. Lancez une recherche ou choisissez la livraison à domicile.' | translate }}</p>
                         }
                       </div>
                     }
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
-                    <p class="text-[11px] text-ink-500">Les frais de port sont recalculés dans le récapitulatif.</p>
+                    <p class="text-[11px] text-ink-500">{{ 'Les frais de port sont recalculés dans le récapitulatif.' | translate }}</p>
                     <button type="button" class="btn-primary" [disabled]="checkout.busy() || !shippingValid()" (click)="submitShipping()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
@@ -440,8 +428,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               <!-- Étape 2 : paiement -->
               <section class="card overflow-hidden">
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                  <p class="section-title text-sm">Mode de paiement</p>
-                  <p class="mt-0.5 text-xs text-ink-500">Les conditions de règlement dépendent de votre compte et de votre encours.</p>
+                  <p class="section-title text-sm">{{ 'Mode de paiement' | translate }}</p>
+                  <p class="mt-0.5 text-xs text-ink-500">{{ 'Les conditions de règlement dépendent de votre compte et de votre encours.' | translate }}</p>
                 </div>
                 <div class="space-y-4 p-4">
                   <div class="grid gap-2">
@@ -460,7 +448,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                           <span class="block text-xs font-bold text-ink-900">{{ option.label }}</span>
                           <span class="mt-0.5 block text-[11px] leading-relaxed text-ink-500">{{ option.description }}</span>
                           @if (!isPaymentMethodAvailable(option.id)) {
-                            <span class="mt-1 block text-[10px] font-semibold text-red-600">Indisponible pour ce compte</span>
+                            <span class="mt-1 block text-[10px] font-semibold text-red-600">{{ 'Indisponible pour ce compte' | translate }}</span>
                           }
                         </span>
                         <span class="mt-1 h-4 w-4 shrink-0 rounded-full border-2" [class]="draft().paymentMethod === option.id ? 'border-ink-900 bg-ink-900' : 'border-ink-300'"></span>
@@ -470,7 +458,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   @if (draft().paymentMethod === 'MANUAL') {
                     <div class="rounded-xl border border-ink-200 p-3">
-                      <p class="label">Conditions de règlement</p>
+                      <p class="label">{{ 'Conditions de règlement' | translate }}</p>
                       <div class="grid gap-1.5 sm:grid-cols-2">
                         @for (option of manualOptions; track option.id) {
                           <button
@@ -489,21 +477,21 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   <div class="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label class="label" for="po">Référence commande (PO)</label>
+                      <label class="label" for="po">{{ 'Référence commande (PO)' | translate }}</label>
                       <input id="po" class="input" placeholder="PO-2026-001" [ngModel]="draft().customerPoNumber" (ngModelChange)="patchDraft({ customerPoNumber: $event })" name="po" />
                     </div>
                     <div>
-                      <label class="label" for="coupon">Code promotionnel</label>
-                      <input id="coupon" class="input uppercase" placeholder="Optionnel" [ngModel]="draft().couponCode" (ngModelChange)="patchDraft({ couponCode: $event })" name="coupon" />
+                      <label class="label" for="coupon">{{ 'Code promotionnel' | translate }}</label>
+                      <input id="coupon" class="input uppercase" [placeholder]="t('Optionnel')" [ngModel]="draft().couponCode" (ngModelChange)="patchDraft({ couponCode: $event })" name="coupon" />
                     </div>
                     <div class="sm:col-span-2">
-                      <label class="label" for="notes">Instructions de livraison</label>
-                      <textarea id="notes" class="input h-20 text-xs" placeholder="Horaires de réception, contact sur place…" [ngModel]="draft().notes" (ngModelChange)="patchDraft({ notes: $event })" name="notes"></textarea>
+                      <label class="label" for="notes">{{ 'Instructions de livraison' | translate }}</label>
+                      <textarea id="notes" class="input h-20 text-xs" [placeholder]="t('Horaires de réception, contact sur place…')" [ngModel]="draft().notes" (ngModelChange)="patchDraft({ notes: $event })" name="notes"></textarea>
                     </div>
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
-                    <button type="button" class="btn-ghost" (click)="checkout.goTo(1)">Retour livraison</button>
+                    <button type="button" class="btn-ghost" (click)="checkout.goTo(1)">{{ 'Retour livraison' | translate }}</button>
                     <button type="button" class="btn-primary" [disabled]="checkout.busy() || !paymentValid()" (click)="submitPayment()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
@@ -520,13 +508,13 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               <!-- Étape 3 : revue -->
               <section class="card overflow-hidden">
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                  <p class="section-title text-sm">Revue de la commande</p>
-                  <p class="mt-0.5 text-xs text-ink-500">Contrôlez les montants HT, la TVA et les adresses avant validation définitive.</p>
+                  <p class="section-title text-sm">{{ 'Revue de la commande' | translate }}</p>
+                  <p class="mt-0.5 text-xs text-ink-500">{{ 'Contrôlez les montants HT, la TVA et les adresses avant validation définitive.' | translate }}</p>
                 </div>
                 <div class="space-y-4 p-4">
                   <div class="grid gap-3 sm:grid-cols-2">
                     <div class="rounded-xl border border-ink-200 p-3 text-xs">
-                      <p class="label">Livraison</p>
+                      <p class="label">{{ 'Livraison' | translate }}</p>
                       <p class="mt-1 font-semibold text-ink-900">{{ draft().shippingAddress.firstName }} {{ draft().shippingAddress.lastName }}</p>
                       <p class="mt-0.5 leading-relaxed text-ink-600">
                         {{ draft().shippingAddress.line1 }}<br />
@@ -536,7 +524,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                       <p class="mt-1.5 text-[11px] text-ink-500">{{ selectedShipping().label }} · {{ selectedShipping().estimated }}</p>
                     </div>
                     <div class="rounded-xl border border-ink-200 p-3 text-xs">
-                      <p class="label">Facturation</p>
+                      <p class="label">{{ 'Facturation' | translate }}</p>
                       <p class="mt-1 font-semibold text-ink-900">{{ billingAddress().firstName }} {{ billingAddress().lastName }}</p>
                       <p class="mt-0.5 leading-relaxed text-ink-600">
                         {{ billingAddress().line1 }}<br />
@@ -549,14 +537,13 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   <div class="rounded-xl border border-ink-200">
                     <div class="border-b border-ink-100 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">
-                      {{ cart.lineCount() }} ligne(s) — {{ numberFr(cart.itemCount()) }} unité(s)
-                    </div>
+                      {{ cart.lineCount() }} {{ 'ligne(s) —' | translate }} {{ numberFr(cart.itemCount()) }} {{ 'unité(s)' | translate }}</div>
                     <div class="divide-y divide-ink-100">
                       @for (line of cart.lines(); track line.id) {
                         <div class="flex items-start justify-between gap-3 px-3 py-2.5 text-xs">
                           <div class="min-w-0">
                             <p class="truncate font-semibold text-ink-900">{{ line.name }}</p>
-                            <p class="mt-0.5 text-ink-500">{{ numberFr(line.quantity) }} × {{ money(line.unitPrice) }} HT · TVA {{ line.taxRate }} %</p>
+                            <p class="mt-0.5 text-ink-500">{{ numberFr(line.quantity) }} × {{ money(line.unitPrice) }} {{ 'HT · TVA' | translate }} {{ line.taxRate }} %</p>
                           </div>
                           <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ money(line.subtotal) }}</span>
                         </div>
@@ -572,25 +559,25 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   }
 
                   <div class="rounded-xl bg-ink-50 p-3 text-xs">
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.subtotalMinor != null ? moneyMinor(preview()!.subtotalMinor, preview()?.currency) : money(cart.totalHt()) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">{{ 'Sous-total HT' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.subtotalMinor != null ? moneyMinor(preview()!.subtotalMinor, preview()?.currency) : money(cart.totalHt()) }}</span></div>
                     @if (preview()?.promotionDiscountAmountMinor) {
-                      <div class="flex justify-between py-0.5 text-emerald-700"><span>Remise promotion{{ preview()!.promotionCode ? ' (' + preview()!.promotionCode + ')' : '' }}</span><span class="font-semibold tabular-nums">-{{ moneyMinor(preview()!.promotionDiscountAmountMinor, preview()?.currency) }}</span></div>
+                      <div class="flex justify-between py-0.5 text-emerald-700"><span>{{ 'Remise promotion' | translate }} {{ preview()!.promotionCode ? ' (' + preview()!.promotionCode + ')' : '' }}</span><span class="font-semibold tabular-nums">-{{ moneyMinor(preview()!.promotionDiscountAmountMinor, preview()?.currency) }}</span></div>
                     }
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">Livraison HT</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.shippingCostMinor != null ? moneyMinor(preview()!.shippingCostMinor, preview()?.currency) : money(selectedShipping().price) }}</span></div>
-                    <div class="flex justify-between py-0.5"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.totalTaxMinor != null ? moneyMinor(preview()!.totalTaxMinor, preview()?.currency) : money(cart.totalTax()) }}</span></div>
-                    <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ preview()?.totalMinor != null ? moneyMinor(preview()!.totalMinor, preview()?.currency) : money(cart.totalTtc() + selectedShipping().price) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">{{ 'Livraison HT' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.shippingCostMinor != null ? moneyMinor(preview()!.shippingCostMinor, preview()?.currency) : money(selectedShipping().price) }}</span></div>
+                    <div class="flex justify-between py-0.5"><span class="text-ink-500">{{ 'TVA' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ preview()?.totalTaxMinor != null ? moneyMinor(preview()!.totalTaxMinor, preview()?.currency) : money(cart.totalTax()) }}</span></div>
+                    <div class="mt-1 flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ preview()?.totalMinor != null ? moneyMinor(preview()!.totalMinor, preview()?.currency) : money(cart.totalTtc() + selectedShipping().price) }}</span></div>
                   </div>
 
                   <div class="rounded-xl border border-ink-200 p-3 text-xs">
-                    <p class="label">Paiement</p>
+                    <p class="label">{{ 'Paiement' | translate }}</p>
                     <p class="mt-1 font-semibold text-ink-900">{{ paymentLabel() }}</p>
                     @if (draft().customerPoNumber) {
-                      <p class="mt-0.5 text-ink-500">Référence : {{ draft().customerPoNumber }}</p>
+                      <p class="mt-0.5 text-ink-500">{{ 'Référence :' | translate }} {{ draft().customerPoNumber }}</p>
                     }
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
-                    <button type="button" class="btn-ghost" (click)="checkout.goTo(2)">Retour paiement</button>
+                    <button type="button" class="btn-ghost" (click)="checkout.goTo(2)">{{ 'Retour paiement' | translate }}</button>
                     <button type="button" class="btn-primary py-3" [disabled]="checkout.busy()" (click)="confirmOrder()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
@@ -609,7 +596,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           <aside class="lg:sticky lg:top-20">
             <div class="card overflow-hidden">
               <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                <p class="section-title text-sm">Votre commande</p>
+                <p class="section-title text-sm">{{ 'Votre commande' | translate }}</p>
               </div>
               <div class="space-y-2.5 p-4 text-sm">
                 @for (line of cart.lines(); track line.id) {
@@ -622,15 +609,15 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   </div>
                 }
                 <div class="space-y-1.5 border-t border-ink-200 pt-2.5 text-xs">
-                  <div class="flex justify-between"><span class="text-ink-500">Sous-total HT</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalHt()) }}</span></div>
-                  <div class="flex justify-between"><span class="text-ink-500">TVA</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalTax()) }}</span></div>
-                  <div class="flex justify-between"><span class="text-ink-500">Livraison estimée</span><span class="font-semibold tabular-nums text-ink-900">{{ money(selectedShipping().price) }}</span></div>
-                  <div class="flex justify-between border-t border-ink-200 pt-2 text-base"><span class="font-bold text-ink-900">Total TTC</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(estimatedTotalTtc()) }}</span></div>
+                  <div class="flex justify-between"><span class="text-ink-500">{{ 'Sous-total HT' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalHt()) }}</span></div>
+                  <div class="flex justify-between"><span class="text-ink-500">{{ 'TVA' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalTax()) }}</span></div>
+                  <div class="flex justify-between"><span class="text-ink-500">{{ 'Livraison estimée' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(selectedShipping().price) }}</span></div>
+                  <div class="flex justify-between border-t border-ink-200 pt-2 text-base"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(estimatedTotalTtc()) }}</span></div>
                 </div>
 
                 <div class="rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
-                  <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" /> Conformité B2B</p>
-                  <p class="mt-1">Facture PDF avec SIRET, TVA et mention d’autoliquidation le cas échéant. Certificats produits disponibles dans votre espace.</p>
+                  <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" />{{ 'Conformité B2B' | translate }}</p>
+                  <p class="mt-1">{{ 'Facture PDF avec SIRET, TVA et mention d’autoliquidation le cas échéant. Certificats produits disponibles dans votre espace.' | translate }}</p>
                 </div>
               </div>
             </div>
@@ -641,6 +628,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
   `
 })
 export class CheckoutComponent {
+  readonly t = tr;
   readonly checkout = inject(CheckoutService);
   readonly cart = inject(CartService);
   readonly company = inject(CompanyProfileService);
@@ -665,7 +653,7 @@ export class CheckoutComponent {
   private readonly hydrated = signal(false);
   readonly relays = signal<PickupRelayDto[]>([]);
   readonly relaysLoading = signal(false);
-  private readonly stripeContainer = viewChild<ElementRef<HTMLDivElement>>('stripeContainer');
+  private readonly stripeContainer = viewChild<ElementRef<HTMLDivElement>>("stripeContainer");
   readonly paymentIntentClientSecret = computed(() => this.paymentFlow.clientSecret());
   readonly paymentIntentOrderId = computed(() => this.paymentFlow.orderId());
   readonly paymentStatus = computed(() => this.paymentFlow.status());
@@ -682,7 +670,7 @@ export class CheckoutComponent {
     return (
       this.shippingOptions().find((option) => option.serviceCode === current.shippingServiceCode) ??
       this.shippingOptions()[0] ??
-      { carrier: 'SERVER', method: 'standard', serviceCode: 'STANDARD', label: 'Livraison standard', description: '', estimated: '', price: 0, relay: false }
+      { carrier: 'SERVER', method: "standard", serviceCode: 'STANDARD', label: tr("Livraison standard"), description: '', estimated: '', price: 0, relay: false }
     );
   });
   readonly shippingValid = computed(() => {
@@ -741,7 +729,7 @@ export class CheckoutComponent {
       const sessionId = params.get('sessionId') || query.get('sessionId');
       const returnOrderId = query.get('orderId');
       const isPaymentReturn = this.route.snapshot.url.some(
-        (segment) => segment.path === 'return' || segment.path === 'payment-return'
+        (segment) => segment.path === "return" || segment.path === "payment-return"
       );
 
       if (isPaymentReturn || returnOrderId) {
@@ -756,12 +744,12 @@ export class CheckoutComponent {
             this.sessionExpired.set(false);
             this.hydrateDraftFromSession(session);
             this.refreshShippingOffers();
-            this.toast.info('Session reprise', 'Votre checkout a été restauré.');
+            this.toast.info(tr("Session reprise"), tr("Votre checkout a été restauré."));
           },
           error: (error: unknown) => {
             this.resumingSession.set(false);
             this.sessionExpired.set(this.checkout.isExpiredSessionError(error));
-            this.checkout.error.set(apiErrorMessage(error, 'Session de checkout expirée ou introuvable.'));
+            this.checkout.error.set(apiErrorMessage(error, tr("Session de checkout expirée ou introuvable.")));
           }
         });
       } else if (!isPaymentReturn) {
@@ -793,13 +781,13 @@ export class CheckoutComponent {
     this.draft.update((draft) => ({ ...draft, ...patch }));
   }
 
-  patchAddress(kind: 'shipping' | 'billing', patch: Partial<UserAddressDto>): void {
+  patchAddress(kind: "shipping" | "billing", patch: Partial<UserAddressDto>): void {
     this.draft.update((draft) => ({
       ...draft,
       shippingAddress:
-        kind === 'shipping' ? { ...draft.shippingAddress, ...patch } : draft.shippingAddress,
+        kind === "shipping" ? { ...draft.shippingAddress, ...patch } : draft.shippingAddress,
       billingAddress:
-        kind === 'billing' ? { ...draft.billingAddress, ...patch } : draft.billingAddress
+        kind === "billing" ? { ...draft.billingAddress, ...patch } : draft.billingAddress
     }));
   }
 
@@ -860,7 +848,7 @@ export class CheckoutComponent {
         error: (error: unknown) => {
           this.relays.set([]);
           this.relaysLoading.set(false);
-          this.toast.error('Points relais indisponibles', apiErrorMessage(error));
+          this.toast.error(tr("Points relais indisponibles"), apiErrorMessage(error));
         }
       });
   }
@@ -878,7 +866,7 @@ export class CheckoutComponent {
     return this.draft().shippingServiceCode === option.serviceCode;
   }
 
-  selectPayment(method: CheckoutDraft['paymentMethod']): void {
+  selectPayment(method: CheckoutDraft["paymentMethod"]): void {
     if (!this.paymentFlow.isMethodAvailable(method as CheckoutPaymentMethod)) return;
     this.patchDraft({
       paymentMethod: method,
@@ -887,13 +875,13 @@ export class CheckoutComponent {
     });
   }
 
-  selectManual(method: NonNullable<CheckoutDraft['manualPaymentMethod']>): void {
+  selectManual(method: NonNullable<CheckoutDraft["manualPaymentMethod"]>): void {
     this.patchDraft({ manualPaymentMethod: method });
   }
 
   submitShipping(): void {
     if (!this.shippingValid()) {
-      this.toast.warning('Adresse incomplète', 'Renseignez tous les champs obligatoires de livraison.');
+      this.toast.warning(tr("Adresse incomplète"), tr("Renseignez tous les champs obligatoires de livraison."));
       return;
     }
     const draft = this.draft();
@@ -911,8 +899,8 @@ export class CheckoutComponent {
         pickupRelayCode: draft.pickupRelayCode
       })
       .subscribe({
-        next: () => this.toast.info('Livraison enregistrée', 'Choisissez maintenant votre mode de paiement.'),
-        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, 'Impossible d’enregistrer la livraison.'))
+        next: () => this.toast.info(tr("Livraison enregistrée"), tr("Choisissez maintenant votre mode de paiement.")),
+        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, tr("Impossible d’enregistrer la livraison.")))
       });
   }
 
@@ -920,7 +908,7 @@ export class CheckoutComponent {
     const session = this.checkout.session();
     if (!session?.id) return;
     if (!this.paymentValid()) {
-      this.toast.warning('Paiement incomplet', 'Sélectionnez une condition de règlement.');
+      this.toast.warning(tr("Paiement incomplet"), tr("Sélectionnez une condition de règlement."));
       return;
     }
     const draft = this.draft();
@@ -949,7 +937,7 @@ export class CheckoutComponent {
             manualPaymentMethod: draft.manualPaymentMethod
           });
         },
-        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, 'Impossible d’enregistrer le paiement.'))
+        error: (error: unknown) => this.checkout.error.set(apiErrorMessage(error, tr("Impossible d’enregistrer le paiement.")))
       });
   }
 
@@ -959,11 +947,11 @@ export class CheckoutComponent {
     this.checkout.confirm(session.id).subscribe({
       next: (order) => {
         this.cart.load(true);
-        this.toast.success('Commande confirmée', `Référence ${order.id}`);
+        this.toast.success(tr("Commande confirmée"), `${tr("Référence")} ${order.id}`);
         if (this.needsOnlinePayment()) this.startOnlinePayment(order.id);
       },
       error: (error: unknown) =>
-        this.checkout.error.set(apiErrorMessage(error, 'La commande n’a pas pu être créée.'))
+        this.checkout.error.set(apiErrorMessage(error, tr("La commande n’a pas pu être créée.")))
     });
   }
 
@@ -1012,21 +1000,21 @@ export class CheckoutComponent {
   paymentLabel(): string {
     const draft = this.draft();
     if (draft.paymentMethod === 'MANUAL') {
-      return MANUAL_OPTIONS.find((option) => option.id === draft.manualPaymentMethod)?.label ?? 'Paiement différé';
+      return MANUAL_OPTIONS.find((option) => option.id === draft.manualPaymentMethod)?.label ?? tr("Paiement différé");
     }
     return PAYMENT_OPTIONS.find((option) => option.id === draft.paymentMethod)?.label ?? '—';
   }
 
   stepClasses(index: number): string {
-    if (this.checkout.step() === index) return 'border-ink-900 bg-ink-900 text-white';
-    if (this.checkout.step() > index) return 'border-emerald-200 bg-emerald-50 text-emerald-900';
-    return 'border-ink-200 bg-white text-ink-500';
+    if (this.checkout.step() === index) return "border-ink-900 bg-ink-900 text-white";
+    if (this.checkout.step() > index) return "border-emerald-200 bg-emerald-50 text-emerald-900";
+    return "border-ink-200 bg-white text-ink-500";
   }
 
   stepCircleClasses(index: number): string {
-    if (this.checkout.step() === index) return 'bg-brass-400 text-ink-950';
-    if (this.checkout.step() > index) return 'bg-emerald-500 text-white';
-    return 'bg-ink-100 text-ink-500';
+    if (this.checkout.step() === index) return "bg-brass-400 text-ink-950";
+    if (this.checkout.step() > index) return "bg-emerald-500 text-white";
+    return "bg-ink-100 text-ink-500";
   }
 
   goCatalog(): void {
@@ -1040,7 +1028,7 @@ export class CheckoutComponent {
       shippingAddress: draft.shippingAddress,
       billingAddress: this.billingAddress(),
       shippingCarrier: 'SERVER',
-      shippingMethod: 'standard',
+      shippingMethod: "standard",
       shippingServiceCode: 'STANDARD',
       deliveryMode: draft.deliveryMode,
       pickupRelayId: draft.pickupRelayId,
@@ -1064,9 +1052,9 @@ export class CheckoutComponent {
       pickupRelayId: session.pickupRelayId ?? draft.pickupRelayId,
       pickupRelayCode: session.pickupRelayCode ?? draft.pickupRelayCode,
       customerPoNumber: session.customerPoNumber ?? draft.customerPoNumber,
-      paymentMethod: (session.paymentMethod as CheckoutDraft['paymentMethod']) ?? draft.paymentMethod,
+      paymentMethod: (session.paymentMethod as CheckoutDraft["paymentMethod"]) ?? draft.paymentMethod,
       manualPaymentMethod:
-        (session.manualPaymentMethod as CheckoutDraft['manualPaymentMethod']) ?? draft.manualPaymentMethod,
+        (session.manualPaymentMethod as CheckoutDraft["manualPaymentMethod"]) ?? draft.manualPaymentMethod,
       couponCode: session.couponCode ?? draft.couponCode,
       notes: session.notes ?? draft.notes
     });
@@ -1101,7 +1089,7 @@ export class CheckoutComponent {
       line1: '',
       postalCode: '',
       city: '',
-      country: 'France',
+      country: tr("France"),
       countryCode: 'FR'
     } as unknown as UserAddressDto;
     return {
@@ -1110,7 +1098,7 @@ export class CheckoutComponent {
       billingAddress: { ...empty },
       sameBillingAddress: true,
       shippingCarrier: 'SERVER',
-      shippingMethod: 'standard',
+      shippingMethod: "standard",
       shippingServiceCode: 'STANDARD',
       deliveryMode: 'HOME_DELIVERY',
       paymentMethod: 'MANUAL',

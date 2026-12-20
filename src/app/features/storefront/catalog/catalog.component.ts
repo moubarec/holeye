@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n/translation.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,11 +23,13 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { TranslationService } from '../../../core/i18n/translation.service';
 import { ProductDto, TagDto } from '../../../api/models';
 import { CatalogFilters } from '../../../core/models/ui.models';
 
 @Component({
-  selector: 'app-catalog',
+  selector: "app-catalog",
   standalone: true,
   imports: [
     FormsModule,
@@ -34,7 +37,8 @@ import { CatalogFilters } from '../../../core/models/ui.models';
     IconComponent,
     PriceDisplayComponent,
     ProductVisualComponent,
-    EmptyStateComponent
+    EmptyStateComponent,
+    TranslatePipe
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -46,43 +50,43 @@ import { CatalogFilters } from '../../../core/models/ui.models';
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-full border border-brass-400/30 bg-brass-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brass-300">
-              {{ universe.activeUnivers().shortLabel }}
+              {{ 'universe.' + universe.universe() + '.short_label' | translate }}
             </span>
             <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-300">
-              Prix HT professionnels
+              {{ 'catalog.professional_prices' | translate }}
             </span>
           </div>
           <h1 class="mt-4 max-w-2xl font-display text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">
-            {{ universe.activeUnivers().label }}
+            {{ 'universe.' + universe.universe() + '.label' | translate }}
           </h1>
           <p class="mt-3 max-w-xl text-sm leading-relaxed text-ink-300">
-            {{ universe.activeUnivers().description }} Sélection technique, MOQ lisibles, prix effectifs recalculés selon vos conditions négociées.
+            {{ 'universe.' + universe.universe() + '.description' | translate }} {{ 'catalog.hero_tagline' | translate }}
           </p>
           <div class="mt-6 flex flex-wrap gap-2.5">
             <a routerLink="/quick-order" class="btn-accent">
-              <app-icon name="clipboard" [size]="16" /> Commander par SKU
+              <app-icon name="clipboard" [size]="16" /> {{ 'catalog.order_by_sku' | translate }}
             </a>
             <a routerLink="/cart" class="btn inline-flex border border-white/15 bg-white/5 text-white hover:bg-white/10">
-              <app-icon name="cart" [size]="16" /> Voir le panier
+              <app-icon name="cart" [size]="16" /> {{ 'catalog.view_cart' | translate }}
             </a>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5 lg:gap-3">
           <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
             <p class="font-display text-2xl font-black text-brass-300">{{ catalog.pageInfo().totalElements }}</p>
-            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">Références</p>
+            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.references' | translate }}</p>
           </div>
           <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
             <p class="font-display text-2xl font-black text-brass-300">48 h</p>
-            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">Expédition</p>
+            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.shipping' | translate }}</p>
           </div>
           <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
             <p class="font-display text-2xl font-black text-brass-300">REACH</p>
-            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">Conformité</p>
+            <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.compliance' | translate }}</p>
           </div>
           <div class="col-span-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[11px] text-ink-300">
             <app-icon name="shield" [size]="14" class="shrink-0 text-brass-300" />
-            Certificats 316L, FDS et fiches techniques téléchargeables sur chaque fiche produit.
+            {{ 'catalog.certificates_desc' | translate }}
           </div>
         </div>
       </div>
@@ -97,7 +101,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             class="btn-outline mb-3 w-full justify-between lg:hidden"
             (click)="filtersOpen.set(!filtersOpen())"
           >
-            <span class="flex items-center gap-2"><app-icon name="settings" [size]="15" /> Filtres</span>
+            <span class="flex items-center gap-2"><app-icon name="settings" [size]="15" /> {{ 'catalog.filters' | translate }}</span>
             @if (catalog.activeFilterCount() > 0) {
               <span class="rounded-full bg-ink-900 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ catalog.activeFilterCount() }}</span>
             }
@@ -106,22 +110,22 @@ import { CatalogFilters } from '../../../core/models/ui.models';
 
           <div class="card hidden p-4 lg:block" [style.display]="filtersOpen() ? 'block' : null">
             <div class="flex items-center justify-between">
-              <p class="section-title text-sm">Filtres</p>
+              <p class="section-title text-sm">{{ 'catalog.filters' | translate }}</p>
               @if (catalog.activeFilterCount() > 0) {
                 <button type="button" class="text-[11px] font-semibold text-brass-700 hover:text-brass-800" (click)="resetFilters()">
-                  Réinitialiser
+                  {{ 'catalog.reset_filters' | translate }}
                 </button>
               }
             </div>
 
             <form class="mt-4" (submit)="applySearch($event)">
-              <label class="label" for="sideSearch">Recherche</label>
+              <label class="label" for="sideSearch">{{ 'catalog.search' | translate }}</label>
               <div class="relative">
                 <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="14" /></span>
                 <input
                   id="sideSearch"
                   class="input input-sm pl-8"
-                  placeholder="SKU, finition…"
+                  placeholder="{{ 'catalog.search_placeholder' | translate }}"
                   [ngModel]="query()"
                   (ngModelChange)="query.set($event)"
                   name="query"
@@ -130,7 +134,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             </form>
 
             <div class="mt-5 border-t border-ink-100 pt-4">
-              <p class="label">Catégories</p>
+              <p class="label">{{ 'catalog.categories' | translate }}</p>
               <div class="space-y-1">
                 @for (category of visibleCategories(); track category.id) {
                   <button
@@ -148,7 +152,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             </div>
 
             <div class="mt-5 border-t border-ink-100 pt-4">
-              <p class="label">Marques</p>
+              <p class="label">{{ 'catalog.brands' | translate }}</p>
               <div class="space-y-1">
                 <button
                   type="button"
@@ -156,7 +160,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   [class]="!catalog.filters().brandId ? 'bg-ink-100 text-ink-900' : 'text-ink-600 hover:bg-ink-50'"
                   (click)="setBrand('')"
                 >
-                  Toutes les marques
+                  {{ 'catalog.all_brands' | translate }}
                 </button>
                 @for (brand of catalog.brands(); track brand.id) {
                   <button
@@ -173,7 +177,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
 
             @if (tagGroups().length > 0) {
               <div class="mt-5 border-t border-ink-100 pt-4">
-                <p class="label">Tags</p>
+                <p class="label">{{ 'catalog.tags' | translate }}</p>
                 <div class="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -181,7 +185,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     [class.chip-active]="!catalog.filters().tag"
                     (click)="setTag('')"
                   >
-                    Tous
+                    {{ 'catalog.all_tags' | translate }}
                   </button>
                 </div>
                 @for (group of tagGroups(); track group.id) {
@@ -205,13 +209,13 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             }
 
             <div class="mt-5 border-t border-ink-100 pt-4">
-              <p class="label">Prix HT</p>
+              <p class="label">{{ 'catalog.price_ht' | translate }}</p>
               <div class="flex items-center gap-2">
                 <input
                   type="number"
                   min="0"
                   class="input input-sm tabular-nums"
-                  placeholder="Min"
+                  placeholder="{{ 'catalog.price_min' | translate }}"
                   [ngModel]="minPrice()"
                   (ngModelChange)="minPrice.set($event === '' ? null : +$event)"
                   name="minPrice"
@@ -221,28 +225,28 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   type="number"
                   min="0"
                   class="input input-sm tabular-nums"
-                  placeholder="Max"
+                  placeholder="{{ 'catalog.price_max' | translate }}"
                   [ngModel]="maxPrice()"
                   (ngModelChange)="maxPrice.set($event === '' ? null : +$event)"
                   name="maxPrice"
                 />
               </div>
-              <button type="button" class="btn-outline btn-sm mt-2 w-full" (click)="applyPrice()">Appliquer</button>
+              <button type="button" class="btn-outline btn-sm mt-2 w-full" (click)="applyPrice()">{{ 'catalog.apply' | translate }}</button>
               @if (catalog.facets()?.priceRange; as range) {
-                <p class="hint">Catalogue : {{ range.min }} € — {{ range.max }} €</p>
+                <p class="hint">{{ 'catalog.price_range' | translate }}</p>
               }
             </div>
 
             <div class="mt-5 border-t border-ink-100 pt-4">
               <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
                 <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="catalog.filters().featured" (change)="toggleFeatured()" />
-                Sélection mise en avant
+                {{ 'catalog.featured_selection' | translate }}
               </label>
             </div>
 
             <div class="mt-5 rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
-              <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" /> Conformité</p>
-              <p class="mt-1">Les certificats REACH et FDS sont joints aux fiches produits. Les prix affichés tiennent compte de votre profil.</p>
+              <p class="flex items-center gap-1.5 font-semibold text-ink-700"><app-icon name="shield" [size]="13" /> {{ 'catalog.compliance' | translate }}</p>
+              <p class="mt-1">{{ 'catalog.compliance_desc' | translate }}</p>
             </div>
           </div>
         </aside>
@@ -252,20 +256,20 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="text-sm font-bold text-ink-900">
-                {{ catalog.pageInfo().totalElements }} référence{{ catalog.pageInfo().totalElements > 1 ? 's' : '' }}
+                {{ t('catalog.references_count', { count: catalog.pageInfo().totalElements }) }}
               </p>
               <p class="text-xs text-ink-500">
-                {{ catalog.filters().query ? 'Résultats pour « ' + catalog.filters().query + ' »' : 'Sélection adaptée à votre univers' }}
+                {{ catalog.filters().query ? ('common.search' | translate) + ' « ' + catalog.filters().query + ' »' : ('catalog.featured_selection' | translate) }}
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="sort">Trier</label>
+              <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="sort">{{ 'catalog.sort' | translate }}</label>
               <select id="sort" class="input input-sm w-auto" [ngModel]="catalog.filters().sort" (ngModelChange)="changeSort($event)" name="sort">
-                <option value="featured,desc">Mise en avant</option>
-                <option value="price,asc">Prix croissant</option>
-                <option value="price,desc">Prix décroissant</option>
-                <option value="name,asc">Nom A → Z</option>
-                <option value="createdAt,desc">Nouveautés</option>
+                <option value="featured,desc">{{ 'sort.featured' | translate }}</option>
+                <option value="price,asc">{{ 'sort.price_asc' | translate }}</option>
+                <option value="price,desc">{{ 'sort.price_desc' | translate }}</option>
+                <option value="name,asc">{{ 'sort.name_asc' | translate }}</option>
+                <option value="createdAt,desc">{{ 'sort.new_arrivals' | translate }}</option>
               </select>
             </div>
           </div>
@@ -298,8 +302,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                 </button>
               }
               @if (catalog.filters().featured) {
-                <button type="button" class="chip chip-active" (click)="toggleFeatured()">
-                  Mise en avant <app-icon name="x" [size]="11" />
+                <button type="button" class="chip chip-active" (click)="toggleFeatured()">{{ 'Mise en avant' | translate }}<app-icon name="x" [size]="11" />
                 </button>
               }
             </div>
@@ -318,25 +321,25 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             </div>
           } @else if (catalog.error()) {
             <div class="card p-6 text-center">
-              <p class="font-semibold text-ink-900">Catalogue indisponible</p>
+              <p class="font-semibold text-ink-900">{{ 'catalog.unavailable' | translate }}</p>
               <p class="mt-1 text-sm text-ink-500">{{ catalog.error() }}</p>
-              <button type="button" class="btn-primary mt-4" (click)="reload()">Réessayer</button>
+              <button type="button" class="btn-primary mt-4" (click)="reload()">{{ 'catalog.retry' | translate }}</button>
             </div>
           } @else if (catalog.visibleProducts().length === 0) {
             <app-empty-state
               icon="search"
-              title="Aucun produit ne correspond"
-              message="Élargissez la recherche ou réinitialisez les filtres pour retrouver l’ensemble du catalogue."
-              actionLabel="Réinitialiser les filtres"
+              [title]="'empty.no_products' | translate"
+              [message]="'empty.no_products_msg' | translate"
+              [actionLabel]="'empty.reset_filters' | translate"
               (action)="resetFilters()"
             />
           } @else {
             <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               @for (product of catalog.visibleProducts(); track product.id) {
-                <article class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift">
-                  <a [routerLink]="['/product', product.id]" class="block p-2.5 pb-0">
+                <article class="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-lift">
+                  <a [routerLink]="['/product', product.id]" class="block overflow-hidden rounded-xl p-2.5 pb-0">
                     @if (catalog.primaryMediaUrl(product); as imageUrl) {
-                      <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full object-cover" />
+                      <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                     } @else {
                       <app-product-visual [product]="product" [showLabel]="true" ratio="4 / 3" />
                     }
@@ -345,9 +348,9 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     <div class="flex items-center justify-between gap-2">
                       <span class="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">{{ product.brandName }}</span>
                       @if (product.bestSeller) {
-                        <span class="badge bg-brass-100 text-brass-800">Best-seller</span>
+                        <span class="badge bg-brass-100 text-brass-800">{{ 'badge.best_seller' | translate }}</span>
                       } @else if (product.newArrival) {
-                        <span class="badge bg-sage-100 text-sage-800">Nouveau</span>
+                        <span class="badge bg-sage-100 text-sage-800">{{ 'badge.new_arrival' | translate }}</span>
                       }
                     </div>
                     <a [routerLink]="['/product', product.id]" class="mt-1 line-clamp-2 min-h-[2.4rem] text-sm font-bold leading-snug text-ink-900 hover:text-brass-700">
@@ -360,19 +363,19 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                         [amount]="minorToMajor(product.priceMinor, product.currency) ?? 0"
                         [amountTtc]="minorToMajor(product.priceIncludingTaxMinor, product.currency) ?? 0"
                         size="md"
-                        [caption]="'MOQ ' + (product.minOrderQuantity ?? 1) + ' · pas ' + (product.quantityStep ?? 1)"
+                        [caption]="t('caption.moq', { min: product.minOrderQuantity ?? 1, step: product.quantityStep ?? 1 })"
                       />
                       @if (product.stock && product.stock > 0) {
                         <span class="flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
-                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> En stock
+                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> {{ 'stock.in_stock' | translate }}
                         </span>
                       } @else {
-                        <span class="text-[10px] font-semibold text-amber-700">Sur commande</span>
+                        <span class="text-[10px] font-semibold text-amber-700">{{ 'stock.on_order' | translate }}</span>
                       }
                     </div>
 
                     <div class="mt-3 flex gap-1.5">
-                      <a [routerLink]="['/product', product.id]" class="btn-outline btn-sm flex-1">Détail</a>
+                      <a [routerLink]="['/product', product.id]" class="btn-outline btn-sm flex-1">{{ 'btn.detail' | translate }}</a>
                       <button
                         type="button"
                         class="btn-primary btn-sm flex-1"
@@ -382,7 +385,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                         @if (adding() === product.id) {
                           <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                         } @else {
-                          <app-icon name="plus" [size]="13" /> Ajouter
+                          <app-icon name="plus" [size]="13" /> {{ 'btn.add' | translate }}
                         }
                       </button>
                     </div>
@@ -397,7 +400,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   @if (catalog.loadingMore()) {
                     <span class="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
                   } @else {
-                    Charger plus de références
+                    {{ 'catalog.load_more' | translate }}
                   }
                   <span class="text-[11px] text-ink-400">{{ catalog.visibleProducts().length }} / {{ catalog.pageInfo().totalElements }}</span>
                 </button>
@@ -411,6 +414,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
 })
 export class CatalogComponent {
   readonly catalog = inject(CatalogService);
+  readonly translation = inject(TranslationService);
   readonly minorToMajor = minorToMajor;
   readonly universe = inject(UniverseService);
   private readonly cart = inject(CartService);
@@ -444,9 +448,9 @@ export class CatalogComponent {
     }
     const universe = this.universe.universe();
     const ids =
-      universe === 'jewelry'
-        ? new Set(['c-fermoirs', 'c-chaines', 'c-bijoux'])
-        : new Set(['c-outillage', 'c-consommables', 'c-kits']);
+      universe === "jewelry"
+        ? new Set(["c-fermoirs", "c-chaines", "c-bijoux"])
+        : new Set(["c-outillage", "c-consommables", "c-kits"]);
     const filtered = flat.filter((category) => ids.has(category.id));
     return filtered.length > 0 ? filtered : flat;
   });
@@ -462,7 +466,7 @@ export class CatalogComponent {
     const groups = new Map<string, { id: string; name: string; tags: TagDto[] }>();
     for (const tag of [...this.catalog.tags()].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))) {
       const id = tag.groupId || '';
-      const group = groups.get(id) ?? { id, name: tag.groupName || 'Autres', tags: [] };
+      const group = groups.get(id) ?? { id, name: tag.groupName || tr("Autres"), tags: [] };
       group.tags.push(tag);
       groups.set(id, group);
     }
@@ -475,26 +479,26 @@ export class CatalogComponent {
   private readonly meta = inject(Meta);
 
   constructor() {
-    this.pageTitle.setTitle('Catalogue — Holyeye Pro');
+    this.pageTitle.setTitle(this.t('page_title.catalog'));
     effect(() => {
       const categoryIds = this.catalog.filters().categoryIds;
       const category = categoryIds.length === 1 ? this.catalog.categories().find((item) => item.id === categoryIds[0]) : undefined;
       const seo = category?.seoMetadata;
       if (seo?.metaTitle) {
-        this.pageTitle.setTitle(`${seo.metaTitle} — Holyeye Pro`);
+        this.pageTitle.setTitle(`${seo.metaTitle} ${tr("— Holyeye Pro")}`);
       } else if (category) {
-        this.pageTitle.setTitle(`${category.name ?? 'Catalogue'} — Holyeye Pro`);
+        this.pageTitle.setTitle(`${category.name ?? this.t('nav.catalog')} ${tr("— Holyeye Pro")}`);
       } else {
-        this.pageTitle.setTitle('Catalogue — Holyeye Pro');
+        this.pageTitle.setTitle(this.t('page_title.catalog'));
       }
       if (seo?.metaDescription) {
-        this.meta.updateTag({ name: 'description', content: seo.metaDescription });
+        this.meta.updateTag({ name: "description", content: seo.metaDescription });
       }
     });
     this.catalog.loadTaxonomy();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const universeParam = params.get('universe');
-      if (universeParam === 'jewelry' || universeParam === 'beauty') {
+      if (universeParam === "jewelry" || universeParam === "beauty") {
         this.universe.setUniverse(universeParam);
       }
       const patch = {
@@ -572,7 +576,7 @@ export class CatalogComponent {
   }
 
   changeSort(sort: string): void {
-    this.catalog.patchFilters({ sort: sort || 'featured,desc' });
+    this.catalog.patchFilters({ sort: sort || "featured,desc" });
     this.refresh();
   }
 
@@ -607,9 +611,13 @@ export class CatalogComponent {
 
   priceLabel(): string {
     const { minPrice, maxPrice } = this.catalog.filters();
-    if (minPrice != null && maxPrice != null) return `${numberFr(minPrice)} € — ${numberFr(maxPrice)} €`;
+    if (minPrice != null && maxPrice != null) return this.translation.translate('catalog.price_range', { min: numberFr(minPrice), max: numberFr(maxPrice) });
     if (minPrice != null) return `≥ ${numberFr(minPrice)} €`;
     return `≤ ${numberFr(maxPrice)} €`;
+  }
+
+  t(key: string, params?: Record<string, string | number | null | undefined>): string {
+    return this.translation.translate(key, params);
   }
 
   quickAdd(product: ProductDto): void {
@@ -620,11 +628,11 @@ export class CatalogComponent {
       .subscribe({
         next: () => {
           this.adding.set(null);
-          this.toast.success('Ajouté au panier', `${product.name} — quantité minimum appliquée.`);
+          this.toast.success(this.t('toast.added_to_cart_title'), `${product.name} — ${this.t('toast.added_to_cart_msg')}`);
         },
         error: (error: unknown) => {
           this.adding.set(null);
-          this.toast.error('Ajout impossible', apiErrorMessage(error));
+          this.toast.error(this.t('toast.add_failed_title'), apiErrorMessage(error));
         }
       });
   }
@@ -668,7 +676,7 @@ export class CatalogComponent {
         featured: filters.featured ? '1' : null,
         sort: filters.sort !== DEFAULT_FILTERS.sort ? filters.sort : null
       },
-      queryParamsHandling: 'merge',
+      queryParamsHandling: "merge",
       replaceUrl: true
     });
   }

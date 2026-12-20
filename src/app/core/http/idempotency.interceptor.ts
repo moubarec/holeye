@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { HttpInterceptorFn } from '@angular/common/http';
 
 const IDEMPOTENT_POST_PATHS = [
@@ -20,7 +21,7 @@ export const idempotencyInterceptor: HttpInterceptorFn = (request, next) => {
   if (
     request.method !== 'POST' ||
     !IDEMPOTENT_POST_PATHS.some((path) => path.test(new URL(request.url, 'http://localhost').pathname)) ||
-    request.headers.has('Idempotency-Key')
+    request.headers.has("Idempotency-Key")
   ) {
     return next(request);
   }

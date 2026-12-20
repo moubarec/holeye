@@ -1,4 +1,13 @@
+import { tr } from '../i18n/translation.service';
+
 const numberFormatters = new Map<string, Intl.NumberFormat>();
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+let currentLocale = 'fr-FR';
+
+export function setLocale(locale: string): void {
+  currentLocale = locale;
+}
 
 function formatter(currency: string | null): Intl.NumberFormat {
   const key = currency || 'EUR';
@@ -6,8 +15,8 @@ function formatter(currency: string | null): Intl.NumberFormat {
   if (!found) {
     try {
       const fractionDigits =
-        new Intl.NumberFormat('fr-FR', { style: 'currency', currency: key }).resolvedOptions().maximumFractionDigits ?? 2;
-      found = new Intl.NumberFormat('fr-FR', {
+        new Intl.NumberFormat(currentLocale, { style: 'currency', currency: key }).resolvedOptions().maximumFractionDigits ?? 2;
+      found = new Intl.NumberFormat(currentLocale, {
         style: 'currency',
         currency: key,
         minimumFractionDigits: fractionDigits,
@@ -34,7 +43,7 @@ export function money(value: number | null | undefined, currency: string | null 
 export function minorToMajor(value: number | null | undefined, currency: string | null = 'EUR'): number | null {
   if (value == null || !Number.isFinite(value)) return null;
   try {
-    const fractionDigits = Intl.NumberFormat('fr-FR', {
+    const fractionDigits = Intl.NumberFormat(currentLocale, {
       style: 'currency',
       currency: currency ?? 'EUR'
     }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -47,7 +56,7 @@ export function minorToMajor(value: number | null | undefined, currency: string 
 export function majorToMinor(value: number | null | undefined, currency: string | null = 'EUR'): number | null {
   if (value == null || !Number.isFinite(value)) return null;
   try {
-    const fractionDigits = Intl.NumberFormat('fr-FR', {
+    const fractionDigits = Intl.NumberFormat(currentLocale, {
       style: 'currency',
       currency: currency ?? 'EUR'
     }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -70,7 +79,7 @@ export function moneyMinor(
 
 export function numberFr(value: number | null | undefined, digits = 0): string {
   if (value == null || Number.isNaN(value)) return '—';
-  return new Intl.NumberFormat('fr-FR', {
+  return new Intl.NumberFormat(currentLocale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   }).format(value);
@@ -80,7 +89,7 @@ export function formatDate(value: string | null | undefined, withTime = false): 
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(currentLocale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -92,7 +101,7 @@ export function formatDateLong(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(currentLocale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -240,8 +249,8 @@ const QUOTE_STATUS_TONES: Record<string, string> = {
 };
 
 export function orderStatusLabel(status: string | undefined): string {
-  if (!status) return 'Inconnu';
-  return ORDER_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase();
+  if (!status) return tr('Inconnu');
+  return tr(ORDER_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
 }
 
 export function orderStatusTone(status: string | undefined): string {
@@ -251,12 +260,12 @@ export function orderStatusTone(status: string | undefined): string {
 
 export function paymentStatusLabel(status: string | undefined): string {
   if (!status) return '—';
-  return PAYMENT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase();
+  return tr(PAYMENT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
 }
 
 export function shipmentStatusLabel(status: string | undefined): string {
   if (!status) return '—';
-  return SHIPMENT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase();
+  return tr(SHIPMENT_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
 }
 
 const PAYMENT_STATUS_TONES: Record<string, string> = {
@@ -293,8 +302,8 @@ export function shipmentStatusTone(status: string | undefined): string {
 }
 
 export function kybStatusLabel(status: string | undefined): string {
-  if (!status) return 'Non démarré';
-  return KYB_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase();
+  if (!status) return tr('Non démarré');
+  return tr(KYB_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
 }
 
 export function kybStatusTone(status: string | undefined): string {
@@ -304,7 +313,7 @@ export function kybStatusTone(status: string | undefined): string {
 
 export function quoteStatusLabel(status: string | undefined): string {
   if (!status) return '—';
-  return QUOTE_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase();
+  return tr(QUOTE_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
 }
 
 export function quoteStatusTone(status: string | undefined): string {
@@ -312,37 +321,35 @@ export function quoteStatusTone(status: string | undefined): string {
   return QUOTE_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
 }
 
-export function priceSourceLabel(source: string | undefined): { label: string; tone: string } {
-  if (!source) return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600' };
+export function priceSourceLabel(source: string | undefined): { label: string; tone: string; key: string } {
+  if (!source) return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600', key: 'price_source.catalog' };
   const normalized = source.toUpperCase();
   if (normalized.includes('NEGOTIATED')) {
-    return {
-      label: normalized.includes('VARIANT') ? 'Négocié variante' : 'Négocié',
-      tone: 'bg-brass-100 text-brass-800'
-    };
+    return normalized.includes('VARIANT')
+      ? { label: 'Négocié variante', tone: 'bg-brass-100 text-brass-800', key: 'price_source.negotiated_variant' }
+      : { label: 'Négocié', tone: 'bg-brass-100 text-brass-800', key: 'price_source.negotiated' };
   }
   if (normalized.includes('GROUP')) {
-    return {
-      label: normalized.includes('VARIANT') ? 'Prix groupe variante' : 'Prix groupe',
-      tone: 'bg-steel-100 text-steel-800'
-    };
+    return normalized.includes('VARIANT')
+      ? { label: 'Prix groupe variante', tone: 'bg-steel-100 text-steel-800', key: 'price_source.group_variant' }
+      : { label: 'Prix groupe', tone: 'bg-steel-100 text-steel-800', key: 'price_source.group' };
   }
-  if (normalized.includes('PROMO')) return { label: 'Promotion', tone: 'bg-red-100 text-red-700' };
-  return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600' };
+  if (normalized.includes('PROMO')) return { label: 'Promotion', tone: 'bg-red-100 text-red-700', key: 'price_source.promotion' };
+  return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600', key: 'price_source.catalog' };
 }
 
 export function manualPaymentLabel(value: string | undefined): string {
   switch (value) {
     case 'WIRE_TRANSFER':
-      return 'Virement bancaire';
+      return tr('Virement bancaire');
     case 'INVOICE':
-      return 'Facture à réception';
+      return tr('Facture à réception');
     case 'NET_30':
-      return 'Paiement à 30 jours';
+      return tr('Paiement à 30 jours');
     case 'NET_60':
-      return 'Paiement à 60 jours';
+      return tr('Paiement à 60 jours');
     case 'OTHER':
-      return 'Autre condition';
+      return tr('Autre condition');
     default:
       return '—';
   }
@@ -351,18 +358,18 @@ export function manualPaymentLabel(value: string | undefined): string {
 export function paymentMethodLabel(value: string | undefined): string {
   switch (value) {
     case 'CREDIT_CARD':
-      return 'Carte bancaire';
+      return tr('Carte bancaire');
     case 'MANUAL':
-      return 'Règlement manuel';
+      return tr('Règlement manuel');
     case 'SEPA_DEBIT':
-      return 'Prélèvement SEPA';
+      return tr('Prélèvement SEPA');
     default:
       return '—';
   }
 }
 
 export function deliveryModeLabel(value: string | undefined): string {
-  return value === 'RELAY_PICKUP' ? 'Point relais' : 'Livraison à domicile';
+  return value === 'RELAY_PICKUP' ? tr('Point relais') : tr('Livraison à domicile');
 }
 
 export function clampQuantity(value: number, minimum: number, step: number): number {

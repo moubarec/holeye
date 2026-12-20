@@ -1,3 +1,5 @@
+import { tr } from '../../../core/i18n/translation.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminFinanceService, ReportFormat, ReportType } from '../../../core/services/admin-finance.service';
@@ -7,63 +9,63 @@ import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/ut
 import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models';
 
 @Component({
-  selector: 'app-b2b-finance',
+  selector: "app-b2b-finance",
   standalone: true,
-  imports: [FormsModule],
+  imports: [TranslatePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
       <div>
-        <p class="eyebrow">Administration</p>
-        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">Paiements, litiges &amp; rapports</h1>
-        <p class="mt-1 text-sm text-ink-500">Suivez les encaissements, les litiges et les indicateurs de la période.</p>
+        <p class="eyebrow">{{ 'Administration' | translate }}</p>
+        <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Paiements, litiges &amp; rapports' | translate }}</h1>
+        <p class="mt-1 text-sm text-ink-500">{{ 'Suivez les encaissements, les litiges et les indicateurs de la période.' | translate }}</p>
       </div>
 
       <div class="card flex flex-wrap items-end gap-3 p-4">
         <label class="block">
-          <span class="label">Du</span>
+          <span class="label">{{ 'Du' | translate }}</span>
           <input class="input input-sm mt-1" type="date" [ngModel]="periodStart()" (ngModelChange)="periodStart.set($event)" name="periodStart" />
         </label>
         <label class="block">
-          <span class="label">Au</span>
+          <span class="label">{{ 'Au' | translate }}</span>
           <input class="input input-sm mt-1" type="date" [ngModel]="periodEnd()" (ngModelChange)="periodEnd.set($event)" name="periodEnd" />
         </label>
-        <button class="btn-secondary btn-sm" type="button" [disabled]="finance.loading()" (click)="load()">{{ finance.loading() ? 'Chargement…' : 'Charger' }}</button>
+        <button class="btn-secondary btn-sm" type="button" [disabled]="finance.loading()" (click)="load()">{{ finance.loading() ? 'Chargement…' : t('Charger') }}</button>
         <div class="ml-auto flex flex-wrap items-end gap-2">
           <select class="input input-sm w-auto" name="reportType" [ngModel]="reportType()" (ngModelChange)="reportType.set($event)">
-            <option value="dashboard">Tableau de bord</option>
-            <option value="products">Produits</option>
-            <option value="promotions">Promotions</option>
-            <option value="abandoned_carts">Paniers abandonnés</option>
+            <option value="dashboard">{{ 'Tableau de bord' | translate }}</option>
+            <option value="products">{{ 'Produits' | translate }}</option>
+            <option value="promotions">{{ 'Promotions' | translate }}</option>
+            <option value="abandoned_carts">{{ 'Paniers abandonnés' | translate }}</option>
           </select>
           <select class="input input-sm w-auto" name="reportFormat" [ngModel]="reportFormat()" (ngModelChange)="reportFormat.set($event)">
             <option value="csv">CSV</option>
             <option value="xlsx">XLSX</option>
           </select>
-          <button class="btn-primary btn-sm" type="button" (click)="exportReport()">Télécharger</button>
+          <button class="btn-primary btn-sm" type="button" (click)="exportReport()">{{ 'Télécharger' | translate }}</button>
         </div>
       </div>
 
       @if (finance.dashboard(); as dashboard) {
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          <div class="card p-3"><p class="label">Commandes</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalOrders }}</p></div>
-          <div class="card p-3"><p class="label">Clients</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalCustomers }} <span class="text-xs font-normal text-ink-500">(+{{ dashboard.newCustomers }})</span></p></div>
-          <div class="card p-3"><p class="label">Produits vendus</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalProductsSold }}</p></div>
-          <div class="card p-3"><p class="label">Paniers abandonnés</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.abandonedCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.abandonmentRate) }} %</span></p></div>
-          <div class="card p-3"><p class="label">Paniers récupérés</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.recoveredCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.recoveryRate) }} %</span></p></div>
-          <div class="card p-3"><p class="label">Promotions utilisées</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalPromotionsUsed }}</p></div>
+          <div class="card p-3"><p class="label">{{ 'Commandes' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalOrders }}</p></div>
+          <div class="card p-3"><p class="label">{{ 'Clients' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalCustomers }} <span class="text-xs font-normal text-ink-500">(+{{ dashboard.newCustomers }})</span></p></div>
+          <div class="card p-3"><p class="label">{{ 'Produits vendus' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalProductsSold }}</p></div>
+          <div class="card p-3"><p class="label">{{ 'Paniers abandonnés' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.abandonedCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.abandonmentRate) }} %</span></p></div>
+          <div class="card p-3"><p class="label">{{ 'Paniers récupérés' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.recoveredCarts }} <span class="text-xs font-normal text-ink-500">{{ numberFr(dashboard.recoveryRate) }} %</span></p></div>
+          <div class="card p-3"><p class="label">{{ 'Promotions utilisées' | translate }}</p><p class="mt-1 font-display text-xl font-black text-ink-900">{{ dashboard.totalPromotionsUsed }}</p></div>
         </div>
         @if (dashboard.byCurrency?.length) {
           <div class="card overflow-hidden">
-            <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Chiffre d’affaires par devise</p></div>
+            <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Chiffre d’affaires par devise' | translate }}</p></div>
             <div class="divide-y divide-ink-100">
               @for (row of dashboard.byCurrency ?? []; track row.currency) {
                 <div class="grid grid-cols-2 gap-2 px-4 py-2 text-xs sm:grid-cols-5">
                   <span class="font-semibold text-ink-900">{{ row.currency }}</span>
                   <span>CA {{ moneyMinor(row.revenueMinor, row.currency) }}</span>
-                  <span>Net {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
-                  <span>Marge {{ numberFr(row.grossMarginPercent ?? 0) }} %</span>
-                  <span>{{ row.orderCount }} commandes</span>
+                  <span>{{ 'Net' | translate }} {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
+                  <span>{{ 'Marge' | translate }} {{ numberFr(row.grossMarginPercent ?? 0) }} %</span>
+                  <span>{{ row.orderCount }} {{ 'commandes' | translate }}</span>
                 </div>
               }
             </div>
@@ -73,47 +75,47 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
 
       <div class="grid items-start gap-4 xl:grid-cols-2">
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Revenus</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Revenus' | translate }}</p></div>
           @if (finance.revenue(); as revenue) {
             <div class="divide-y divide-ink-100">
               @for (row of revenue.byCurrency; track row.currency) {
                 <div class="grid grid-cols-2 gap-2 px-4 py-2 text-xs sm:grid-cols-4">
                   <span class="font-semibold text-ink-900">{{ row.currency }}</span>
-                  <span>Brut {{ moneyMinor(row.totalRevenueMinor, row.currency) }}</span>
-                  <span>Remboursé {{ moneyMinor(row.totalRefundedMinor, row.currency) }}</span>
-                  <span>Net {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
-                  <span>Panier moyen {{ moneyMinor(row.avgOrderValueMinor, row.currency) }}</span>
-                  <span>TVA {{ moneyMinor(row.totalTaxMinor, row.currency) }}</span>
-                  <span>Port {{ moneyMinor(row.totalShippingMinor, row.currency) }}</span>
-                  <span>Marge {{ numberFr(row.grossMarginPercent) }} %</span>
+                  <span>{{ 'Brut' | translate }} {{ moneyMinor(row.totalRevenueMinor, row.currency) }}</span>
+                  <span>{{ 'Remboursé' | translate }} {{ moneyMinor(row.totalRefundedMinor, row.currency) }}</span>
+                  <span>{{ 'Net' | translate }} {{ moneyMinor(row.netRevenueMinor, row.currency) }}</span>
+                  <span>{{ 'Panier moyen' | translate }} {{ moneyMinor(row.avgOrderValueMinor, row.currency) }}</span>
+                  <span>{{ 'TVA' | translate }} {{ moneyMinor(row.totalTaxMinor, row.currency) }}</span>
+                  <span>{{ 'Port' | translate }} {{ moneyMinor(row.totalShippingMinor, row.currency) }}</span>
+                  <span>{{ 'Marge' | translate }} {{ numberFr(row.grossMarginPercent) }} %</span>
                 </div>
-              } @empty { <p class="p-4 text-xs text-ink-500">Aucun revenu sur la période.</p> }
+              } @empty { <p class="p-4 text-xs text-ink-500">{{ 'Aucun revenu sur la période.' | translate }}</p> }
             </div>
-          } @else { <p class="p-4 text-xs text-ink-500">Chargement des revenus…</p> }
+          } @else { <p class="p-4 text-xs text-ink-500">{{ 'Chargement des revenus…' | translate }}</p> }
         </div>
 
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Règlements &amp; payouts</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Règlements &amp; payouts' | translate }}</p></div>
           @if (finance.settlements(); as settlements) {
             <div class="space-y-2 p-4 text-xs text-ink-600">
-              <p>{{ settlements.paidOrders }} commandes payées · {{ settlements.refundedOrders }} remboursées · {{ settlements.disputedOrders }} en litige · {{ settlements.invoiceCount }} factures</p>
+              <p>{{ settlements.paidOrders }} {{ 'commandes payées ·' | translate }} {{ settlements.refundedOrders }} {{ 'remboursées ·' | translate }} {{ settlements.disputedOrders }} {{ 'en litige ·' | translate }} {{ settlements.invoiceCount }} {{ 'factures' | translate }}</p>
               @for (row of settlements.byCurrency ?? []; track row.currency) {
-                <p>{{ row.currency }} : net {{ moneyMinor(row.netSettlementMinor, row.currency) }} (payé {{ moneyMinor(row.totalPaidMinor, row.currency) }} / remboursé {{ moneyMinor(row.totalRefundedMinor, row.currency) }} / litige {{ moneyMinor(row.totalDisputedMinor, row.currency) }})</p>
+                <p>{{ row.currency }} {{ ': net' | translate }} {{ moneyMinor(row.netSettlementMinor, row.currency) }} {{ '(payé' | translate }} {{ moneyMinor(row.totalPaidMinor, row.currency) }} / {{ 'Remboursé' | translate }} {{ moneyMinor(row.totalRefundedMinor, row.currency) }} / {{ 'Litige' | translate }} {{ moneyMinor(row.totalDisputedMinor, row.currency) }})</p>
               }
             </div>
           }
           @if (finance.payouts(); as payouts) {
             <div class="space-y-1 border-t border-ink-100 p-4 text-xs text-ink-600">
-              <p>{{ payouts.paymentCount }} paiements · {{ payouts.disputeCount }} litiges</p>
+              <p>{{ payouts.paymentCount }} {{ 'paiements ·' | translate }} {{ payouts.disputeCount }} {{ 'litiges' | translate }}</p>
               @for (row of payouts.byProvider ?? []; track $index) {
-                <p>{{ row.provider || '—' }} ({{ row.currency || '—' }}) : {{ row.count }} paiements · capturé {{ moneyMinor(row.capturedMinor, row.currency) }}</p>
+                <p>{{ row.provider || '—' }} ({{ row.currency || '—' }}) : {{ row.count }} {{ 'paiements · capturé' | translate }} {{ moneyMinor(row.capturedMinor, row.currency) }}</p>
               }
             </div>
           }
         </div>
 
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Meilleures ventes</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Meilleures ventes' | translate }}</p></div>
           @if (finance.productReport(); as report) {
             <div class="divide-y divide-ink-100">
               @for (row of report.topSellers; track $index) {
@@ -121,19 +123,19 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
                   <span class="min-w-0 truncate text-ink-800">{{ row.productName || row.sku || row.productId }} <span class="text-ink-500">×{{ row.quantitySold }}</span></span>
                   <span class="shrink-0 tabular-nums text-ink-700">{{ moneyMinor(row.revenueMinor, row.currency) }}</span>
                 </div>
-              } @empty { <p class="p-4 text-xs text-ink-500">Aucune vente sur la période.</p> }
+              } @empty { <p class="p-4 text-xs text-ink-500">{{ 'Aucune vente sur la période.' | translate }}</p> }
             </div>
           }
         </div>
 
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">Paniers abandonnés</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Paniers abandonnés' | translate }}</p></div>
           @if (finance.abandonedCarts(); as report) {
             <div class="space-y-1 p-4 text-xs text-ink-600">
-              <p>{{ report.abandonedCarts }} abandonnés / {{ report.totalCartsCreated }} créés · {{ numberFr(report.abandonmentRate) }} %</p>
-              <p>{{ report.recoveredCarts }} récupérés · {{ numberFr(report.recoveryRate) }} %</p>
+              <p>{{ report.abandonedCarts }} {{ 'abandonnés /' | translate }} {{ report.totalCartsCreated }} {{ 'créés ·' | translate }} {{ numberFr(report.abandonmentRate) }} %</p>
+              <p>{{ report.recoveredCarts }} {{ 'récupérés ·' | translate }} {{ numberFr(report.recoveryRate) }} %</p>
               @for (row of report.estimatedRecoveredRevenueByCurrency ?? []; track row.currency) {
-                <p>{{ row.currency }} : CA estimé {{ moneyMinor(row.revenueMinor, row.currency) }} · remboursé {{ moneyMinor(row.refundedMinor, row.currency) }}</p>
+                <p>{{ row.currency }} {{ ': CA estimé' | translate }} {{ moneyMinor(row.revenueMinor, row.currency) }} {{ '· remboursé' | translate }} {{ moneyMinor(row.refundedMinor, row.currency) }}</p>
               }
             </div>
           }
@@ -143,10 +145,10 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
       <div class="grid items-start gap-4 xl:grid-cols-2">
         <div class="card overflow-hidden">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
-            <p class="section-title text-sm">Paiements</p>
+            <p class="section-title text-sm">{{ 'Paiements' | translate }}</p>
             <span class="flex gap-1">
-              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() === 0" (click)="finance.loadPayments(finance.paymentPage() - 1)">Précédent</button>
-              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() + 1 >= finance.paymentTotalPages()" (click)="finance.loadPayments(finance.paymentPage() + 1)">Suivant</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() === 0" (click)="finance.loadPayments(finance.paymentPage() - 1)">{{ 'Précédent' | translate }}</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.paymentPage() + 1 >= finance.paymentTotalPages()" (click)="finance.loadPayments(finance.paymentPage() + 1)">{{ 'Suivant' | translate }}</button>
             </span>
           </div>
           <div class="divide-y divide-ink-100">
@@ -159,17 +161,17 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
                 <p class="mt-0.5 text-[10px] text-ink-500">{{ payment.paymentMethodType || payment.manualPaymentMethod || '—' }} · {{ payment.provider || '—' }} · {{ payment.status }} · {{ formatDate(payment.createdAt) }}</p>
                 @if (payment.failureMessage) { <p class="text-[10px] text-red-600">{{ payment.failureMessage }}</p> }
               </div>
-            } @empty { <p class="p-4 text-xs text-ink-500">Aucun paiement.</p> }
+            } @empty { <p class="p-4 text-xs text-ink-500">{{ 'Aucun paiement.' | translate }}</p> }
           </div>
-          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.paymentPage() + 1 }} / {{ finance.paymentTotalPages() }} · {{ finance.paymentTotalElements() }} paiements</p>
+          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">{{ 'Page' | translate }} {{ finance.paymentPage() + 1 }} / {{ finance.paymentTotalPages() }} · {{ finance.paymentTotalElements() }} {{ 'paiements' | translate }}</p>
         </div>
 
         <div class="card overflow-hidden">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
-            <p class="section-title text-sm">Litiges</p>
+            <p class="section-title text-sm">{{ 'Litiges' | translate }}</p>
             <span class="flex gap-1">
-              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() === 0" (click)="finance.loadDisputes(finance.disputePage() - 1)">Précédent</button>
-              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() + 1 >= finance.disputeTotalPages()" (click)="finance.loadDisputes(finance.disputePage() + 1)">Suivant</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() === 0" (click)="finance.loadDisputes(finance.disputePage() - 1)">{{ 'Précédent' | translate }}</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="finance.disputePage() + 1 >= finance.disputeTotalPages()" (click)="finance.loadDisputes(finance.disputePage() + 1)">{{ 'Suivant' | translate }}</button>
             </span>
           </div>
           <div class="divide-y divide-ink-100">
@@ -179,68 +181,68 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
                   <span class="truncate font-semibold text-ink-900">{{ dispute.orderId || dispute.id }}</span>
                   <span class="shrink-0 tabular-nums text-ink-700">{{ moneyMinor(dispute.amountMinor, dispute.currency) }}</span>
                 </div>
-                <p class="mt-0.5 text-[10px] text-ink-500">{{ dispute.status }} · {{ dispute.reason || 'Sans motif' }} · échéance {{ formatDate(dispute.dueBy) }}</p>
+                <p class="mt-0.5 text-[10px] text-ink-500">{{ dispute.status }} · {{ dispute.reason || t('Sans motif') }} {{ '· échéance' | translate }} {{ formatDate(dispute.dueBy) }}</p>
               </button>
-            } @empty { <p class="p-4 text-xs text-ink-500">Aucun litige.</p> }
+            } @empty { <p class="p-4 text-xs text-ink-500">{{ 'Aucun litige.' | translate }}</p> }
           </div>
           @if (selectedDispute(); as dispute) {
             <div class="space-y-2 border-t border-ink-200 p-4">
-              <p class="label">Preuves — {{ dispute.id }}</p>
+              <p class="label">{{ 'Preuves —' | translate }} {{ dispute.id }}</p>
               @for (entry of evidenceEntries(); track entry.key) {
                 <p class="rounded bg-ink-50 p-1.5 text-[10px] text-ink-600"><span class="font-semibold">{{ entry.key }} :</span> {{ entry.value }}</p>
-              } @empty { <p class="text-[10px] text-ink-500">Aucune preuve ajoutée.</p> }
+              } @empty { <p class="text-[10px] text-ink-500">{{ 'Aucune preuve ajoutée.' | translate }}</p> }
               <div class="flex gap-1.5">
-                <input class="input input-sm flex-1" placeholder="Clé (ex: tracking_number)" [ngModel]="evidenceKey()" (ngModelChange)="evidenceKey.set($event)" name="evidenceKey" />
-                <input class="input input-sm flex-1" placeholder="Valeur" [ngModel]="evidenceValue()" (ngModelChange)="evidenceValue.set($event)" name="evidenceValue" />
-                <button class="btn-ghost btn-xs" type="button" (click)="addEvidence()">Ajouter</button>
+                <input class="input input-sm flex-1" [placeholder]="t('Clé (ex: tracking_number)')" [ngModel]="evidenceKey()" (ngModelChange)="evidenceKey.set($event)" name="evidenceKey" />
+                <input class="input input-sm flex-1" [placeholder]="t('Valeur')" [ngModel]="evidenceValue()" (ngModelChange)="evidenceValue.set($event)" name="evidenceValue" />
+                <button class="btn-ghost btn-xs" type="button" (click)="addEvidence()">{{ 'Ajouter' | translate }}</button>
               </div>
               <div class="flex items-center gap-2">
-                <label class="flex items-center gap-1.5 text-[10px] text-ink-600"><input type="checkbox" [checked]="submitEvidence()" (change)="submitEvidence.set($any($event.target).checked)" /> Soumettre au prestataire</label>
-                <button class="btn-secondary btn-xs" type="button" [disabled]="finance.saving() || evidenceEntries().length === 0" (click)="saveEvidence(dispute)">Enregistrer</button>
+                <label class="flex items-center gap-1.5 text-[10px] text-ink-600"><input type="checkbox" [checked]="submitEvidence()" (change)="submitEvidence.set($any($event.target).checked)" />{{ 'Soumettre au prestataire' | translate }}</label>
+                <button class="btn-secondary btn-xs" type="button" [disabled]="finance.saving() || evidenceEntries().length === 0" (click)="saveEvidence(dispute)">{{ 'Enregistrer' | translate }}</button>
               </div>
             </div>
           }
-          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.disputePage() + 1 }} / {{ finance.disputeTotalPages() }} · {{ finance.disputeTotalElements() }} litiges</p>
+          <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">{{ 'Page' | translate }} {{ finance.disputePage() + 1 }} / {{ finance.disputeTotalPages() }} · {{ finance.disputeTotalElements() }} {{ 'litiges' | translate }}</p>
         </div>
       </div>
 
       <div class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
-          <p class="section-title text-sm">Rapports programmés</p>
+          <p class="section-title text-sm">{{ 'Rapports programmés' | translate }}</p>
           <span class="flex gap-1">
-            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() === 0" (click)="finance.loadSchedules(finance.schedulePage() - 1)">Précédent</button>
-            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() + 1 >= finance.scheduleTotalPages()" (click)="finance.loadSchedules(finance.schedulePage() + 1)">Suivant</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() === 0" (click)="finance.loadSchedules(finance.schedulePage() - 1)">{{ 'Précédent' | translate }}</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.schedulePage() + 1 >= finance.scheduleTotalPages()" (click)="finance.loadSchedules(finance.schedulePage() + 1)">{{ 'Suivant' | translate }}</button>
           </span>
         </div>
         <div class="flex flex-wrap items-end gap-2 border-b border-ink-100 px-4 py-3">
           <label class="block">
-            <span class="label">Rapport</span>
+            <span class="label">{{ 'Rapport' | translate }}</span>
             <select class="input input-sm mt-1 w-auto" name="scheduleReportType" [ngModel]="scheduleReportType()" (ngModelChange)="scheduleReportType.set($event)">
-              <option value="dashboard">Tableau de bord</option>
-              <option value="products">Produits</option>
-              <option value="promotions">Promotions</option>
+              <option value="dashboard">{{ 'Tableau de bord' | translate }}</option>
+              <option value="products">{{ 'Produits' | translate }}</option>
+              <option value="promotions">{{ 'Promotions' | translate }}</option>
             </select>
           </label>
           <label class="block">
-            <span class="label">Fréquence</span>
+            <span class="label">{{ 'Fréquence' | translate }}</span>
             <select class="input input-sm mt-1 w-auto" name="scheduleFrequency" [ngModel]="scheduleFrequency()" (ngModelChange)="scheduleFrequency.set($event)">
-              <option value="daily">Quotidien</option>
-              <option value="weekly">Hebdomadaire</option>
-              <option value="monthly">Mensuel</option>
+              <option value="daily">{{ 'Quotidien' | translate }}</option>
+              <option value="weekly">{{ 'Hebdomadaire' | translate }}</option>
+              <option value="monthly">{{ 'Mensuel' | translate }}</option>
             </select>
           </label>
           <label class="block">
-            <span class="label">Format</span>
+            <span class="label">{{ 'Format' | translate }}</span>
             <select class="input input-sm mt-1 w-auto" name="scheduleFormat" [ngModel]="scheduleFormat()" (ngModelChange)="scheduleFormat.set($event)">
               <option value="csv">CSV</option>
               <option value="xlsx">XLSX</option>
             </select>
           </label>
           <label class="min-w-48 flex-1 block">
-            <span class="label">E-mail destinataire</span>
+            <span class="label">{{ 'E-mail destinataire' | translate }}</span>
             <input class="input input-sm mt-1" type="email" placeholder="admin@exemple.fr" [ngModel]="scheduleRecipient()" (ngModelChange)="scheduleRecipient.set($event)" name="scheduleRecipient" />
           </label>
-          <button class="btn-secondary btn-sm" type="button" [disabled]="finance.saving() || !scheduleRecipient().trim()" (click)="createSchedule()">Programmer</button>
+          <button class="btn-secondary btn-sm" type="button" [disabled]="finance.saving() || !scheduleRecipient().trim()" (click)="createSchedule()">{{ 'Programmer' | translate }}</button>
         </div>
         <div class="divide-y divide-ink-100">
           @for (schedule of finance.schedules(); track schedule.id) {
@@ -250,19 +252,20 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
               <span class="min-w-0 truncate text-ink-500">{{ schedule.recipientEmail || '—' }}</span>
               <span class="text-[10px] text-ink-400">Créé le {{ formatDate(schedule.createdAt) }}@if (schedule.lastSentAt) { · dernier envoi {{ formatDate(schedule.lastSentAt) }} }</span>
               <span class="ml-auto flex items-center gap-1.5">
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="schedule.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ schedule.active ? 'Actif' : 'Inactif' }}</span>
-                <button class="btn-ghost btn-xs" type="button" [disabled]="finance.saving()" (click)="toggleSchedule(schedule)">{{ schedule.active ? 'Désactiver' : 'Activer' }}</button>
-                <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="finance.saving()" (click)="deleteSchedule(schedule)">Supprimer</button>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="schedule.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ schedule.active ? t('Actif') : t('Inactif') }}</span>
+                <button class="btn-ghost btn-xs" type="button" [disabled]="finance.saving()" (click)="toggleSchedule(schedule)">{{ schedule.active ? t('Désactiver') : t('Activer') }}</button>
+                <button class="btn-ghost btn-xs text-red-600" type="button" [disabled]="finance.saving()" (click)="deleteSchedule(schedule)">{{ 'Supprimer' | translate }}</button>
               </span>
             </div>
-          } @empty { <p class="p-4 text-xs text-ink-500">Aucun rapport programmé.</p> }
+          } @empty { <p class="p-4 text-xs text-ink-500">{{ 'Aucun rapport programmé.' | translate }}</p> }
         </div>
-        <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">Page {{ finance.schedulePage() + 1 }} / {{ finance.scheduleTotalPages() }} · {{ finance.scheduleTotalElements() }} programmations · envoi selon la configuration du serveur</p>
+        <p class="border-t border-ink-100 px-4 py-2 text-[10px] text-ink-500">{{ 'Page' | translate }} {{ finance.schedulePage() + 1 }} / {{ finance.scheduleTotalPages() }} · {{ finance.scheduleTotalElements() }} {{ 'programmations · envoi selon la configuration du serveur' | translate }}</p>
       </div>
     </div>
   `
 })
 export class B2bFinanceComponent {
+  readonly t = tr;
   readonly finance = inject(AdminFinanceService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
@@ -271,16 +274,16 @@ export class B2bFinanceComponent {
 
   readonly periodStart = signal('');
   readonly periodEnd = signal('');
-  readonly reportType = signal<ReportType>('dashboard');
-  readonly reportFormat = signal<ReportFormat>('csv');
+  readonly reportType = signal<ReportType>("dashboard");
+  readonly reportFormat = signal<ReportFormat>("csv");
   readonly selectedDispute = signal<PaymentDisputeDto | null>(null);
   readonly evidenceEntries = signal<Array<{ key: string; value: string }>>([]);
   readonly evidenceKey = signal('');
   readonly evidenceValue = signal('');
   readonly submitEvidence = signal(false);
-  readonly scheduleReportType = signal<'dashboard' | 'products' | 'promotions'>('dashboard');
-  readonly scheduleFrequency = signal<'daily' | 'weekly' | 'monthly'>('weekly');
-  readonly scheduleFormat = signal<ReportFormat>('csv');
+  readonly scheduleReportType = signal<"dashboard" | "products" | "promotions">("dashboard");
+  readonly scheduleFrequency = signal<"daily" | "weekly" | "monthly">("weekly");
+  readonly scheduleFormat = signal<ReportFormat>("csv");
   readonly scheduleRecipient = signal('');
 
   constructor() {
@@ -297,10 +300,10 @@ export class B2bFinanceComponent {
   exportReport(): void {
     this.finance.exportReport(this.reportType(), this.reportFormat(), this.periodStart() || undefined, this.periodEnd() || undefined).subscribe({
       next: (blob) => {
-        downloadBlob(blob, `holyeye-${this.reportType()}.${this.reportFormat()}`);
-        this.toast.success('Rapport téléchargé.');
+        downloadBlob(blob, `${"holyeye-"}${this.reportType()}.${this.reportFormat()}`);
+        this.toast.success(tr("Rapport téléchargé."));
       },
-      error: (error: unknown) => this.toast.error('Export impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Export impossible"), apiErrorMessage(error))
     });
   }
 
@@ -329,19 +332,19 @@ export class B2bFinanceComponent {
         this.finance.disputes.update((items) => items.map((item) => (item.id === updated.id ? updated : item)));
         this.selectedDispute.set(updated);
         this.evidenceEntries.set([]);
-        this.toast.success('Preuves enregistrées.');
+        this.toast.success(tr("Preuves enregistrées."));
       },
-      error: (error: unknown) => this.toast.error('Enregistrement impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
     });
   }
 
   scheduleLabel(reportType: string | null | undefined): string {
-    const labels: Record<string, string> = { dashboard: 'Tableau de bord', products: 'Produits', promotions: 'Promotions', abandoned_carts: 'Paniers abandonnés' };
+    const labels: Record<string, string> = { dashboard: tr("Tableau de bord"), products: tr("Produits"), promotions: tr("Promotions"), abandoned_carts: tr("Paniers abandonnés") };
     return reportType ? labels[reportType] ?? reportType : '—';
   }
 
   frequencyLabel(frequency: string | null | undefined): string {
-    const labels: Record<string, string> = { daily: 'Quotidien', weekly: 'Hebdomadaire', monthly: 'Mensuel' };
+    const labels: Record<string, string> = { daily: tr("Quotidien"), weekly: tr("Hebdomadaire"), monthly: tr("Mensuel") };
     return frequency ? labels[frequency] ?? frequency : '—';
   }
 
@@ -356,23 +359,23 @@ export class B2bFinanceComponent {
     }).subscribe({
       next: () => {
         this.scheduleRecipient.set('');
-        this.toast.success('Rapport programmé.');
+        this.toast.success(tr("Rapport programmé."));
       },
-      error: (error: unknown) => this.toast.error('Programmation impossible', apiErrorMessage(error))
+      error: (error: unknown) => this.toast.error(tr("Programmation impossible"), apiErrorMessage(error))
     });
   }
 
   toggleSchedule(schedule: ReportScheduleConfigDto): void {
     this.finance.toggleSchedule(schedule.id, !schedule.active).subscribe({
-      next: () => this.toast.success(schedule.active ? 'Rapport désactivé.' : 'Rapport activé.'),
-      error: (error: unknown) => this.toast.error('Mise à jour impossible', apiErrorMessage(error))
+      next: () => this.toast.success(schedule.active ? tr("Rapport désactivé.") : tr("Rapport activé.")),
+      error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
   deleteSchedule(schedule: ReportScheduleConfigDto): void {
     this.finance.deleteSchedule(schedule.id).subscribe({
-      next: () => this.toast.success('Rapport programmé supprimé.'),
-      error: (error: unknown) => this.toast.error('Suppression impossible', apiErrorMessage(error))
+      next: () => this.toast.success(tr("Rapport programmé supprimé.")),
+      error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
     });
   }
 }

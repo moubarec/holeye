@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { signal } from '@angular/core';
 
 export const DEFAULT_AUTO_REFRESH_MS = 30_000;
@@ -11,8 +12,8 @@ export interface AutoRefreshController {
 }
 
 /**
- * Optional polling helper. Polling is always off until `start()`/`toggle()` is
- * called, and the owning component must call `stop()` in `ngOnDestroy`.
+ * Optional polling helper. Polling is always off until "start()"/"toggle()" is
+ * called, and the owning component must call "stop()" in "ngOnDestroy".
  */
 export function createAutoRefresh(
   onRefresh: () => void,

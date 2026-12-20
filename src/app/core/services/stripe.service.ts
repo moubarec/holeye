@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translation.service';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { CheckoutPaymentMethod } from './payment.service';
@@ -10,7 +11,7 @@ interface StripeElement {
 
 interface StripeElements {
   create(
-    type: 'card' | 'iban',
+    type: "card" | "iban",
     options?: Record<string, unknown>
   ): StripeElement;
 }
@@ -21,10 +22,10 @@ interface StripeConfirmResult {
 }
 
 /**
- * Legacy `card`/`iban` Elements are confirmed with the method-specific APIs.
+ * Legacy "card"/"iban" Elements are confirmed with the method-specific APIs.
  * `confirmPayment({ elements })` only works with a Payment Element, which would
  * also ignore the payment method selected in checkout (the backend intent
- * enables both `card` and `sepa_debit`).
+ * enables both "card" and "sepa_debit").
  */
 interface StripeApi {
   elements(options?: Record<string, unknown>): StripeElements;
@@ -74,9 +75,9 @@ export interface StripeConfirmationResult {
  *
  * The backend only exposes payment-intent creation plus a webhook; browser-side
  * confirmation goes directly to Stripe with the client secret. No publishable
- * key or secret is hard-coded here — it comes from `environment`.
+ * key or secret is hard-coded here — it comes from "environment".
  */
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class StripeService {
   private readonly publishableKey = environment.stripePublishableKey?.trim() ?? '';
   private scriptPromise?: Promise<void>;
@@ -97,11 +98,11 @@ export class StripeService {
     const elements = stripe.elements();
     const element =
       method === 'SEPA_DEBIT'
-        ? elements.create('iban', { supportedCountries: ['SEPA'] })
-        : elements.create('card', {
+        ? elements.create("iban", { supportedCountries: ['SEPA'] })
+        : elements.create("card", {
             style: {
               base: {
-                fontSize: '14px',
+                fontSize: "14px",
                 color: '#1c1917',
                 '::placeholder': { color: '#a8a29e' }
               }
@@ -128,7 +129,7 @@ export class StripeService {
     orderId?: string
   ): Promise<StripeConfirmationResult> {
     const stripe = await this.load();
-    if (!stripe) return { succeeded: false, error: 'Stripe n’est pas configuré.' };
+    if (!stripe) return { succeeded: false, error: tr("Stripe n’est pas configuré.") };
 
     const details = {
       ...(billing.name?.trim() ? { name: billing.name.trim() } : {}),
@@ -141,7 +142,7 @@ export class StripeService {
       if (context.method === 'SEPA_DEBIT') {
         // Stripe requires the account holder name and email for SEPA Direct Debit.
         if (!details.name || !details.email) {
-          return { succeeded: false, error: 'Le nom et l’email sont requis pour le prélèvement SEPA.' };
+          return { succeeded: false, error: tr("Le nom et l’email sont requis pour le prélèvement SEPA.") };
         }
         result = await stripe.confirmSepaDebitPayment(clientSecret, {
           payment_method: {
@@ -160,21 +161,21 @@ export class StripeService {
         });
       }
       if (result.error) {
-        return { succeeded: false, error: result.error.message || 'Paiement refusé.' };
+        return { succeeded: false, error: result.error.message || tr("Paiement refusé.") };
       }
       const status = result.paymentIntent?.status;
       return {
-        succeeded: status === 'succeeded',
+        succeeded: status === "succeeded",
         status,
         error:
-          status && status !== 'succeeded'
-            ? `Paiement en cours (${status}). Le statut sera confirmé par le webhook.`
+          status && status !== "succeeded"
+            ? `${tr("Paiement en cours (")}${status}${tr("). Le statut sera confirmé par le webhook.")}`
             : undefined
       };
     } catch (error) {
       return {
         succeeded: false,
-        error: error instanceof Error ? error.message : 'Confirmation Stripe impossible.'
+        error: error instanceof Error ? error.message : tr("Confirmation Stripe impossible.")
       };
     }
   }
@@ -203,18 +204,18 @@ export class StripeService {
 
     if (!this.scriptPromise) {
       this.scriptPromise = new Promise<void>((resolve, reject) => {
-        let script = document.getElementById('holeye-stripe-js') as HTMLScriptElement | null;
+        let script = document.getElementById("holeye-stripe-js") as HTMLScriptElement | null;
         if (!script) {
           script = document.createElement('script');
-          script.id = 'holeye-stripe-js';
+          script.id = "holeye-stripe-js";
           script.src = 'https://js.stripe.com/v3/';
           script.async = true;
           document.head.appendChild(script);
         }
-        script.addEventListener('load', () => resolve(), { once: true });
+        script.addEventListener("load", () => resolve(), { once: true });
         script.addEventListener(
-          'error',
-          () => reject(new Error('Chargement de Stripe.js impossible.')),
+          "error",
+          () => reject(new Error(tr("Chargement de Stripe.js impossible."))),
           { once: true }
         );
       }).catch((error: unknown) => {

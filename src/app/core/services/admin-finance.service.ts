@@ -1,5 +1,6 @@
+import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, forkJoin, finalize, map, tap } from 'rxjs';
+import { Observable, forkJoin, finalize, map, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AbandonedCartReportDto,
@@ -29,10 +30,10 @@ import { reportControllerDeleteSchedule as deleteScheduleRequest } from '../../a
 import { reportControllerExport$Csv as exportCsv } from '../../api/fn/admin-reports/report-controller-export-csv';
 import { reportControllerExport$VndOpenxmlformatsOfficedocumentSpreadsheetmlSheet as exportXlsx } from '../../api/fn/admin-reports/report-controller-export-vnd-openxmlformats-officedocument-spreadsheetml-sheet';
 
-export type ReportType = 'dashboard' | 'products' | 'promotions' | 'abandoned_carts';
-export type ReportFormat = 'csv' | 'xlsx';
+export type ReportType = "dashboard" | "products" | "promotions" | "abandoned_carts";
+export type ReportFormat = "csv" | "xlsx";
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AdminFinanceService {
   private readonly api = inject(Api);
 
@@ -89,7 +90,7 @@ export class AdminFinanceService {
 
   loadPayments(page = this.paymentPage()): void {
     this.paymentPage.set(Math.max(0, page));
-    this.api.invoke(listPayments, { page: this.paymentPage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listPayments, { page: this.paymentPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.payments.set(res.content ?? []);
         this.paymentTotalPages.set(res.page?.totalPages ?? 1);
@@ -101,7 +102,7 @@ export class AdminFinanceService {
 
   loadDisputes(page = this.disputePage()): void {
     this.disputePage.set(Math.max(0, page));
-    this.api.invoke(listDisputes, { page: this.disputePage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listDisputes, { page: this.disputePage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.disputes.set(res.content ?? []);
         this.disputeTotalPages.set(res.page?.totalPages ?? 1);
@@ -113,7 +114,7 @@ export class AdminFinanceService {
 
   loadSchedules(page = this.schedulePage()): void {
     this.schedulePage.set(Math.max(0, page));
-    this.api.invoke(listSchedules, { page: this.schedulePage(), size: 20, sort: ['createdAt,desc'] }).subscribe({
+    this.api.invoke(listSchedules, { page: this.schedulePage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
       next: (res) => {
         this.schedules.set(res.content ?? []);
         this.scheduleTotalPages.set(res.page?.totalPages ?? 1);
@@ -162,7 +163,7 @@ export class AdminFinanceService {
 
   exportReport(type: ReportType, format: ReportFormat, periodStart?: string, periodEnd?: string): Observable<Blob> {
     const params = { type, format, periodStart: periodStart || undefined, periodEnd: periodEnd || undefined };
-    const response$ = format === 'xlsx'
+    const response$ = format === "xlsx"
       ? this.api.invoke(exportXlsx, params)
       : this.api.invoke(exportCsv, params);
     return response$.pipe(map((blob) => blob as unknown as Blob));
