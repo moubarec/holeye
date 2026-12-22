@@ -169,6 +169,10 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                       <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                     </div>
 
+                    @if (order.stackedPromotionCode) {
+                      <div class="flex justify-between rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-800"><span>{{ 'Code promo cumulé' | translate }}</span><span class="font-mono font-semibold">{{ order.stackedPromotionCode }}</span></div>
+                    }
+
                     @if (order.reverseChargeApplied) {
                       <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                     }

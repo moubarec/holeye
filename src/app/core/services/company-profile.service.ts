@@ -112,7 +112,12 @@ export class CompanyProfileService {
   }
 
   bulkAddressOps(operations: Array<{ type: 'CREATE' | 'UPDATE' | 'DELETE'; id?: string; address?: UserAddressDto }>) {
-    return this.api.invoke(bulkAddressOperations, { body: { operations } as any }).pipe(
+    return this.api.invoke(bulkAddressOperations, { body: { operations } }).pipe(
+      tap((response) => {
+        // Le backend renvoie 200 avec la liste des opérations en échec : on les remonte comme une erreur.
+        const failures = response?.errors ?? [];
+        if (failures.length > 0) throw new Error(failures.join(' · '));
+      }),
       tap(() => this.loadAddresses(true))
     );
   }

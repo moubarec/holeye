@@ -2179,6 +2179,97 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "it": "Codice postale",
     "nl": "Postcode"
   },
+  "Ajoutez ce compte dans votre application d’authentification": {
+    "en": "Add this account to your authenticator app",
+    "de": "Fügen Sie dieses Konto Ihrer Authentifizierungs-App hinzu",
+    "es": "Añada esta cuenta a su aplicación de autenticación",
+    "it": "Aggiungi questo account alla tua app di autenticazione",
+    "nl": "Voeg dit account toe aan uw authenticatie-app"
+  },
+  "QR code de configuration de la MFA": {
+    "en": "MFA setup QR code",
+    "de": "QR-Code zur MFA-Einrichtung",
+    "es": "Código QR de configuración de MFA",
+    "it": "Codice QR di configurazione MFA",
+    "nl": "QR-code voor MFA-installatie"
+  },
+  "Saisissez le secret manuellement": {
+    "en": "Enter the secret manually",
+    "de": "Geben Sie das Geheimnis manuell ein",
+    "es": "Introduzca el secreto manualmente",
+    "it": "Inserisci il segreto manualmente",
+    "nl": "Voer het geheim handmatig in"
+  },
+  "Préférences indisponibles.": {
+    "en": "Preferences unavailable.",
+    "de": "Einstellungen nicht verfügbar.",
+    "es": "Preferencias no disponibles.",
+    "it": "Preferenze non disponibili.",
+    "nl": "Voorkeuren niet beschikbaar."
+  },
+  "Trier": {
+    "en": "Sort",
+    "de": "Sortieren",
+    "es": "Ordenar",
+    "it": "Ordina",
+    "nl": "Sorteren"
+  },
+  "Taille de page": {
+    "en": "Page size",
+    "de": "Seitengröße",
+    "es": "Tamaño de página",
+    "it": "Dimensione pagina",
+    "nl": "Paginagrootte"
+  },
+  "Vérifier mon numéro": {
+    "en": "Verify my number",
+    "de": "Meine Nummer prüfen",
+    "es": "Verificar mi número",
+    "it": "Verifica il mio numero",
+    "nl": "Mijn nummer controleren"
+  },
+  "Vérification VIES…": {
+    "en": "VIES check…",
+    "de": "VIES-Prüfung…",
+    "es": "Verificación VIES…",
+    "it": "Verifica VIES…",
+    "nl": "VIES-controle…"
+  },
+  "Enregistrement…": {
+    "en": "Saving…",
+    "de": "Speichern…",
+    "es": "Guardando…",
+    "it": "Salvataggio…",
+    "nl": "Opslaan…"
+  },
+  "Aucune commande ne correspond à votre recherche.": {
+    "en": "No order matches your search.",
+    "de": "Keine Bestellung entspricht Ihrer Suche.",
+    "es": "Ningún pedido coincide con su búsqueda.",
+    "it": "Nessun ordine corrisponde alla ricerca.",
+    "nl": "Geen bestelling komt overeen met uw zoekopdracht."
+  },
+  "Vos tickets sont indisponibles.": {
+    "en": "Your tickets are unavailable.",
+    "de": "Ihre Tickets sind nicht verfügbar.",
+    "es": "Sus tickets no están disponibles.",
+    "it": "I tuoi ticket non sono disponibili.",
+    "nl": "Uw tickets zijn niet beschikbaar."
+  },
+  "L’ID de commande n’est pas valide.": {
+    "en": "The order ID is not valid.",
+    "de": "Die Bestell-ID ist ungültig.",
+    "es": "El ID del pedido no es válido.",
+    "it": "L'ID ordine non è valido.",
+    "nl": "De bestel-ID is ongeldig."
+  },
+  "Code promo cumulé": {
+    "en": "Stacked promo code",
+    "de": "Kumulierter Aktionscode",
+    "es": "Código promocional acumulado",
+    "it": "Codice promozionale cumulato",
+    "nl": "Gecumuleerde promotiecode"
+  },
   "Code promotionnel": {
     "en": "Promotional code",
     "de": "Aktionscode",
@@ -13357,5 +13448,551 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "← Volver a cotizaciones",
     "it": "← Torna alle virgolette",
     "nl": "← Terug naar citaten"
+  },
+  "Certains articles de votre panier invité n’ont pas pu être transférés. Ils sont conservés, réessayez après connexion.": {
+    "en": "Some items from your guest cart could not be transferred. They are kept; try again after signing in.",
+    "de": "Einige Artikel Ihres Gastwarenkorbs konnten nicht übertragen werden. Sie bleiben erhalten; versuchen Sie es nach der Anmeldung erneut.",
+    "es": "No se pudieron transferir algunos artículos de su carrito de invitado. Se conservan; inténtelo de nuevo tras iniciar sesión.",
+    "it": "Alcuni articoli del carrello ospite non sono stati trasferiti. Sono conservati; riprova dopo l'accesso.",
+    "nl": "Sommige artikelen uit uw gastwinkelwagen konden niet worden overgezet. Ze blijven bewaard; probeer het opnieuw na het inloggen."
+  },
+  "Ce code promotionnel existe déjà. Choisissez un autre code.": {
+    "en": "This promotion code already exists. Choose another code.",
+    "de": "Dieser Aktionscode existiert bereits. Wählen Sie einen anderen Code.",
+    "es": "Este código promocional ya existe. Elija otro código.",
+    "it": "Questo codice promozionale esiste già. Scegli un altro codice.",
+    "nl": "Deze actiecode bestaat al. Kies een andere code."
+  },
+  "Les dates de la promotion sont invalides : la fin doit suivre le début.": {
+    "en": "The promotion dates are invalid: the end must come after the start.",
+    "de": "Die Aktionsdaten sind ungültig: Das Ende muss nach dem Beginn liegen.",
+    "es": "Las fechas de la promoción no son válidas: el fin debe ser posterior al inicio.",
+    "it": "Le date della promozione non sono valide: la fine deve seguire l'inizio.",
+    "nl": "De data van de actie zijn ongeldig: het einde moet na het begin liggen."
+  },
+  "Le nombre d’utilisations maximum est invalide (entier supérieur ou égal à 1).": {
+    "en": "The maximum number of uses is invalid (integer greater than or equal to 1).",
+    "de": "Die maximale Anzahl an Verwendungen ist ungültig (ganze Zahl größer oder gleich 1).",
+    "es": "El número máximo de usos no es válido (entero mayor o igual que 1).",
+    "it": "Il numero massimo di utilizzi non è valido (intero maggiore o uguale a 1).",
+    "nl": "Het maximale aantal keren gebruik is ongeldig (geheel getal groter dan of gelijk aan 1)."
+  },
+  "Ce code promotionnel a atteint son nombre maximum d’utilisations.": {
+    "en": "This promotion code has reached its maximum number of uses.",
+    "de": "Dieser Aktionscode hat die maximale Anzahl an Verwendungen erreicht.",
+    "es": "Este código promocional ha alcanzado su número máximo de usos.",
+    "it": "Questo codice promozionale ha raggiunto il numero massimo di utilizzi.",
+    "nl": "Deze actiecode heeft het maximale aantal keren gebruik bereikt."
+  },
+  "Vous avez déjà utilisé ce code promotionnel le nombre de fois autorisé.": {
+    "en": "You have already used this promotion code the allowed number of times.",
+    "de": "Sie haben diesen Aktionscode bereits so oft wie erlaubt verwendet.",
+    "es": "Ya ha usado este código promocional el número de veces permitido.",
+    "it": "Hai già utilizzato questo codice promozionale il numero di volte consentito.",
+    "nl": "U heeft deze actiecode al het toegestane aantal keren gebruikt."
+  },
+  "Ce code promotionnel ne s’applique pas à votre commande.": {
+    "en": "This promotion code does not apply to your order.",
+    "de": "Dieser Aktionscode gilt nicht für Ihre Bestellung.",
+    "es": "Este código promocional no se aplica a su pedido.",
+    "it": "Questo codice promozionale non si applica al tuo ordine.",
+    "nl": "Deze actiecode is niet van toepassing op uw bestelling."
+  },
+  "Le code pays doit contenir 2 lettres (ex. FR).": {
+    "en": "The country code must contain 2 letters (e.g. FR).",
+    "de": "Der Ländercode muss 2 Buchstaben enthalten (z. B. FR).",
+    "es": "El código de país debe tener 2 letras (p. ej. FR).",
+    "it": "Il codice paese deve contenere 2 lettere (es. FR).",
+    "nl": "De landcode moet 2 letters bevatten (bijv. FR)."
+  },
+  "Supprimer cette adresse ?": {
+    "en": "Delete this address?",
+    "de": "Diese Adresse löschen?",
+    "es": "¿Eliminar esta dirección?",
+    "it": "Eliminare questo indirizzo?",
+    "nl": "Dit adres verwijderen?"
+  },
+  "Confirmer l’annulation de cette commande ?": {
+    "en": "Confirm the cancellation of this order?",
+    "de": "Stornierung dieser Bestellung bestätigen?",
+    "es": "¿Confirmar la cancelación de este pedido?",
+    "it": "Confermare l'annullamento di questo ordine?",
+    "nl": "Annulering van deze bestelling bevestigen?"
+  },
+  "Accepter le devis": {
+    "en": "Accept the quote",
+    "de": "Angebot annehmen",
+    "es": "Aceptar el presupuesto",
+    "it": "Accetta il preventivo",
+    "nl": "Offerte accepteren"
+  },
+  "Refuser le devis": {
+    "en": "Decline the quote",
+    "de": "Angebot ablehnen",
+    "es": "Rechazar el presupuesto",
+    "it": "Rifiuta il preventivo",
+    "nl": "Offerte weigeren"
+  },
+  "Le devis doit être accepté pour être converti.": {
+    "en": "The quote must be accepted before it can be converted.",
+    "de": "Das Angebot muss angenommen werden, bevor es umgewandelt werden kann.",
+    "es": "El presupuesto debe aceptarse para poder convertirse.",
+    "it": "Il preventivo deve essere accettato per poter essere convertito.",
+    "nl": "De offerte moet worden geaccepteerd voordat deze kan worden omgezet."
+  },
+  "Accepter ce devis ?": {
+    "en": "Accept this quote?",
+    "de": "Dieses Angebot annehmen?",
+    "es": "¿Aceptar este presupuesto?",
+    "it": "Accettare questo preventivo?",
+    "nl": "Deze offerte accepteren?"
+  },
+  "Refuser ce devis ?": {
+    "en": "Decline this quote?",
+    "de": "Dieses Angebot ablehnen?",
+    "es": "¿Rechazar este presupuesto?",
+    "it": "Rifiutare questo preventivo?",
+    "nl": "Deze offerte weigeren?"
+  },
+  "Devis accepté.": {
+    "en": "Quote accepted.",
+    "de": "Angebot angenommen.",
+    "es": "Presupuesto aceptado.",
+    "it": "Preventivo accettato.",
+    "nl": "Offerte geaccepteerd."
+  },
+  "Devis refusé.": {
+    "en": "Quote declined.",
+    "de": "Angebot abgelehnt.",
+    "es": "Presupuesto rechazado.",
+    "it": "Preventivo rifiutato.",
+    "nl": "Offerte geweigerd."
+  },
+  "Action impossible.": {
+    "en": "Action not possible.",
+    "de": "Aktion nicht möglich.",
+    "es": "Acción imposible.",
+    "it": "Azione non possibile.",
+    "nl": "Actie niet mogelijk."
+  },
+  "Convertir ce devis en commande (paiement par virement) ?": {
+    "en": "Convert this quote into an order (payment by bank transfer)?",
+    "de": "Dieses Angebot in eine Bestellung umwandeln (Zahlung per Überweisung)?",
+    "es": "¿Convertir este presupuesto en pedido (pago por transferencia)?",
+    "it": "Convertire questo preventivo in ordine (pagamento tramite bonifico)?",
+    "nl": "Deze offerte omzetten in een bestelling (betaling via overschrijving)?"
+  },
+  "Supprimer cette entrée SEO ?": {
+    "en": "Delete this SEO entry?",
+    "de": "Diesen SEO-Eintrag löschen?",
+    "es": "¿Eliminar esta entrada SEO?",
+    "it": "Eliminare questa voce SEO?",
+    "nl": "Dit SEO-item verwijderen?"
+  },
+  "Supprimer ce jeu d’attributs ?": {
+    "en": "Delete this attribute set?",
+    "de": "Dieses Attributset löschen?",
+    "es": "¿Eliminar este conjunto de atributos?",
+    "it": "Eliminare questo set di attributi?",
+    "nl": "Deze attributenset verwijderen?"
+  },
+  "Supprimer ce document ?": {
+    "en": "Delete this document?",
+    "de": "Dieses Dokument löschen?",
+    "es": "¿Eliminar este documento?",
+    "it": "Eliminare questo documento?",
+    "nl": "Dit document verwijderen?"
+  },
+  "Supprimer cette variante ?": {
+    "en": "Delete this variant?",
+    "de": "Diese Variante löschen?",
+    "es": "¿Eliminar esta variante?",
+    "it": "Eliminare questa variante?",
+    "nl": "Deze variant verwijderen?"
+  },
+  "Retirer ce média du produit ?": {
+    "en": "Remove this media from the product?",
+    "de": "Dieses Medium vom Produkt entfernen?",
+    "es": "¿Quitar este medio del producto?",
+    "it": "Rimuovere questo media dal prodotto?",
+    "nl": "Deze media van het product verwijderen?"
+  },
+  "Supprimer ce produit définitivement ?": {
+    "en": "Permanently delete this product?",
+    "de": "Dieses Produkt endgültig löschen?",
+    "es": "¿Eliminar este producto definitivamente?",
+    "it": "Eliminare definitivamente questo prodotto?",
+    "nl": "Dit product definitief verwijderen?"
+  },
+  "Supprimer cet attribut ?": {
+    "en": "Delete this attribute?",
+    "de": "Dieses Attribut löschen?",
+    "es": "¿Eliminar este atributo?",
+    "it": "Eliminare questo attributo?",
+    "nl": "Dit attribuut verwijderen?"
+  },
+  "Supprimer ce groupe de tags ?": {
+    "en": "Delete this tag group?",
+    "de": "Diese Tag-Gruppe löschen?",
+    "es": "¿Eliminar este grupo de etiquetas?",
+    "it": "Eliminare questo gruppo di tag?",
+    "nl": "Deze taggroep verwijderen?"
+  },
+  "Supprimer ce tag ?": {
+    "en": "Delete this tag?",
+    "de": "Diesen Tag löschen?",
+    "es": "¿Eliminar esta etiqueta?",
+    "it": "Eliminare questo tag?",
+    "nl": "Deze tag verwijderen?"
+  },
+  "Retirer ce média de la catégorie ?": {
+    "en": "Remove this media from the category?",
+    "de": "Dieses Medium aus der Kategorie entfernen?",
+    "es": "¿Quitar este medio de la categoría?",
+    "it": "Rimuovere questo media dalla categoria?",
+    "nl": "Deze media uit de categorie verwijderen?"
+  },
+  "Supprimer cette catégorie et ses sous-catégories ?": {
+    "en": "Delete this category and its subcategories?",
+    "de": "Diese Kategorie und ihre Unterkategorien löschen?",
+    "es": "¿Eliminar esta categoría y sus subcategorías?",
+    "it": "Eliminare questa categoria e le sue sottocategorie?",
+    "nl": "Deze categorie en de subcategorieën verwijderen?"
+  },
+  "Supprimer cette catégorie ?": {
+    "en": "Delete this category?",
+    "de": "Diese Kategorie löschen?",
+    "es": "¿Eliminar esta categoría?",
+    "it": "Eliminare questa categoria?",
+    "nl": "Deze categorie verwijderen?"
+  },
+  "Supprimer cette marque ?": {
+    "en": "Delete this brand?",
+    "de": "Diese Marke löschen?",
+    "es": "¿Eliminar esta marca?",
+    "it": "Eliminare questo marchio?",
+    "nl": "Dit merk verwijderen?"
+  },
+  "Réservé au super administrateur": {
+    "en": "Reserved for the super administrator",
+    "de": "Dem Super-Administrator vorbehalten",
+    "es": "Reservado al superadministrador",
+    "it": "Riservato al super amministratore",
+    "nl": "Voorbehouden aan de superbeheerder"
+  },
+  "Motif requis": {
+    "en": "Reason required",
+    "de": "Grund erforderlich",
+    "es": "Motivo requerido",
+    "it": "Motivo obbligatorio",
+    "nl": "Reden vereist"
+  },
+  "Indiquez un motif pour rejeter la vérification KYB.": {
+    "en": "Provide a reason to reject the KYB verification.",
+    "de": "Geben Sie einen Grund für die Ablehnung der KYB-Prüfung an.",
+    "es": "Indique un motivo para rechazar la verificación KYB.",
+    "it": "Indica un motivo per rifiutare la verifica KYB.",
+    "nl": "Geef een reden op om de KYB-verificatie af te wijzen."
+  },
+  "Changer le statut KYB en": {
+    "en": "Change the KYB status to",
+    "de": "KYB-Status ändern auf",
+    "es": "Cambiar el estado KYB a",
+    "it": "Cambiare lo stato KYB in",
+    "nl": "KYB-status wijzigen naar"
+  },
+  "Réactiver ce compte ?": {
+    "en": "Reactivate this account?",
+    "de": "Dieses Konto reaktivieren?",
+    "es": "¿Reactivar esta cuenta?",
+    "it": "Riattivare questo account?",
+    "nl": "Dit account heractiveren?"
+  },
+  "Suspendre ce compte ? L’utilisateur ne pourra plus se connecter.": {
+    "en": "Suspend this account? The user will no longer be able to sign in.",
+    "de": "Dieses Konto sperren? Der Benutzer kann sich nicht mehr anmelden.",
+    "es": "¿Suspender esta cuenta? El usuario ya no podrá iniciar sesión.",
+    "it": "Sospendere questo account? L'utente non potrà più accedere.",
+    "nl": "Dit account opschorten? De gebruiker kan niet meer inloggen."
+  },
+  "Période invalide": {
+    "en": "Invalid period",
+    "de": "Ungültiger Zeitraum",
+    "es": "Período no válido",
+    "it": "Periodo non valido",
+    "nl": "Ongeldige periode"
+  },
+  "La date de début doit précéder la date de fin.": {
+    "en": "The start date must be before the end date.",
+    "de": "Das Startdatum muss vor dem Enddatum liegen.",
+    "es": "La fecha de inicio debe ser anterior a la fecha de fin.",
+    "it": "La data di inizio deve precedere la data di fine.",
+    "nl": "De startdatum moet vóór de einddatum liggen."
+  },
+  "Soumettre les preuves à l’émetteur ? Cette action est définitive.": {
+    "en": "Submit the evidence to the issuer? This action is final.",
+    "de": "Nachweise beim Aussteller einreichen? Diese Aktion ist endgültig.",
+    "es": "¿Enviar las pruebas al emisor? Esta acción es definitiva.",
+    "it": "Inviare le prove all'emittente? Questa azione è definitiva.",
+    "nl": "Het bewijs indienen bij de uitgever? Deze actie is definitief."
+  },
+  "E-mail invalide": {
+    "en": "Invalid email",
+    "de": "Ungültige E-Mail",
+    "es": "Correo electrónico no válido",
+    "it": "E-mail non valida",
+    "nl": "Ongeldig e-mailadres"
+  },
+  "Indiquez une adresse e-mail valide.": {
+    "en": "Enter a valid email address.",
+    "de": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "es": "Indique una dirección de correo electrónico válida.",
+    "it": "Inserisci un indirizzo e-mail valido.",
+    "nl": "Geef een geldig e-mailadres op."
+  },
+  "Supprimer ce rapport programmé ?": {
+    "en": "Delete this scheduled report?",
+    "de": "Diesen geplanten Bericht löschen?",
+    "es": "¿Eliminar este informe programado?",
+    "it": "Eliminare questo report pianificato?",
+    "nl": "Dit geplande rapport verwijderen?"
+  },
+  "Annuler cette vague de préparation ?": {
+    "en": "Cancel this picking wave?",
+    "de": "Diese Kommissionierwelle abbrechen?",
+    "es": "¿Cancelar esta oleada de preparación?",
+    "it": "Annullare questa ondata di preparazione?",
+    "nl": "Deze pickgolf annuleren?"
+  },
+  "Quantité invalide": {
+    "en": "Invalid quantity",
+    "de": "Ungültige Menge",
+    "es": "Cantidad no válida",
+    "it": "Quantità non valida",
+    "nl": "Ongeldige hoeveelheid"
+  },
+  "Indiquez une quantité entière positive ou nulle.": {
+    "en": "Enter a whole quantity, positive or zero.",
+    "de": "Geben Sie eine ganze Menge ein, positiv oder null.",
+    "es": "Indique una cantidad entera positiva o cero.",
+    "it": "Inserisci una quantità intera positiva o zero.",
+    "nl": "Geef een geheel getal op, positief of nul."
+  },
+  "Confirmer l’ajustement du stock ? Il sera tracé dans l’audit.": {
+    "en": "Confirm the stock adjustment? It will be recorded in the audit log.",
+    "de": "Bestandsanpassung bestätigen? Sie wird im Audit-Protokoll erfasst.",
+    "es": "¿Confirmar el ajuste de stock? Quedará registrado en la auditoría.",
+    "it": "Confermare la rettifica di stock? Sarà tracciata nell'audit.",
+    "nl": "Voorraadcorrectie bevestigen? Deze wordt vastgelegd in de audit."
+  },
+  "Transfert invalide": {
+    "en": "Invalid transfer",
+    "de": "Ungültige Umlagerung",
+    "es": "Transferencia no válida",
+    "it": "Trasferimento non valido",
+    "nl": "Ongeldige overdracht"
+  },
+  "Produit, entrepôts distincts et quantité entière positive requis.": {
+    "en": "Product, distinct warehouses and a positive whole quantity are required.",
+    "de": "Produkt, unterschiedliche Lager und eine positive ganze Menge sind erforderlich.",
+    "es": "Se requieren un producto, almacenes distintos y una cantidad entera positiva.",
+    "it": "Sono richiesti prodotto, magazzini distinti e una quantità intera positiva.",
+    "nl": "Product, verschillende magazijnen en een positief geheel getal zijn vereist."
+  },
+  "Montant à rembourser (en devise, ex. 12,50)": {
+    "en": "Amount to refund (in currency, e.g. 12.50)",
+    "de": "Rückerstattungsbetrag (in Währung, z. B. 12,50)",
+    "es": "Importe a reembolsar (en divisa, p. ej. 12,50)",
+    "it": "Importo da rimborsare (in valuta, es. 12,50)",
+    "nl": "Terug te betalen bedrag (in valuta, bijv. 12,50)"
+  },
+  "Génération…": {
+    "en": "Generating…",
+    "de": "Wird erstellt…",
+    "es": "Generando…",
+    "it": "Generazione…",
+    "nl": "Genereren…"
+  },
+  "Annuler cette expédition ?": {
+    "en": "Cancel this shipment?",
+    "de": "Diese Sendung stornieren?",
+    "es": "¿Cancelar este envío?",
+    "it": "Annullare questa spedizione?",
+    "nl": "Deze zending annuleren?"
+  },
+  "Le montant dépasse le total de la commande.": {
+    "en": "The amount exceeds the order total.",
+    "de": "Der Betrag übersteigt den Bestellwert.",
+    "es": "El importe supera el total del pedido.",
+    "it": "L'importo supera il totale dell'ordine.",
+    "nl": "Het bedrag overschrijdt het ordertotaal."
+  },
+  "Confirmer le remboursement partiel ?": {
+    "en": "Confirm the partial refund?",
+    "de": "Teilrückerstattung bestätigen?",
+    "es": "¿Confirmar el reembolso parcial?",
+    "it": "Confermare il rimborso parziale?",
+    "nl": "Gedeeltelijke terugbetaling bevestigen?"
+  },
+  "Confirmer cette décision ?": {
+    "en": "Confirm this decision?",
+    "de": "Diese Entscheidung bestätigen?",
+    "es": "¿Confirmar esta decisión?",
+    "it": "Confermare questa decisione?",
+    "nl": "Deze beslissing bevestigen?"
+  },
+  "Confirmer le remboursement intégral de cette commande ?": {
+    "en": "Confirm the full refund of this order?",
+    "de": "Vollständige Rückerstattung dieser Bestellung bestätigen?",
+    "es": "¿Confirmar el reembolso íntegro de este pedido?",
+    "it": "Confermare il rimborso integrale di questo ordine?",
+    "nl": "Volledige terugbetaling van deze bestelling bevestigen?"
+  },
+  "Non cumulable": {
+    "en": "Non-stackable",
+    "de": "Nicht kumulierbar",
+    "es": "No acumulable",
+    "it": "Non cumulabile",
+    "nl": "Niet cumuleerbaar"
+  },
+  "max. par client": {
+    "en": "max. per customer",
+    "de": "max. pro Kunde",
+    "es": "máx. por cliente",
+    "it": "max. per cliente",
+    "nl": "max. per klant"
+  },
+  "Sans limite par client": {
+    "en": "No limit per customer",
+    "de": "Keine Begrenzung pro Kunde",
+    "es": "Sin límite por cliente",
+    "it": "Nessun limite per cliente",
+    "nl": "Geen limiet per klant"
+  },
+  "Utilisations max. par client": {
+    "en": "Max. uses per customer",
+    "de": "Max. Verwendungen pro Kunde",
+    "es": "Usos máx. por cliente",
+    "it": "Utilizzi max. per cliente",
+    "nl": "Max. gebruik per klant"
+  },
+  "Confirmer ce changement de statut ? Il est irréversible.": {
+    "en": "Confirm this status change? It cannot be undone.",
+    "de": "Diese Statusänderung bestätigen? Sie ist unumkehrbar.",
+    "es": "¿Confirmar este cambio de estado? Es irreversible.",
+    "it": "Confermare questo cambio di stato? È irreversibile.",
+    "nl": "Deze statuswijziging bevestigen? Dit kan niet ongedaan worden gemaakt."
+  },
+  "Envoyer ce devis au client par e-mail ?": {
+    "en": "Send this quote to the customer by email?",
+    "de": "Dieses Angebot per E-Mail an den Kunden senden?",
+    "es": "¿Enviar este presupuesto al cliente por correo electrónico?",
+    "it": "Inviare questo preventivo al cliente via e-mail?",
+    "nl": "Deze offerte per e-mail naar de klant sturen?"
+  },
+  "Expédier la commande avec ce tarif ?": {
+    "en": "Ship the order with this rate?",
+    "de": "Bestellung mit diesem Tarif versenden?",
+    "es": "¿Enviar el pedido con esta tarifa?",
+    "it": "Spedire l'ordine con questa tariffa?",
+    "nl": "De bestelling verzenden met dit tarief?"
+  },
+  "Clôturer ce ticket ?": {
+    "en": "Close this ticket?",
+    "de": "Dieses Ticket schließen?",
+    "es": "¿Cerrar este ticket?",
+    "it": "Chiudere questo ticket?",
+    "nl": "Dit ticket sluiten?"
+  },
+  "Indiquez un identifiant utilisateur valide (UUID).": {
+    "en": "Enter a valid user identifier (UUID).",
+    "de": "Geben Sie eine gültige Benutzerkennung (UUID) ein.",
+    "es": "Indique un identificador de usuario válido (UUID).",
+    "it": "Inserisci un identificativo utente valido (UUID).",
+    "nl": "Geef een geldige gebruikers-ID (UUID) op."
+  },
+  "Indiquez le motif du remboursement.": {
+    "en": "Provide the reason for the refund.",
+    "de": "Geben Sie den Grund für die Rückerstattung an.",
+    "es": "Indique el motivo del reembolso.",
+    "it": "Indica il motivo del rimborso.",
+    "nl": "Geef de reden van de terugbetaling op."
+  },
+  "Confirmer le remboursement de cette commande ?": {
+    "en": "Confirm the refund of this order?",
+    "de": "Rückerstattung dieser Bestellung bestätigen?",
+    "es": "¿Confirmar el reembolso de este pedido?",
+    "it": "Confermare il rimborso di questo ordine?",
+    "nl": "Terugbetaling van deze bestelling bevestigen?"
+  },
+  "Seuils invalides": {
+    "en": "Invalid thresholds",
+    "de": "Ungültige Schwellenwerte",
+    "es": "Umbrales no válidos",
+    "it": "Soglie non valide",
+    "nl": "Ongeldige drempels"
+  },
+  "Le seuil doit être un entier positif et l’escalade doit être supérieure ou égale au seuil.": {
+    "en": "The threshold must be a positive integer and the escalation must be greater than or equal to the threshold.",
+    "de": "Der Schwellenwert muss eine positive ganze Zahl sein und die Eskalation muss größer oder gleich dem Schwellenwert sein.",
+    "es": "El umbral debe ser un entero positivo y la escalada debe ser mayor o igual que el umbral.",
+    "it": "La soglia deve essere un intero positivo e l'escalation deve essere maggiore o uguale alla soglia.",
+    "nl": "De drempel moet een positief geheel getal zijn en de escalatie moet groter dan of gelijk aan de drempel zijn."
+  },
+  "Supprimer cette configuration SLA ?": {
+    "en": "Delete this SLA configuration?",
+    "de": "Diese SLA-Konfiguration löschen?",
+    "es": "¿Eliminar esta configuración SLA?",
+    "it": "Eliminare questa configurazione SLA?",
+    "nl": "Deze SLA-configuratie verwijderen?"
+  },
+  "Vider tous les caches ? Les performances seront dégradées temporairement.": {
+    "en": "Clear all caches? Performance will be temporarily degraded.",
+    "de": "Alle Caches leeren? Die Leistung ist vorübergehend eingeschränkt.",
+    "es": "¿Vaciar todas las cachés? El rendimiento se degradará temporalmente.",
+    "it": "Svuotare tutte le cache? Le prestazioni saranno temporaneamente ridotte.",
+    "nl": "Alle caches legen? De prestaties zijn tijdelijk verminderd."
+  },
+  "Supprimer ce barème de taxe ?": {
+    "en": "Delete this tax rate?",
+    "de": "Diesen Steuersatz löschen?",
+    "es": "¿Eliminar este baremo de impuestos?",
+    "it": "Eliminare questa aliquota fiscale?",
+    "nl": "Dit belastingtarief verwijderen?"
+  },
+  "Confirmer le changement de rôle ?": {
+    "en": "Confirm the role change?",
+    "de": "Rollenänderung bestätigen?",
+    "es": "¿Confirmar el cambio de rol?",
+    "it": "Confermare il cambio di ruolo?",
+    "nl": "Rolwijziging bevestigen?"
+  },
+  "Sélectionnez une variante avant d’ajouter au panier.": {
+    "en": "Select a variant before adding to the cart.",
+    "de": "Wählen Sie vor dem Hinzufügen zum Warenkorb eine Variante aus.",
+    "es": "Seleccione una variante antes de añadir al carrito.",
+    "it": "Seleziona una variante prima di aggiungere al carrello.",
+    "nl": "Selecteer een variant voordat u het aan de winkelwagen toevoegt."
+  },
+  "Renseignez tous les champs avec une adresse e-mail valide.": {
+    "en": "Fill in all fields with a valid email address.",
+    "de": "Füllen Sie alle Felder mit einer gültigen E-Mail-Adresse aus.",
+    "es": "Rellene todos los campos con una dirección de correo electrónico válida.",
+    "it": "Compila tutti i campi con un indirizzo e-mail valido.",
+    "nl": "Vul alle velden in met een geldig e-mailadres."
+  },
+  "Ticket incomplet": {
+    "en": "Incomplete ticket",
+    "de": "Unvollständiges Ticket",
+    "es": "Ticket incompleto",
+    "it": "Ticket incompleto",
+    "nl": "Onvolledig ticket"
+  },
+  "Renseignez le sujet et la description.": {
+    "en": "Fill in the subject and description.",
+    "de": "Geben Sie Betreff und Beschreibung an.",
+    "es": "Rellene el asunto y la descripción.",
+    "it": "Compila oggetto e descrizione.",
+    "nl": "Vul het onderwerp en de beschrijving in."
   }
 };

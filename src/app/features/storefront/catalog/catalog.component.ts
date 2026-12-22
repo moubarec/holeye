@@ -14,11 +14,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { CatalogService, DEFAULT_FILTERS } from '../../../core/services/catalog.service';
 import { CartService } from '../../../core/services/cart.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { UniverseService } from '../../../core/services/universe.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { minorToMajor, numberFr } from '../../../core/utils/format';
+import { minorToMajor, money } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PriceDisplayComponent } from '../../../shared/components/price-display.component';
 import { ProductVisualComponent } from '../../../shared/components/product-visual.component';
@@ -99,6 +100,8 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           <button
             type="button"
             class="btn-outline mb-3 w-full justify-between lg:hidden"
+            [attr.aria-expanded]="filtersOpen()"
+            aria-controls="catalog-filters"
             (click)="filtersOpen.set(!filtersOpen())"
           >
             <span class="flex items-center gap-2"><app-icon name="settings" [size]="15" /> {{ 'catalog.filters' | translate }}</span>
@@ -108,7 +111,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             <app-icon [name]="filtersOpen() ? 'chevron-down' : 'chevron-right'" [size]="14" />
           </button>
 
-          <div class="card hidden p-4 lg:block" [style.display]="filtersOpen() ? 'block' : null">
+          <div id="catalog-filters" class="card hidden p-4 lg:block" [style.display]="filtersOpen() ? 'block' : null">
             <div class="flex items-center justify-between">
               <p class="section-title text-sm">{{ 'catalog.filters' | translate }}</p>
               @if (catalog.activeFilterCount() > 0) {
@@ -141,6 +144,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     type="button"
                     class="flex w-full items-center justify-between rounded-lg py-1.5 pr-2 text-left text-xs font-medium transition"
                     [style.padding-left.px]="8 + category.depth * 14"
+                    [attr.aria-pressed]="isCategorySelected(category.id)"
                     [class]="isCategorySelected(category.id) ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-50'"
                     (click)="toggleCategory(category.id)"
                   >
@@ -157,6 +161,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                 <button
                   type="button"
                   class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium"
+                  [attr.aria-pressed]="!catalog.filters().brandId"
                   [class]="!catalog.filters().brandId ? 'bg-ink-100 text-ink-900' : 'text-ink-600 hover:bg-ink-50'"
                   (click)="setBrand('')"
                 >
@@ -166,6 +171,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   <button
                     type="button"
                     class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition"
+                    [attr.aria-pressed]="catalog.filters().brandId === brand.id"
                     [class]="catalog.filters().brandId === brand.id ? 'bg-ink-900 text-white' : 'text-ink-700 hover:bg-ink-50'"
                     (click)="setBrand(brand.id)"
                   >
@@ -183,6 +189,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     type="button"
                     class="chip"
                     [class.chip-active]="!catalog.filters().tag"
+                    [attr.aria-pressed]="!catalog.filters().tag"
                     (click)="setTag('')"
                   >
                     {{ 'catalog.all_tags' | translate }}
@@ -197,6 +204,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                           type="button"
                           class="chip"
                           [class.chip-active]="catalog.filters().tag === tag.name"
+                          [attr.aria-pressed]="catalog.filters().tag === tag.name"
                           (click)="setTag(tag.name)"
                         >
                           {{ tag.name }}
@@ -216,6 +224,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   min="0"
                   class="input input-sm tabular-nums"
                   placeholder="{{ 'catalog.price_min' | translate }}"
+                  [attr.aria-label]="'catalog.price_min' | translate"
                   [ngModel]="minPrice()"
                   (ngModelChange)="minPrice.set($event === '' ? null : +$event)"
                   name="minPrice"
@@ -226,6 +235,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                   min="0"
                   class="input input-sm tabular-nums"
                   placeholder="{{ 'catalog.price_max' | translate }}"
+                  [attr.aria-label]="'catalog.price_max' | translate"
                   [ngModel]="maxPrice()"
                   (ngModelChange)="maxPrice.set($event === '' ? null : +$event)"
                   name="maxPrice"
@@ -233,7 +243,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
               </div>
               <button type="button" class="btn-outline btn-sm mt-2 w-full" (click)="applyPrice()">{{ 'catalog.apply' | translate }}</button>
               @if (catalog.facets()?.priceRange; as range) {
-                <p class="hint">{{ 'catalog.price_range' | translate }}</p>
+                <p class="hint">{{ facetPriceLabel(range) }}</p>
               }
             </div>
 
@@ -417,6 +427,7 @@ export class CatalogComponent {
   readonly translation = inject(TranslationService);
   readonly minorToMajor = minorToMajor;
   readonly universe = inject(UniverseService);
+  private readonly locale = inject(LocaleService);
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -611,9 +622,15 @@ export class CatalogComponent {
 
   priceLabel(): string {
     const { minPrice, maxPrice } = this.catalog.filters();
-    if (minPrice != null && maxPrice != null) return this.translation.translate('catalog.price_range', { min: numberFr(minPrice), max: numberFr(maxPrice) });
-    if (minPrice != null) return `≥ ${numberFr(minPrice)} €`;
-    return `≤ ${numberFr(maxPrice)} €`;
+    const currency = this.locale.currency();
+    if (minPrice != null && maxPrice != null) return `${money(minPrice, currency)} — ${money(maxPrice, currency)}`;
+    if (minPrice != null) return `≥ ${money(minPrice, currency)}`;
+    return `≤ ${money(maxPrice, currency)}`;
+  }
+
+  facetPriceLabel(range: { min: number; max: number }): string {
+    const currency = this.locale.currency();
+    return `${money(range.min, currency)} — ${money(range.max, currency)}`;
   }
 
   t(key: string, params?: Record<string, string | number | null | undefined>): string {

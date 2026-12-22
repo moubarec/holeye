@@ -74,6 +74,9 @@ import { finalize } from "rxjs";
               <div class="flex justify-between"><span class="text-ink-500">{{ 'Frais de port' | translate }}</span><span class="font-semibold tabular-nums">{{ moneyMinor(order.shippingCostMinor, order.currency) }}</span></div>
               <div class="flex justify-between border-t border-ink-200 pt-2"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
             </div>
+            @if (order.stackedPromotionCode) {
+              <div class="flex justify-between border-t border-ink-200 px-4 py-2.5 text-sm text-emerald-700"><span>{{ 'Code promo cumulé' | translate }}</span><span class="font-mono font-semibold">{{ order.stackedPromotionCode }}</span></div>
+            }
             @if (order.reverseChargeApplied) {
               <div class="border-t border-ink-200 p-4"><app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" /></div>
             }
@@ -135,7 +138,7 @@ import { finalize } from "rxjs";
                         <div class="flex items-center justify-between gap-2"><span class="font-semibold text-ink-800">{{ shipment.carrier || t('Transporteur') }}</span><app-status-badge kind="shipment" [status]="shipment.status" /></div>
                         <p class="mt-1 text-ink-500">{{ shipment.shippingMethodLabel || shipment.serviceCode || t('Livraison standard') }}</p>
                         @if (shipment.trackingNumber) { <p class="mt-1 font-mono text-[10px] text-ink-500">{{ shipment.trackingNumber }}</p> }
-                        @if (shipment.trackingUrl) { <a class="mt-1 inline-block text-[10px] text-primary-700 underline" [href]="shipment.trackingUrl" target="_blank" rel="noopener">{{ 'Suivre le colis' | translate }}</a> }
+                        @if (shipment.trackingUrl) { <a class="mt-1 inline-block text-[10px] text-primary-700 underline" [href]="shipment.trackingUrl" target="_blank" rel="noopener noreferrer">{{ 'Suivre le colis' | translate }}</a> }
                         @if (shipment.estimatedDeliveryStart || shipment.estimatedDeliveryEnd) {
                           <p class="mt-1 text-ink-600">{{ 'Livraison estimée :' | translate }} {{ formatDate(shipment.estimatedDeliveryStart) }} → {{ formatDate(shipment.estimatedDeliveryEnd) }}</p>
                         }
@@ -189,7 +192,7 @@ import { finalize } from "rxjs";
                 }
               </div>
               <form class="mt-3 flex gap-2" (submit)="sendMessage($event, order.id!)">
-                <input class="input" name="msg" [placeholder]="t('Écrire un message…')" [ngModel]="messageDraft()" (ngModelChange)="messageDraft.set($event)" />
+                <input class="input" name="msg" [attr.aria-label]="t('Écrire un message…')" [placeholder]="t('Écrire un message…')" [ngModel]="messageDraft()" (ngModelChange)="messageDraft.set($event)" />
                 <button class="btn-secondary shrink-0" type="submit" [disabled]="sendingMessage() || !messageDraft().trim()">{{ sendingMessage() ? 'Envoi…' : t('Envoyer') }}</button>
               </form>
             </section>
@@ -225,8 +228,8 @@ import { finalize } from "rxjs";
                           <input class="input input-sm" type="number" min="0" [attr.max]="item.quantity" [attr.aria-label]="t('Quantité retour pour ') + item.productName" [ngModel]="returnQuantities()[item.id] ?? 0" (ngModelChange)="setReturnQuantity(item.id, $event)" [name]="'return-' + item.id" />
                         </div>
                       }
-                      <input class="input input-sm" name="returnReason" [placeholder]="t('Motif (optionnel)')" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
-                      <input class="input input-sm" name="returnNotes" [placeholder]="t('Notes (optionnelles)')" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
+                      <input class="input input-sm" name="returnReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
+                      <input class="input input-sm" name="returnNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
                       <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? 'Envoi…' : t('Demander un retour') }}</button>
                     </form>
                   </div>
@@ -244,13 +247,13 @@ import { finalize } from "rxjs";
                             <input class="input input-sm" type="number" min="0" [attr.max]="item.quantity" [attr.aria-label]="t('Quantité échange pour ') + item.productName" [ngModel]="exchangeQuantities()[item.id] ?? 0" (ngModelChange)="setExchangeQuantity(item.id, $event)" [name]="'exchange-' + item.id" />
                           </div>
                           @if ((exchangeQuantities()[item.id] ?? 0) > 0) {
-                            <input class="input input-sm w-full" [placeholder]="t('ID du produit de remplacement')" [ngModel]="exchangeReplacements()[item.id] ?? ''" (ngModelChange)="setExchangeReplacement(item.id, $event)" [name]="'replacement-' + item.id" />
+                            <input class="input input-sm w-full" [attr.aria-label]="t('ID du produit de remplacement')" [placeholder]="t('ID du produit de remplacement')" [ngModel]="exchangeReplacements()[item.id] ?? ''" (ngModelChange)="setExchangeReplacement(item.id, $event)" [name]="'replacement-' + item.id" />
                           }
                         </div>
                       }
                       <div class="grid grid-cols-2 gap-2">
-                        <input class="input input-sm" name="exchangeReason" [placeholder]="t('Motif (optionnel)')" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
-                        <input class="input input-sm" name="exchangeNotes" [placeholder]="t('Notes (optionnelles)')" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
+                        <input class="input input-sm" name="exchangeReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
+                        <input class="input input-sm" name="exchangeNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
                       </div>
                       <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? 'Envoi…' : t('Demander un échange') }}</button>
                     </form>

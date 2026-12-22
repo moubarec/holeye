@@ -1955,7 +1955,11 @@ export class B2bCatalogComponent {
 
   onMediaFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.selectedFile.set(input.files?.[0] ?? null);
+    const file = input.files?.[0] ?? null;
+    this.selectedFile.set(file);
+    // The API only accepts DOCUMENT media as product documents: follow the file type by default.
+    if (file?.type.startsWith('image/')) this.uploadType.set('IMAGE');
+    else if (file?.type === 'application/pdf') this.uploadType.set('DOCUMENT');
   }
 
   submitUpload(product: ProductDto): void {

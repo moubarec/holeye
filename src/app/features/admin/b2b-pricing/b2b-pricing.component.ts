@@ -277,10 +277,14 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
                     <td class="px-4 py-2">
                       <span class="block font-medium text-ink-900">{{ promotion.name }}</span>
                       <span class="block font-mono text-[10px] text-ink-400">{{ promotion.code || '—' }}@if (promotion.autoApply) { · auto }</span>
+                      <span class="block text-[10px] text-ink-400">{{ promotion.allowStacking ? t('Cumulable') : t('Non cumulable') }}</span>
                     </td>
                     <td class="px-4 py-2 text-ink-600">{{ promotionTypeLabel(promotion) }}</td>
                     <td class="px-4 py-2 text-ink-500">{{ formatDate(promotion.startsAt) }} → {{ formatDate(promotion.endsAt) }}</td>
-                    <td class="px-4 py-2 text-right tabular-nums">{{ promotion.usedCount }}{{ promotion.maxUses ? ' / ' + promotion.maxUses : '' }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">
+                      {{ promotion.usedCount ?? 0 }}{{ promotion.maxUses ? ' / ' + promotion.maxUses : '' }}
+                      <span class="block text-[10px] text-ink-400">{{ promotion.maxUsesPerCustomer ? promotion.maxUsesPerCustomer + ' ' + t('max. par client') : t('Sans limite par client') }}</span>
+                    </td>
                     <td class="px-4 py-2"><span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="promotion.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ promotion.active ? t('Active') : t('Inactive') }}</span></td>
                   </tr>
                 } @empty {
@@ -312,7 +316,8 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
               }
               <label class="block"><span class="label">{{ 'Début' | translate }}</span><input class="input input-sm mt-1" type="datetime-local" [ngModel]="promoStartsAt()" (ngModelChange)="promoStartsAt.set($event)" name="promoStartsAt" /></label>
               <label class="block"><span class="label">{{ 'Fin' | translate }}</span><input class="input input-sm mt-1" type="datetime-local" [ngModel]="promoEndsAt()" (ngModelChange)="promoEndsAt.set($event)" name="promoEndsAt" /></label>
-              <label class="block"><span class="label">{{ 'Utilisations max.' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" [ngModel]="promoMaxUses()" (ngModelChange)="promoMaxUses.set($event)" name="promoMaxUses" /></label>
+              <label class="block"><span class="label">{{ 'Utilisations max.' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" step="1" [ngModel]="promoMaxUses()" (ngModelChange)="promoMaxUses.set($event)" name="promoMaxUses" /></label>
+              <label class="block"><span class="label">{{ 'Utilisations max. par client' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" min="1" step="1" [placeholder]="t('Sans limite')" [ngModel]="promoMaxUsesPerCustomer()" (ngModelChange)="promoMaxUsesPerCustomer.set($event)" name="promoMaxUsesPerCustomer" /></label>
               <label class="block"><span class="label">{{ 'Priorité' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" [ngModel]="promoPriority()" (ngModelChange)="promoPriority.set($event)" name="promoPriority" /></label>
               <label class="block"><span class="label">{{ 'Min. commande (€)' | translate }}</span><input class="input input-sm mt-1 tabular-nums" type="number" min="0" step="0.01" [ngModel]="promoMinOrderMajor()" (ngModelChange)="promoMinOrderMajor.set($event)" name="promoMinOrderMajor" /></label>
               <label class="flex items-center gap-1.5 pt-6 text-xs text-ink-700"><input type="checkbox" [checked]="promoActive()" (change)="promoActive.set($any($event.target).checked)" />{{ 'Active' | translate }}</label>
@@ -494,6 +499,7 @@ export class B2bPricingComponent {
   readonly promoStartsAt = signal('');
   readonly promoEndsAt = signal('');
   readonly promoMaxUses = signal<number | null>(null);
+  readonly promoMaxUsesPerCustomer = signal<number | null>(null);
   readonly promoPriority = signal<number | null>(null);
   readonly promoMinOrderMajor = signal<number | null>(null);
   readonly promoActive = signal(true);
@@ -523,11 +529,23 @@ export class B2bPricingComponent {
 
   promoFormValid(): boolean {
     if (!this.promoName().trim()) return false;
+    if (!this.validLimit(this.promoMaxUses()) || !this.validLimit(this.promoMaxUsesPerCustomer())) return false;
     if (this.promoStartsAt() && this.promoEndsAt() && new Date(this.promoEndsAt()) < new Date(this.promoStartsAt())) return false;
     if (this.promoType() === 'FREE_SHIPPING') return true;
     const value = this.promoValue();
     if (value == null || !Number.isFinite(Number(value)) || Number(value) <= 0) return false;
     return this.promoType() !== 'PERCENTAGE' || Number(value) <= 100;
+  }
+
+  /** Limite optionnelle : vide = sans limite, sinon entier >= 1. */
+  private validLimit(value: number | string | null): boolean {
+    if (value === null || value === undefined || value === '') return true;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 1;
+  }
+
+  private limitValue(value: number | string | null): number | undefined {
+    return value === null || value === undefined || value === '' ? undefined : Number(value);
   }
 
   submitPromotion(): void {
@@ -545,7 +563,8 @@ export class B2bPricingComponent {
         this.promoMinOrderMajor() != null ? (majorToMinor(Number(this.promoMinOrderMajor()), currency) ?? undefined) : undefined,
       startsAt: this.promoStartsAt() ? new Date(this.promoStartsAt()).toISOString() : undefined,
       endsAt: this.promoEndsAt() ? new Date(this.promoEndsAt()).toISOString() : undefined,
-      maxUses: this.promoMaxUses() ?? undefined,
+      maxUses: this.limitValue(this.promoMaxUses()),
+      maxUsesPerCustomer: this.limitValue(this.promoMaxUsesPerCustomer()),
       priority: this.promoPriority() ?? undefined,
       active: this.promoActive(),
       autoApply: this.promoAutoApply(),
@@ -559,6 +578,7 @@ export class B2bPricingComponent {
         this.promoStartsAt.set('');
         this.promoEndsAt.set('');
         this.promoMaxUses.set(null);
+        this.promoMaxUsesPerCustomer.set(null);
         this.promoPriority.set(null);
         this.promoMinOrderMajor.set(null);
         this.toast.success(tr("Promotion créée."));

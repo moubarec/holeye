@@ -26,6 +26,16 @@ const STATUS_FALLBACK: Record<number, string> = {
   503: tr("Le service est en maintenance. Réessayez plus tard.")
 };
 
+/** Textes explicites pour les codes d'erreur métier des promotions. */
+const PROMOTION_CODE_MESSAGES: Record<string, () => string> = {
+  PROMOTION_CODE_EXISTS: () => tr("Ce code promotionnel existe déjà. Choisissez un autre code."),
+  PROMOTION_INVALID_DATES: () => tr("Les dates de la promotion sont invalides : la fin doit suivre le début."),
+  PROMOTION_INVALID_MAX_USES: () => tr("Le nombre d’utilisations maximum est invalide (entier supérieur ou égal à 1)."),
+  PROMOTION_EXHAUSTED: () => tr("Ce code promotionnel a atteint son nombre maximum d’utilisations."),
+  PROMOTION_CUSTOMER_LIMIT_REACHED: () => tr("Vous avez déjà utilisé ce code promotionnel le nombre de fois autorisé."),
+  PROMOTION_NOT_ELIGIBLE: () => tr("Ce code promotionnel ne s’applique pas à votre commande.")
+};
+
 function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
   return values.find((value) => typeof value === "string" && value.trim().length > 0)?.trim();
 }
@@ -57,7 +67,9 @@ export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est su
         .filter((value): value is string => Boolean(value))
         .join(' · ');
 
+      const codeMessage = payload.code ? PROMOTION_CODE_MESSAGES[payload.code]?.() : undefined;
       const message = firstNonEmpty(
+        codeMessage,
         payload.message,
         fieldErrors,
         validationErrors,

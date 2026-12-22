@@ -60,7 +60,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-5">
-      <nav class="mb-4 flex items-center gap-1.5 text-xs text-ink-500">
+      <nav class="mb-4 flex items-center gap-1.5 text-xs text-ink-500" [attr.aria-label]="'nav.catalog' | translate">
         <a routerLink="/" class="hover:text-ink-900">{{ 'nav.home' | translate }}</a>
         <app-icon name="chevron-right" [size]="11" />
         <a routerLink="/catalog" class="hover:text-ink-900">{{ 'nav.catalog' | translate }}</a>
@@ -111,6 +111,7 @@ import {
                       class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition"
                       [class]="selectedMediaIndex() === index ? 'border-ink-900' : 'border-ink-200 hover:border-ink-400'"
                       [attr.aria-label]="t('media.aria_label', { index: index + 1 })"
+                      [attr.aria-pressed]="selectedMediaIndex() === index"
                       (click)="selectMedia(index)"
                     >
                       @if (item.mediaAsset.fileType === 'IMAGE' && item.mediaAsset.url) {
@@ -137,12 +138,12 @@ import {
 
               <div class="mt-3 grid grid-cols-3 gap-2">
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
-                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.steel' | translate }}</p>
-                  <p class="mt-0.5 text-xs font-bold text-ink-900">316L</p>
+                  <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'specs.moq' | translate }}</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(minimumQuantity()) }}</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.stock' | translate }}</p>
-                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(product.stock) }} {{ 'spec.units' | translate }}</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(selectedVariant()?.stock ?? product.stock) }} {{ 'spec.units' | translate }}</p>
                 </div>
                 <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.vat' | translate }}</p>
@@ -252,6 +253,7 @@ import {
                                   type="button"
                                   class="chip disabled:cursor-not-allowed disabled:opacity-40"
                                   [class.chip-active]="selectedAttributeValues()[option.id] === value"
+                                  [attr.aria-pressed]="selectedAttributeValues()[option.id] === value"
                                   [disabled]="!isAttributeValueAvailable(option.id, value)"
                                   (click)="selectAttributeValue(option.id, value)"
                                 >
@@ -268,6 +270,7 @@ import {
                               type="button"
                               class="chip"
                               [class.chip-active]="selectedVariantId() === variant.id"
+                              [attr.aria-pressed]="selectedVariantId() === variant.id"
                               (click)="selectVariant(variant)"
                             >
                               {{ variantLabel(variant) }}
@@ -666,7 +669,7 @@ export class ProductDetailComponent {
           quantity: this.quantity(),
           proposedPrice: this.unitPrice()
         }
-      ])
+      ], '', this.displayCurrency())
       .subscribe({
         next: (quote) => {
           this.requestingQuote.set(false);

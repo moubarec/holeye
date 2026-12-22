@@ -10,7 +10,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideApiConfiguration } from './api/api-configuration';
 import { environment } from '../environments/environment';
 import { authInterceptor } from './core/auth/auth.interceptor';
-import { demoBackendInterceptor } from './core/demo/demo-backend.interceptor';
+import { lazyDemoBackendInterceptor } from './core/demo/demo-backend.lazy';
 import { idempotencyInterceptor } from './core/http/idempotency.interceptor';
 import { routes } from './app.routes';
 
@@ -18,7 +18,7 @@ import { routes } from './app.routes';
 // backend de démonstration reçoive le jeton Bearer et puisse résoudre le bon
 // utilisateur (compte pro ou administrateur).
 const interceptors = environment.demoMode
-  ? [authInterceptor, idempotencyInterceptor, demoBackendInterceptor]
+  ? [authInterceptor, idempotencyInterceptor, lazyDemoBackendInterceptor]
   : [authInterceptor, idempotencyInterceptor];
 
 export const appConfig: ApplicationConfig = {

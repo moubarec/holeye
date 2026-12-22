@@ -125,7 +125,7 @@ export class QuoteDetailComponent {
       paymentMethod: 'MANUAL',
       manualPaymentMethod: 'WIRE_TRANSFER',
       deliveryMode: 'HOME_DELIVERY',
-      currency: 'EUR'
+      currency: this.quotes.current()?.currency ?? 'EUR'
     }).subscribe({
       next: (order) => {
         this.toast.success(tr("Commande créée"), tr("Le devis a été converti en commande."));

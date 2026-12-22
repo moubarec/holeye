@@ -96,7 +96,6 @@ export class OrderService {
       : undefined;
     this.api
       .invoke(myOrders, {
-        currency: 'EUR',
         page: pageIndex,
         size: 20,
         sort: ["createdAt,desc"],
@@ -122,7 +121,7 @@ export class OrderService {
     this.loading.set(true);
     if (this.current()?.id !== id) this.current.set(null);
     this.api
-      .invoke(getOrder, { id, currency: 'EUR' })
+      .invoke(getOrder, { id })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (order) => this.current.set(order),

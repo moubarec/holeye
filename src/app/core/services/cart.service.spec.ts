@@ -1,6 +1,6 @@
 import '@angular/compiler';
 import { Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as ChangeDetectionScheduler, ɵEffectScheduler as EffectScheduler } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
 import { LocaleService } from './locale.service';
@@ -10,7 +10,7 @@ import { CartService } from './cart.service';
 
 const emptyCart: CartDto = { id: 'cart-1', items: [], currency: 'EUR' };
 
-function setup(authenticated: boolean) {
+function setup(authenticated: boolean, handler?: (fn: any, params: any) => any) {
   const isAuthenticated = signal(authenticated);
   const calls: Array<{ path: string; params: any }> = [];
   type FakeEffect = { run: () => void; zone?: { run: <T>(fn: () => T) => T } | null; dirty?: boolean };
@@ -40,7 +40,7 @@ function setup(authenticated: boolean) {
   const api = {
     invoke: vi.fn((fn: any, params: any) => {
       calls.push({ path: fn.PATH, params });
-      return of(emptyCart);
+      return handler ? handler(fn, params) : of(emptyCart);
     })
   };
   const injector = Injector.create({
@@ -106,5 +106,32 @@ describe('CartService guest mode', () => {
 
     expect(calls.map((c) => c.path)).not.toContain('/api/v1/cart/pricing-preview');
     expect(service.preview()).toBeNull();
+  });
+
+  it('keeps failed lines in the guest cart on partial migration failure', () => {
+    localStorage.setItem('holyeye_guest_session_id', 'guest-session-1');
+    const guestCart: CartDto = {
+      id: 'g',
+      currency: 'EUR',
+      items: [
+        { product: { id: 'p-ok' }, quantity: 1 },
+        { product: { id: 'p-ko' }, quantity: 2 }
+      ] as any
+    };
+    const { service, calls, isAuthenticated, flushEffects } = setup(false, (fn, params) => {
+      if (fn.PATH === '/api/v1/cart/guest' && !params.body) return of(guestCart);
+      if (fn.PATH === '/api/v1/cart/items' && params.body?.productId === 'p-ko') return throwError(() => new Error('boom'));
+      return of(emptyCart);
+    });
+    flushEffects();
+    calls.length = 0;
+
+    isAuthenticated.set(true);
+    flushEffects();
+
+    const removed = calls.filter((c) => c.path === '/api/v1/cart/guest/items/{productId}');
+    expect(removed.map((c) => c.params.productId)).toEqual(['p-ok']);
+    expect(localStorage.getItem('holyeye_guest_session_id')).toBe('guest-session-1');
+    expect(service.error()).toBeTruthy();
   });
 });

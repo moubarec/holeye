@@ -53,12 +53,12 @@ export class QuoteService {
     });
   }
 
-  requestQuote(items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>, notes = ''): Observable<QuoteDto> {
+  requestQuote(items: Array<{ productId: string; variantId?: string; quantity: number; proposedPrice?: number }>, notes = '', currency = 'EUR'): Observable<QuoteDto> {
     this.saving.set(true);
     return this.api
       .invoke(createQuote, {
         body: {
-          currency: 'EUR',
+          currency,
           notes: notes.trim() || undefined,
           items: items.map((item) => ({
             productId: item.productId,

@@ -38,7 +38,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
       <div class="mt-5 flex flex-wrap items-center gap-2">
         @for (item of filters; track item.id) {
-          <button type="button" class="chip" [class.chip-active]="filter() === item.id" (click)="filter.set(item.id)">
+          <button type="button" class="chip" [class.chip-active]="filter() === item.id" [attr.aria-pressed]="filter() === item.id" (click)="filter.set(item.id)">
             {{ item.label }}
             <span class="ml-1 rounded-full bg-white/20 px-1.5 text-[10px] font-bold">{{ countFor(item.id) }}</span>
           </button>
@@ -85,6 +85,13 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
             </div>
           }
         </div>
+      } @else if (orders.error() && orders.orders().length === 0) {
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          <span>{{ orders.error() }}</span>
+          <button type="button" class="btn-outline btn-sm" (click)="orders.load(true)">{{ 'Réessayer' | translate }}</button>
+        </div>
+      } @else if (orders.orders().length === 0 && search().trim()) {
+        <div class="mt-5 rounded-2xl border border-dashed border-ink-300 bg-white/60 px-6 py-10 text-center text-sm text-ink-500">{{ 'Aucune commande ne correspond à votre recherche.' | translate }}</div>
       } @else if (orders.orders().length === 0) {
         <div class="mt-5">
           <app-empty-state
@@ -189,6 +196,9 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <div class="flex justify-between border-t border-ink-200 pt-2 text-sm"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</span></div>
                     </div>
 
+                    @if (order.stackedPromotionCode) {
+                      <div class="flex justify-between rounded-lg bg-emerald-50 px-2.5 py-1.5 text-emerald-800"><span>{{ 'Code promo cumulé' | translate }}</span><span class="font-mono font-semibold">{{ order.stackedPromotionCode }}</span></div>
+                    }
                     @if (order.reverseChargeApplied) {
                       <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                     }

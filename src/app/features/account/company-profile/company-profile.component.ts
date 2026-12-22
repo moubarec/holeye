@@ -34,6 +34,13 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
         </div>
       </div>
 
+      @if (company.error(); as loadError) {
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+          <span>{{ loadError }}</span>
+          <button type="button" class="btn-outline btn-sm" (click)="reload()">{{ 'Réessayer' | translate }}</button>
+        </div>
+      }
+
       @if (company.loading() && !company.profile()) {
         <div class="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div class="skeleton h-64 rounded-2xl"></div>
@@ -86,9 +93,9 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                   <button type="submit" class="btn-primary" [disabled]="company.saving()">
                     @if (company.saving()) {
                       <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                      Enregistrement…
+                      {{ 'Enregistrement…' | translate }}
                     } @else {
-                      <app-icon name="check" [size]="15" /> Enregistrer
+                      <app-icon name="check" [size]="15" /> {{ 'Enregistrer' | translate }}
                     }
                   </button>
                 </div>
@@ -244,9 +251,9 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                   <button type="button" class="btn-primary mt-3 w-full" [disabled]="company.validatingVat() || !draft().vatNumber" (click)="validateVat()">
                     @if (company.validatingVat()) {
                       <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                      Vérification VIES…
+                      {{ 'Vérification VIES…' | translate }}
                     } @else {
-                      <app-icon name="shield" [size]="15" /> Vérifier mon numéro
+                      <app-icon name="shield" [size]="15" /> {{ 'Vérifier mon numéro' | translate }}
                     }
                   </button>
                 }
@@ -332,6 +339,11 @@ export class CompanyProfileComponent {
         vatNumber: profile.vatNumber ?? ''
       });
     });
+  }
+
+  reload(): void {
+    this.company.load(true);
+    this.company.loadAddresses(true);
   }
 
   patchDraft(patch: Partial<CompanyDraft>): void {

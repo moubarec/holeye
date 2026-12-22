@@ -1,12 +1,13 @@
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { otpauthQrDataUrl } from '../../../core/utils/qr-code';
 import { NotificationPreferenceDto } from '../../../api/models';
 
 @Component({
@@ -26,11 +27,11 @@ import { NotificationPreferenceDto } from '../../../api/models';
         <section class="rounded-2xl border border-ink-200 bg-white p-5">
           <h2 class="text-sm font-bold text-ink-900">{{ 'Informations personnelles' | translate }}</h2>
           <form class="mt-4 grid gap-3 sm:grid-cols-2" (submit)="saveProfile($event)">
-            <div><label class="label">{{ 'Prénom' | translate }}</label><input class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
-            <div><label class="label">{{ 'Nom' | translate }}</label><input class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
-            <div class="sm:col-span-2"><label class="label">{{ 'Téléphone' | translate }}</label><input class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
-            <div><label class="label">{{ 'Langue' | translate }}</label><input class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language" maxlength="5" [placeholder]="'fr' | translate" /></div>
-            <div><label class="label">{{ 'Devise' | translate }}</label><input class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency" maxlength="3" placeholder="EUR" /></div>
+            <div><label class="label" for="ps-firstName">{{ 'Prénom' | translate }}</label><input id="ps-firstName" class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
+            <div><label class="label" for="ps-lastName">{{ 'Nom' | translate }}</label><input id="ps-lastName" class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
+            <div class="sm:col-span-2"><label class="label" for="ps-phone">{{ 'Téléphone' | translate }}</label><input id="ps-phone" class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
+            <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><input id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language" maxlength="5" [placeholder]="'fr' | translate" /></div>
+            <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><input id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency" maxlength="3" placeholder="EUR" /></div>
             <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
           </form>
         </section>
@@ -38,17 +39,17 @@ import { NotificationPreferenceDto } from '../../../api/models';
         <section class="rounded-2xl border border-ink-200 bg-white p-5">
           <h2 class="text-sm font-bold text-ink-900">{{ 'Changer le mot de passe' | translate }}</h2>
           <form class="mt-4 space-y-3" (submit)="savePassword($event)">
-            <div><label class="label">{{ 'Mot de passe actuel' | translate }}</label><input class="input" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" name="currentPassword" required /></div>
-            <div><label class="label">{{ 'Nouveau mot de passe' | translate }}</label><input class="input" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" name="newPassword" required /></div>
-            <div><label class="label">{{ 'Confirmation' | translate }}</label><input class="input" type="password" [ngModel]="confirmationPassword()" (ngModelChange)="confirmationPassword.set($event)" name="confirmationPassword" required /></div>
+            <div><label class="label" for="ps-currentPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-currentPassword" class="input" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" name="currentPassword" required /></div>
+            <div><label class="label" for="ps-newPassword">{{ 'Nouveau mot de passe' | translate }}</label><input id="ps-newPassword" class="input" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" name="newPassword" required /></div>
+            <div><label class="label" for="ps-confirmationPassword">{{ 'Confirmation' | translate }}</label><input id="ps-confirmationPassword" class="input" type="password" [ngModel]="confirmationPassword()" (ngModelChange)="confirmationPassword.set($event)" name="confirmationPassword" required /></div>
             <button class="btn-primary" type="submit" [disabled]="savingPassword()">{{ savingPassword() ? t('Mise à jour…') : t('Mettre à jour le mot de passe') }}</button>
           </form>
 
           <div class="mt-6 border-t border-ink-100 pt-5">
             <h3 class="text-sm font-bold text-ink-900">{{ 'Changer l’e-mail' | translate }}</h3>
             <form class="mt-3 space-y-3" (submit)="saveEmail($event)">
-              <div><label class="label">{{ 'Nouvel e-mail' | translate }}</label><input class="input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" name="newEmail" required /></div>
-              <div><label class="label">{{ 'Mot de passe actuel' | translate }}</label><input class="input" type="password" [ngModel]="emailPassword()" (ngModelChange)="emailPassword.set($event)" name="emailPassword" required /></div>
+              <div><label class="label" for="ps-newEmail">{{ 'Nouvel e-mail' | translate }}</label><input id="ps-newEmail" class="input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" name="newEmail" required /></div>
+              <div><label class="label" for="ps-emailPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-emailPassword" class="input" type="password" [ngModel]="emailPassword()" (ngModelChange)="emailPassword.set($event)" name="emailPassword" required /></div>
               <button class="btn-secondary" type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Envoi…' : t('Demander le changement') }}</button>
             </form>
           </div>
@@ -72,19 +73,19 @@ import { NotificationPreferenceDto } from '../../../api/models';
               <button class="btn-secondary" type="button" (click)="setupMfa()" [disabled]="mfaBusy()">{{ mfaBusy() ? 'Préparation…' : t('Configurer la MFA') }}</button>
               @if (mfaSecret()) {
                 <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs">
-                  <p class="font-semibold text-ink-800">{{ 'Scannez ce QR code avec votre application d’authentification' | translate }}</p>
-                  @if (qrImageUrl(); as qr) {
-                    <img [src]="qr" [alt]="t('QR code MFA')" width="180" height="180" class="mt-2 rounded-lg border border-ink-200 bg-white p-2" />
+                  <p class="font-semibold text-ink-800">{{ 'Ajoutez ce compte dans votre application d’authentification' | translate }}</p>
+                  @if (mfaQrImage(); as qrImage) {
+                    <img class="mx-auto mt-3 h-48 w-48 rounded-lg border border-ink-200 bg-white p-2" [src]="qrImage" width="192" height="192" [alt]="t('QR code de configuration de la MFA')" />
+                    <p class="mt-2 text-center text-ink-600">{{ 'Scannez ce QR code avec votre application d’authentification' | translate }}</p>
                   }
                   <p class="mt-3 font-semibold text-ink-800">{{ 'Ou saisissez le secret manuellement' | translate }}</p>
                   <div class="mt-1 flex items-center gap-2">
                     <p class="break-all font-mono text-ink-700">{{ mfaSecret() }}</p>
                     <button type="button" class="btn-ghost text-[10px]" (click)="copySecret()">{{ 'Copier' | translate }}</button>
                   </div>
-                  @if (mfaQr()) { <p class="mt-2 break-all text-[10px] text-ink-500">URI : {{ mfaQr() }}</p> }
                 </div>
                 <form class="flex gap-2" (submit)="enableMfa($event)">
-                  <input class="input" name="mfaCode" [placeholder]="t('Code à 6 chiffres')" [ngModel]="mfaCode()" (ngModelChange)="mfaCode.set($event)" />
+                  <input class="input" name="mfaCode" inputmode="numeric" autocomplete="one-time-code" [attr.aria-label]="t('Code à 6 chiffres')" [placeholder]="t('Code à 6 chiffres')" [ngModel]="mfaCode()" (ngModelChange)="mfaCode.set($event)" />
                   <button class="btn-primary shrink-0" type="submit" [disabled]="mfaBusy()">{{ 'Activer' | translate }}</button>
                 </form>
               }
@@ -92,7 +93,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
           } @else {
             <form class="mt-4 space-y-3" (submit)="disableMfa($event)">
               <p class="text-xs text-ink-500">{{ 'Pour désactiver/réinitialiser, confirmez avec votre mot de passe actuel.' | translate }}</p>
-              <input class="input" type="password" name="mfaPassword" [placeholder]="t('Mot de passe actuel')" [ngModel]="mfaPassword()" (ngModelChange)="mfaPassword.set($event)" />
+              <input class="input" type="password" name="mfaPassword" autocomplete="current-password" [attr.aria-label]="t('Mot de passe actuel')" [placeholder]="t('Mot de passe actuel')" [ngModel]="mfaPassword()" (ngModelChange)="mfaPassword.set($event)" />
               <button class="btn-secondary" type="submit" [disabled]="mfaBusy()">{{ 'Réinitialiser la MFA' | translate }}</button>
             </form>
           }
@@ -106,8 +107,8 @@ import { NotificationPreferenceDto } from '../../../api/models';
           <div class="mt-4 space-y-3">
             @for (pref of preferences(); track pref.type ?? pref.id) {
               <label class="flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2">
-                <span class="text-sm text-ink-800">{{ pref.type }}</span>
-                <input type="checkbox" [checked]="pref.enabled" (change)="togglePreference(pref, $any($event.target).checked)" />
+                <span class="text-sm text-ink-800">{{ preferenceLabel(pref.type) }}</span>
+                <input type="checkbox" [checked]="pref.enabled" [attr.aria-label]="preferenceLabel(pref.type)" (change)="togglePreference(pref, $any($event.target).checked)" />
               </label>
             } @empty {
               <p class="text-sm text-ink-500">{{ 'Aucune préférence chargée.' | translate }}<button type="button" class="link" (click)="loadPreferences()">{{ 'Charger' | translate }}</button></p>
@@ -148,14 +149,10 @@ export class ProfileSettingsComponent {
   readonly mfaBusy = signal(false);
   readonly mfaSecret = signal<string | null>(null);
   readonly mfaQr = signal<string | null>(null);
+  /** QR code rendered locally from the otpauth URI (the secret never leaves the browser). */
+  readonly mfaQrImage = computed(() => otpauthQrDataUrl(this.mfaQr()));
   readonly mfaCode = signal('');
   readonly mfaPassword = signal('');
-
-  qrImageUrl(): string | null {
-    const uri = this.mfaQr();
-    if (!uri) return null;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}`;
-  }
 
   applyLanguage(value: string): void {
     const lang = (value ?? '').trim().toLowerCase();
@@ -222,24 +219,27 @@ export class ProfileSettingsComponent {
   }
 
   setupMfa(): void {
+    if (this.mfaBusy()) return;
     this.mfaBusy.set(true);
     this.auth.setupMfa().subscribe({
-      next: (res) => { this.mfaSecret.set(res.secret ?? null); this.mfaQr.set((res as any).otpauth_uri ?? (res as any).qrCodeUri ?? null); this.mfaBusy.set(false); },
+      next: (res) => { this.mfaSecret.set(res.secret ?? null); this.mfaQr.set(res.otpauth_uri ?? null); this.mfaBusy.set(false); },
       error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Impossible de configurer la MFA."))); this.mfaBusy.set(false); }
     });
   }
 
   enableMfa(event: Event): void {
     event.preventDefault();
+    if (this.mfaBusy() || !this.mfaCode().trim()) return;
     this.mfaBusy.set(true);
     this.auth.enableMfa(this.mfaCode().trim()).subscribe({
-      next: () => { this.toast.success(tr("MFA activée.")); this.mfaCode.set(''); this.mfaSecret.set(null); this.auth.loadProfile().subscribe(); this.mfaBusy.set(false); },
+      next: () => { this.toast.success(tr("MFA activée.")); this.mfaCode.set(''); this.mfaSecret.set(null); this.mfaQr.set(null); this.auth.loadProfile().subscribe(); this.mfaBusy.set(false); },
       error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Code MFA invalide."))); this.mfaBusy.set(false); }
     });
   }
 
   disableMfa(event: Event): void {
     event.preventDefault();
+    if (this.mfaBusy() || !this.mfaPassword()) return;
     this.mfaBusy.set(true);
     this.auth.resetMfa(this.mfaPassword()).subscribe({
       next: () => { this.toast.success(tr("MFA réinitialisée.")); this.mfaPassword.set(''); this.auth.loadProfile().subscribe(); this.mfaBusy.set(false); },
@@ -250,7 +250,7 @@ export class ProfileSettingsComponent {
   loadPreferences(): void {
     this.auth.getNotificationPreferences().subscribe({
       next: (prefs) => this.preferences.set(prefs ?? []),
-      error: () => {}
+      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Préférences indisponibles.")))
     });
   }
 
@@ -258,7 +258,15 @@ export class ProfileSettingsComponent {
     if (!pref.type) return;
     this.auth.setNotificationPreference({ type: pref.type, enabled }).subscribe({
       next: (updated) => this.preferences.update((items) => items.map((i) => i.type === updated.type ? updated : i)),
-      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Préférence non mise à jour.")))
+      error: (err: unknown) => {
+        this.toast.error(apiErrorMessage(err, tr("Préférence non mise à jour.")));
+        // Resynchronise la case à cocher avec l'état serveur.
+        this.loadPreferences();
+      }
     });
+  }
+
+  preferenceLabel(type?: string | null): string {
+    return (type ?? '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
   }
 }

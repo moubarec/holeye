@@ -42,6 +42,7 @@ export interface OrderDto {
   shippingMethod?: (string | null);
   shippingMethodLabel?: (string | null);
   shippingServiceCode?: (string | null);
+  stackedPromotionCode?: (string | null);
   status: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
   subtotalMinor?: (number | null);
   taxAmountMinor?: (number | null);

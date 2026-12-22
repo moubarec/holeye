@@ -329,10 +329,12 @@ export class CartService {
     const missing = ids.filter((id) => !this.variantConstraints()[id]);
     if (missing.length === 0) return;
 
-    forkJoin(missing.map((id) => this.api.invoke(getById, { id }))).subscribe({
+    // A variant that is no longer readable (archived product, 404) must not drop the constraints of the others.
+    forkJoin(missing.map((id) => this.api.invoke(getById, { id }).pipe(catchError(() => of(null))))).subscribe({
       next: (variants) => {
         const updates: Record<string, { minOrderQuantity: number; quantityStep: number }> = {};
         variants.forEach((variant) => {
+          if (!variant) return;
           if (variant.id) {
             updates[variant.id] = {
               minOrderQuantity: Math.max(1, variant.minOrderQuantity ?? 1),

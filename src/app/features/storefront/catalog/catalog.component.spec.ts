@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { TagDto } from '../../../api/models';
+import { LocaleService } from '../../../core/services/locale.service';
 import { CartService } from '../../../core/services/cart.service';
 import { CatalogService } from '../../../core/services/catalog.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -19,7 +20,7 @@ function node(id: string, parentId: string | null = null, children: TreeNode[] =
   return { id, name: id, parentId, children, createdAt: '2026-01-01T00:00:00Z' };
 }
 
-function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: string }>; universe?: string; tags?: TagDto[] } = {}) {
+function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: string }>; universe?: string; tags?: TagDto[]; currency?: string } = {}) {
   const filters = signal({
     query: '',
     categoryIds: [] as string[],
@@ -57,6 +58,7 @@ function setup(options: { tree?: TreeNode[]; flat?: Array<{ id: string; name: st
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: CatalogService, useValue: catalogStub },
       { provide: TranslationService, useValue: { translate: (key: string) => key } },
+      { provide: LocaleService, useValue: { currency: signal(options.currency ?? 'EUR') } },
       { provide: CartService, useValue: { add: vi.fn(() => of({})) } },
       { provide: UniverseService, useValue: { universe, setUniverse: vi.fn((value: string) => universe.set(value)) } },
       { provide: AuthService, useValue: { isAuthenticated: signal(false) } },
@@ -179,5 +181,27 @@ describe('CatalogComponent filters', () => {
     expect(universe()).toBe('beauty');
     expect(catalogStub.search).toHaveBeenCalledTimes(2);
     expect(catalogStub.loadFacets).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('CatalogComponent price labels', () => {
+  it('formats the active price filter with the user currency, never a hardcoded euro sign', () => {
+    const { component, filters } = setup({ currency: 'USD' });
+    filters.update((f) => ({ ...f, minPrice: 10 as never, maxPrice: 20 as never }));
+    const label = component.priceLabel();
+    expect(label).toContain('$');
+    expect(label).not.toContain('€');
+    filters.update((f) => ({ ...f, minPrice: 10 as never, maxPrice: null as never }));
+    expect(component.priceLabel().startsWith('≥')).toBe(true);
+    filters.update((f) => ({ ...f, minPrice: null as never, maxPrice: 20 as never }));
+    expect(component.priceLabel().startsWith('≤')).toBe(true);
+  });
+
+  it('formats the facet price range', () => {
+    const { component } = setup({ currency: 'EUR' });
+    const label = component.facetPriceLabel({ min: 5, max: 120 });
+    expect(label).toContain('5');
+    expect(label).toContain('120');
+    expect(label).toContain('€');
   });
 });

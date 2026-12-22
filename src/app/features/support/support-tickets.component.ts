@@ -31,11 +31,11 @@ import { SupportTicketDto } from '../../api/models';
           <div class="card p-4">
             <p class="section-title text-sm">{{ 'Nouveau ticket' | translate }}</p>
             <form class="mt-3 space-y-3" (submit)="create($event)">
-              <input class="input" name="subject" [placeholder]="t('Sujet')" [ngModel]="subject()" (ngModelChange)="subject.set($event)" required />
-              <textarea class="input min-h-24" name="description" [placeholder]="t('Décrivez votre demande')" [ngModel]="description()" (ngModelChange)="description.set($event)" required></textarea>
+              <input class="input" name="subject" [attr.aria-label]="t('Sujet')" [placeholder]="t('Sujet')" [ngModel]="subject()" (ngModelChange)="subject.set($event)" required />
+              <textarea class="input min-h-24" name="description" [attr.aria-label]="t('Décrivez votre demande')" [placeholder]="t('Décrivez votre demande')" [ngModel]="description()" (ngModelChange)="description.set($event)" required></textarea>
               <div class="grid gap-3 sm:grid-cols-2">
-                <input class="input" name="orderId" [placeholder]="t('ID commande (optionnel)')" [ngModel]="orderId()" (ngModelChange)="orderId.set($event)" />
-                <select class="input" name="priority" [ngModel]="priority()" (ngModelChange)="priority.set($event)">
+                <input class="input" name="orderId" [attr.aria-label]="t('ID commande (optionnel)')" [placeholder]="t('ID commande (optionnel)')" [ngModel]="orderId()" (ngModelChange)="orderId.set($event)" />
+                <select class="input" name="priority" [attr.aria-label]="t('Priorité')" [ngModel]="priority()" (ngModelChange)="priority.set($event)">
                   <option value="LOW">{{ 'Basse' | translate }}</option>
                   <option value="MEDIUM">{{ 'Moyenne' | translate }}</option>
                   <option value="HIGH">{{ 'Haute' | translate }}</option>
@@ -50,13 +50,13 @@ import { SupportTicketDto } from '../../api/models';
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3 space-y-2">
               <p class="section-title text-sm">{{ 'Mes tickets' | translate }}</p>
               <div class="flex flex-wrap items-center gap-1.5">
-                <select class="input input-sm w-auto" name="myTicketSort" [ngModel]="tickets.ticketSort()" (ngModelChange)="tickets.setTicketSort($event)">
+                <select class="input input-sm w-auto" name="myTicketSort" [attr.aria-label]="t('Trier')" [ngModel]="tickets.ticketSort()" (ngModelChange)="tickets.setTicketSort($event)">
                   <option value="createdAt,desc">{{ 'Plus récents' | translate }}</option>
                   <option value="createdAt,asc">{{ 'Plus anciens' | translate }}</option>
                   <option value="status,asc">{{ 'Statut (A–Z)' | translate }}</option>
                   <option value="subject,asc">{{ 'Sujet (A–Z)' | translate }}</option>
                 </select>
-                <select class="input input-sm w-auto" name="myTicketPageSize" [ngModel]="tickets.ticketPageSize()" (ngModelChange)="tickets.setTicketPageSize(+$event)">
+                <select class="input input-sm w-auto" name="myTicketPageSize" [attr.aria-label]="t('Taille de page')" [ngModel]="tickets.ticketPageSize()" (ngModelChange)="tickets.setTicketPageSize(+$event)">
                   <option [ngValue]="10">10</option>
                   <option [ngValue]="20">20</option>
                   <option [ngValue]="50">50</option>
@@ -67,9 +67,15 @@ import { SupportTicketDto } from '../../api/models';
                   <input type="checkbox" [checked]="autoRefreshEnabled()" (change)="toggleAutoRefresh()" />{{ 'Auto (30 s)' | translate }}</label>
               </div>
             </div>
+            @if (tickets.ticketError(); as ticketError) {
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                <span>{{ ticketError }}</span>
+                <button type="button" class="btn-outline btn-sm" (click)="refresh()">{{ 'Réessayer' | translate }}</button>
+              </div>
+            }
             <div class="divide-y divide-ink-100">
               @for (ticket of tickets.tickets(); track ticket.id) {
-                <button type="button" class="block w-full px-4 py-3 text-left hover:bg-ink-50" (click)="select(ticket)">
+                <button type="button" class="block w-full px-4 py-3 text-left hover:bg-ink-50" [class.bg-ink-50]="tickets.current()?.id === ticket.id" [attr.aria-current]="tickets.current()?.id === ticket.id ? 'true' : null" (click)="select(ticket)">
                   <div class="flex items-center justify-between gap-2">
                     <p class="truncate text-sm font-semibold text-ink-900">{{ ticket.subject || ticket.id }}</p>
                     <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-bold text-ink-700">{{ ticket.status }}</span>
@@ -108,9 +114,9 @@ import { SupportTicketDto } from '../../api/models';
               }
             </div>
             <form class="border-t border-ink-200 p-4" (submit)="send($event, ticket.id)">
-              <label class="label">{{ 'Répondre' | translate }}</label>
-              <textarea class="input min-h-24" name="message" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
-              <div class="mt-3 flex justify-end"><button class="btn-primary" type="submit">{{ 'Envoyer' | translate }}</button></div>
+              <label class="label" for="ticketReply">{{ 'Répondre' | translate }}</label>
+              <textarea id="ticketReply" class="input min-h-24" name="message" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
+              <div class="mt-3 flex justify-end"><button class="btn-primary" type="submit" [disabled]="sending() || !message().trim()">{{ 'Envoyer' | translate }}</button></div>
             </form>
           } @else {
             <div class="p-6 text-sm text-ink-500">{{ 'Sélectionnez un ticket pour voir la conversation.' | translate }}</div>
@@ -134,7 +140,7 @@ export class SupportTicketsComponent implements OnDestroy {
   readonly orderId = signal('');
   readonly priority = signal<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   readonly message = signal('');
-  private sendingMessage = false;
+  readonly sending = signal(false);
 
   constructor() {
     this.tickets.load();
@@ -186,10 +192,15 @@ export class SupportTicketsComponent implements OnDestroy {
       this.toast.warning(tr("Ticket incomplet"), tr("Renseignez le sujet et la description."));
       return;
     }
+    const orderId = this.orderId().trim();
+    if (orderId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
+      this.toast.warning(tr("Ticket incomplet"), tr("L’ID de commande n’est pas valide."));
+      return;
+    }
     this.tickets.create({
       subject: this.subject().trim(),
       description: this.description().trim(),
-      orderId: this.orderId().trim() || undefined,
+      orderId: orderId || undefined,
       priority: this.priority()
     }).subscribe({
       next: (t) => { this.toast.success(tr("Ticket créé.")); this.subject.set(''); this.description.set(''); this.orderId.set(''); this.tickets.select(t.id).subscribe(); },
@@ -200,11 +211,11 @@ export class SupportTicketsComponent implements OnDestroy {
   send(event: Event, ticketId: string): void {
     event.preventDefault();
     const content = this.message().trim();
-    if (!content || this.sendingMessage) return;
-    this.sendingMessage = true;
+    if (!content || this.sending()) return;
+    this.sending.set(true);
     this.tickets.postMessage(ticketId, content).subscribe({
-      next: () => { this.sendingMessage = false; this.message.set(''); this.toast.success(tr("Message envoyé.")); },
-      error: (err: unknown) => { this.sendingMessage = false; this.toast.error(apiErrorMessage(err, tr("Message non envoyé."))); }
+      next: () => { this.sending.set(false); this.message.set(''); this.toast.success(tr("Message envoyé.")); },
+      error: (err: unknown) => { this.sending.set(false); this.toast.error(apiErrorMessage(err, tr("Message non envoyé."))); }
     });
   }
 }
