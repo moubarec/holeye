@@ -478,10 +478,13 @@ export class ProductDetailComponent {
     return Math.round(this.unitPrice() * (1 + rate / 100) * 100) / 100;
   });
 
-  readonly formattedUnitPrice = computed(() => money(this.unitPrice(), 'EUR'));
-  readonly formattedUnitTtc = computed(() => money(this.unitTtc(), 'EUR'));
-  readonly formattedLineTotal = computed(() => money(this.unitPrice() * this.quantity(), 'EUR'));
-  readonly formattedLineTotalTtc = computed(() => money(this.unitTtc() * this.quantity(), 'EUR'));
+  private readonly displayCurrency = computed(
+    () => this.effective()?.currency ?? this.catalog.product()?.currency ?? 'EUR'
+  );
+  readonly formattedUnitPrice = computed(() => money(this.unitPrice(), this.displayCurrency()));
+  readonly formattedUnitTtc = computed(() => money(this.unitTtc(), this.displayCurrency()));
+  readonly formattedLineTotal = computed(() => money(this.unitPrice() * this.quantity(), this.displayCurrency()));
+  readonly formattedLineTotalTtc = computed(() => money(this.unitTtc() * this.quantity(), this.displayCurrency()));
 
   readonly minimumQuantity = computed(
     () =>
@@ -627,14 +630,21 @@ export class ProductDetailComponent {
 
   addToCart(): void {
     const product = this.catalog.product();
-    if (!product?.id) return;
+    if (!product?.id || this.adding()) return;
+    const variantId = this.selectedVariantId();
+    // Un produit à variantes ne peut pas être ajouté sans variante valide.
+    if (this.variants().length > 0 && !this.variants().some((variant) => variant.id === variantId)) {
+      this.toast.error(this.t('toast.add_failed_title'), tr("Sélectionnez une variante avant d’ajouter au panier."));
+      return;
+    }
+    const quantity = this.quantity();
     this.adding.set(true);
     this.cart
-      .add(product.id, this.quantity(), this.selectedVariantId() || undefined)
+      .add(product.id, quantity, variantId || undefined)
       .subscribe({
         next: () => {
           this.adding.set(false);
-          this.toast.success(this.t('toast.added_to_cart_title'), `${numberFr(this.quantity())} × ${product.name}`);
+          this.toast.success(this.t('toast.added_to_cart_title'), `${numberFr(quantity)} × ${product.name}`);
         },
         error: (error: unknown) => {
           this.adding.set(false);

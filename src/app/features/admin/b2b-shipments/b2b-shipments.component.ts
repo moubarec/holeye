@@ -433,6 +433,7 @@ export class B2bShipmentsComponent {
     const orderId = this.orderId().trim();
     const rate = this.selectedRate();
     if (!orderId || !rate) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Expédier la commande avec ce tarif ?"))) return;
     this.admin.shipOrderWithRate(orderId, {
       carrier: rate.carrier ?? (this.carrier().trim() || undefined),
       serviceCode: rate.serviceCode ?? (this.serviceCode().trim() || undefined),
@@ -487,6 +488,7 @@ export class B2bShipmentsComponent {
   voidSelected(): void {
     const s = this.selected();
     if (!s?.id) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Annuler cette expédition ?"))) return;
     this.admin.voidShipment(s.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);

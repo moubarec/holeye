@@ -1,7 +1,8 @@
 import { tr } from '../i18n/translation.service';
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, switchMap, tap } from "rxjs";
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { Observable, catchError, finalize, forkJoin, of, switchMap, tap } from "rxjs";
 import { AuthService } from './auth.service';
+import { LocaleService } from './locale.service';
 import { Api } from '../../api/api';
 import {
   CartDto,
@@ -33,6 +34,10 @@ const GUEST_SESSION_KEY = "holyeye_guest_session_id";
 export class CartService {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
+  private readonly locale = inject(LocaleService);
+  private currencyCode(): string {
+    return this.locale.currency() || 'EUR';
+  }
   private readonly cartMode = signal<"guest" | "user">("guest");
 
   readonly cart = signal<CartDto | null>(null);
@@ -97,6 +102,15 @@ export class CartService {
         this.migrateGuestCart();
       } else if (!authenticated) {
         wasGuest = true;
+        // Déconnexion : ne jamais conserver le panier/aperçu de l'utilisateur précédent.
+        untracked(() => {
+          if (this.cartMode() === "user") {
+            this.cart.set(null);
+            this.preview.set(null);
+            this.validation.set(null);
+            this.cartMode.set("guest");
+          }
+        });
       }
     });
   }
@@ -145,25 +159,42 @@ export class CartService {
     if (!this.hasGuestSession()) return;
     const sessionId = this.guestSessionId(false);
     if (!sessionId) return;
-    this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': sessionId, currency: 'EUR' }).pipe(
+    const guestHeaders = { 'X-Guest-Session-Id': sessionId, currency: this.currencyCode() };
+    let failed = 0;
+    this.api.invoke(getGuestCart, guestHeaders).pipe(
       switchMap((guestCart) => {
-        const items = guestCart.items ?? [];
-        const clear$ = this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': sessionId, currency: 'EUR' });
-        if (items.length === 0) return clear$;
-        const adds = items
-          .filter((item) => item.product?.id)
-          .map((item) =>
-            this.api.invoke(addItem, {
-              body: { productId: item.product?.id as string, quantity: item.quantity ?? 1, productVariantId: item.productVariantId || undefined }
-            })
-          );
-        if (adds.length === 0) return clear$;
-        return forkJoin(adds).pipe(switchMap(() => clear$));
+        const items = (guestCart.items ?? []).filter((item) => item.product?.id);
+        if (items.length === 0) return this.api.invoke(emptyItemsGuest, guestHeaders);
+        // Chaque ligne est indépendante : une ligne rejouée avec succès est retirée du panier invité,
+        // une ligne en échec y reste (rien n'est perdu) et l'utilisateur en est averti.
+        return forkJoin(
+          items.map((item) => {
+            const productId = item.product?.id as string;
+            const quantity = item.quantity ?? 1;
+            const productVariantId = item.productVariantId || undefined;
+            return this.api.invoke(addItem, { body: { productId, quantity, productVariantId } }).pipe(
+              switchMap(() =>
+                this.api
+                  .invoke(removeItemGuest, { ...guestHeaders, productId, quantity, productVariantId })
+                  .pipe(catchError(() => of(null)))
+              ),
+              catchError(() => {
+                failed += 1;
+                return of(null);
+              })
+            );
+          })
+        );
       })
     ).subscribe({
       next: () => {
-        this.clearGuestSession();
+        if (failed === 0) this.clearGuestSession();
         this.load(true);
+        if (failed > 0) {
+          this.error.set(
+            tr("Certains articles de votre panier invité n’ont pas pu être transférés. Ils sont conservés, réessayez après connexion.")
+          );
+        }
       },
       error: () => this.load(true)
     });
@@ -175,8 +206,8 @@ export class CartService {
     this.loading.set(true);
     this.error.set(null);
     const request$ = mode === "guest"
-      ? this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
-      : this.api.invoke(getUserCart, { currency: 'EUR' });
+      ? this.api.invoke(getGuestCart, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: this.currencyCode() })
+      : this.api.invoke(getUserCart, { currency: this.currencyCode() });
     request$
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -189,7 +220,7 @@ export class CartService {
     this.mutating.set(true);
     const mode = this.isGuest() ? "guest" : "user";
     const request$ = mode === "guest"
-      ? this.api.invoke(addItemGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR', body: { productId, quantity, productVariantId } })
+      ? this.api.invoke(addItemGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: this.currencyCode(), body: { productId, quantity, productVariantId } })
       : this.api.invoke(addItem, { body: { productId, quantity, productVariantId } });
     return request$.pipe(
       tap((cart) => this.applyCart(cart, mode)),
@@ -213,7 +244,7 @@ export class CartService {
         ? mode === "guest"
           ? this.api.invoke(addItemGuest, {
               'X-Guest-Session-Id': guestSession,
-              currency: 'EUR',
+              currency: this.currencyCode(),
               body: { productId: line.productId, quantity: delta, productVariantId: line.variantId }
             })
           : this.api.invoke(addItem, {
@@ -229,7 +260,7 @@ export class CartService {
               productId: line.productId,
               quantity: Math.abs(delta),
               productVariantId: line.variantId,
-              currency: 'EUR'
+              currency: this.currencyCode()
             })
           : this.api.invoke(removeItem, {
               productId: line.productId,
@@ -250,7 +281,7 @@ export class CartService {
     this.mutating.set(true);
     const mode = this.isGuest() ? "guest" : "user";
     const request$ = mode === "guest"
-      ? this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: 'EUR' })
+      ? this.api.invoke(emptyItemsGuest, { 'X-Guest-Session-Id': this.guestSessionId() as string, currency: this.currencyCode() })
       : this.api.invoke(emptyItems, {});
     return request$.pipe(
       tap((cart) => {

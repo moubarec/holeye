@@ -19,6 +19,11 @@ export interface CreatePromotionRequest {
   maxUses?: number;
 
   /**
+   * Optional. Maximum non-cancelled orders per customer (>= 1); null means no limit.
+   */
+  maxUsesPerCustomer?: number;
+
+  /**
    * Amount in the ISO 4217 currency's minor unit (for example cents).
    */
   minOrderAmountMinor?: number;

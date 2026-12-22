@@ -7,7 +7,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { OrderDto, RefundHistoryDto } from '../../../api/models';
-import { formatDate, minorToMajor, money, moneyMinor, numberFr, orderStatusLabel, paymentMethodLabel } from '../../../core/utils/format';
+import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr, orderStatusLabel, paymentMethodLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -322,7 +322,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                         </div>
                       }
                       <div class="grid grid-cols-2 gap-2">
-                        <input class="input input-sm" type="number" [placeholder]="t('Montant (unités mineures)')" [ngModel]="partialRefundAmount()" (ngModelChange)="partialRefundAmount.set($event)" name="partialRefundAmount" />
+                        <input class="input input-sm" type="number" min="0" step="0.01" [placeholder]="t('Montant à rembourser (en devise, ex. 12,50)')" [ngModel]="partialRefundAmount()" (ngModelChange)="partialRefundAmount.set($event)" name="partialRefundAmount" />
                         <input class="input input-sm" [placeholder]="t('Motif remboursement partiel')" [ngModel]="partialRefundReason()" (ngModelChange)="partialRefundReason.set($event)" name="partialRefundReason" />
                       </div>
                       <input class="input input-sm w-full" [placeholder]="t('Référence remboursement partiel')" [ngModel]="partialRefundReference()" (ngModelChange)="partialRefundReference.set($event)" name="partialRefundReference" />
@@ -470,7 +470,7 @@ export class B2bOrdersComponent {
   readonly adminMsg = signal('');
   readonly allowedEmailTypes = signal<string[]>([]);
   readonly refundReason = signal(tr("Remboursement admin"));
-  readonly refundReference = signal("manual-admin");
+  readonly refundReference = signal('');
   readonly refundRestock = signal(false);
   readonly refundRestockDamaged = signal(false);
   readonly adminShipments = signal<any[]>([]);
@@ -565,8 +565,7 @@ export class B2bOrdersComponent {
     this.admin.listOrderReturns(order.id).subscribe({ next: (items) => this.adminReturns.set(items ?? []), error: () => this.adminReturns.set([]) });
     this.admin.listOrderExchanges(order.id).subscribe({ next: (items) => this.adminExchanges.set(items ?? []), error: () => this.adminExchanges.set([]) });
     this.admin.listOrderRefunds(order.id).subscribe({ next: (items) => this.adminRefunds.set(items ?? []), error: () => this.adminRefunds.set([]) });
-    this.admin.getAllowedEmailTypes(order.id).subscribe({ next: (res: any) => this.allowedEmailTypes.set(res?.allowedTypes ?? res?.types ?? []), error: () => this.allowedEmailTypes.set([]) });
-    if (!this.emailType()) this.emailType.set(this.allowedEmailTypes()[0] ?? '');
+    this.admin.getAllowedEmailTypes(order.id).subscribe({ next: (res: any) => { const types: string[] = res?.allowedTypes ?? res?.types ?? []; this.allowedEmailTypes.set(types); if (!types.includes(this.emailType())) this.emailType.set(types[0] ?? ''); }, error: () => this.allowedEmailTypes.set([]) });
     if (!this.partialRefundReference()) this.partialRefundReference.set(`${"admin-"}${Date.now()}`);
     this.admin.listOrderShipments(order.id).subscribe({ next: (items) => this.adminShipments.set(items ?? []), error: () => this.adminShipments.set([]) });
     this.admin.getOrderTracking(order.id).subscribe({ next: (t) => this.adminTracking.set(t ?? null), error: () => this.adminTracking.set(null) });
@@ -626,8 +625,13 @@ export class B2bOrdersComponent {
     return allowed === null || targets[action].some((target) => allowed.includes(target as any));
   }
 
+  private confirmAction(message: string): boolean {
+    return typeof window === 'undefined' || window.confirm(message);
+  }
+
   cancelOrder(order: OrderDto): void {
     if (!order.id) return;
+    if (!this.confirmAction(tr("Confirmer l’annulation de cette commande ?"))) return;
     this.admin.cancelOrder(order.id, this.holdReason()).subscribe({
       next: () => {
         this.toast.success(tr("Commande annulée."));
@@ -698,6 +702,7 @@ export class B2bOrdersComponent {
   }
 
   voidShipment(shipmentId: string, order: OrderDto): void {
+    if (!this.confirmAction(tr("Annuler cette expédition ?"))) return;
     this.admin.voidShipment(shipmentId).subscribe({
       next: () => { this.toast.success(tr("Expédition annulée.")); this.loadAdminDetails(order); },
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
@@ -717,15 +722,18 @@ export class B2bOrdersComponent {
 
   partialRefund(order: OrderDto): void {
     if (!order.id) return;
-    const amount = Number(this.partialRefundAmount());
-    if (!Number.isFinite(amount) || amount <= 0) { this.toast.warning(tr("Indiquez un montant valide.")); return; }
+    const major = Number(String(this.partialRefundAmount()).replace(',', '.'));
+    const amountMinor = majorToMinor(major, order.currency ?? 'EUR') ?? 0;
+    if (!Number.isFinite(major) || amountMinor <= 0) { this.toast.warning(tr("Indiquez un montant valide.")); return; }
+    if (order.totalMinor != null && amountMinor > order.totalMinor) { this.toast.warning(tr("Le montant dépasse le total de la commande.")); return; }
+    if (!this.confirmAction(tr("Confirmer le remboursement partiel ?"))) return;
     this.admin.partialRefund(order.id, {
-      amountMinor: Math.round(amount),
+      amountMinor,
       currency: order.currency ?? 'EUR',
       reason: this.partialRefundReason().trim() || tr("Remboursement partiel"),
       reference: this.partialRefundReference().trim() || `${"admin-"}${Date.now()}`
     }).subscribe({
-      next: () => { this.toast.success(tr("Remboursement partiel déclenché.")); this.admin.loadAll(); },
+      next: () => { this.toast.success(tr("Remboursement partiel déclenché.")); this.partialRefundReference.set(`admin-${Date.now()}`); this.partialRefundAmount.set(''); this.admin.loadAll(); this.loadAdminDetails(order); },
       error: (error: unknown) => this.toast.error(tr("Remboursement partiel impossible"), apiErrorMessage(error))
     });
   }
@@ -745,6 +753,7 @@ export class B2bOrdersComponent {
   resolveFraud(order: OrderDto, decision: "approve" | "reject" | "cancel"): void {
     if (!order.id) return;
     const reason = this.fraudReason().trim() || undefined;
+    if (decision !== 'approve' && !this.confirmAction(tr("Confirmer cette décision ?"))) return;
     this.admin.resolveFraudReview(order.id, decision, reason).subscribe({
       next: (updated) => {
         const labels: Record<typeof decision, string> = {
@@ -806,11 +815,12 @@ export class B2bOrdersComponent {
 
   refund(order: OrderDto): void {
     if (!order.id) return;
+    if (!this.confirmAction(tr("Confirmer le remboursement intégral de cette commande ?"))) return;
     this.admin.refundOrder(order.id, {
       amountMinor: order.totalMinor ?? undefined,
       currency: order.currency ?? 'EUR',
       reason: this.refundReason().trim() || tr("Remboursement admin"),
-      reference: this.refundReference().trim() || `${"admin-"}${Date.now()}`,
+      reference: this.refundReference().trim() || `admin-${order.id}-${Date.now()}`,
       restockToInventory: this.refundRestock() || undefined,
       restockAsDamaged: this.refundRestockDamaged() || undefined
     }).subscribe({

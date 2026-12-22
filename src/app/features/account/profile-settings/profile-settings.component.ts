@@ -29,8 +29,8 @@ import { NotificationPreferenceDto } from '../../../api/models';
             <div><label class="label">{{ 'Prénom' | translate }}</label><input class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
             <div><label class="label">{{ 'Nom' | translate }}</label><input class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
             <div class="sm:col-span-2"><label class="label">{{ 'Téléphone' | translate }}</label><input class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
-            <div><label class="label">{{ 'Langue' | translate }}</label><input class="input" [ngModel]="language()" (ngModelChange)="locale.setLanguage($event)" name="language" [placeholder]="'fr' | translate" /></div>
-            <div><label class="label">{{ 'Devise' | translate }}</label><input class="input" [ngModel]="currency()" (ngModelChange)="locale.setCurrency($event)" name="currency" placeholder="EUR" /></div>
+            <div><label class="label">{{ 'Langue' | translate }}</label><input class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language" maxlength="5" [placeholder]="'fr' | translate" /></div>
+            <div><label class="label">{{ 'Devise' | translate }}</label><input class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency" maxlength="3" placeholder="EUR" /></div>
             <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
           </form>
         </section>
@@ -157,6 +157,18 @@ export class ProfileSettingsComponent {
     return `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}`;
   }
 
+  applyLanguage(value: string): void {
+    const lang = (value ?? '').trim().toLowerCase();
+    if (!/^[a-z]{2}(-[a-z]{2})?$/.test(lang) || lang === this.language()) return;
+    this.locale.setLanguage(lang);
+  }
+
+  applyCurrency(value: string): void {
+    const cur = (value ?? '').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(cur) || cur === this.currency()) return;
+    this.locale.setCurrency(cur);
+  }
+
   copySecret(): void {
     const secret = this.mfaSecret();
     if (!secret) return;
@@ -176,6 +188,7 @@ export class ProfileSettingsComponent {
 
   saveProfile(event: Event): void {
     event.preventDefault();
+    if (this.savingProfile()) return;
     this.savingProfile.set(true);
     this.auth.updateProfile({
       firstName: this.firstName().trim() || undefined,
@@ -189,8 +202,9 @@ export class ProfileSettingsComponent {
 
   savePassword(event: Event): void {
     event.preventDefault();
+    if (this.savingPassword()) return;
+    if (this.newPassword() !== this.confirmationPassword()) { this.toast.error(tr("La confirmation du mot de passe ne correspond pas.")); return; }
     this.savingPassword.set(true);
-    if (this.newPassword() !== this.confirmationPassword()) { this.toast.error(tr("La confirmation du mot de passe ne correspond pas.")); this.savingPassword.set(false); return; }
     this.auth.changePassword({ oldPassword: this.currentPassword(), newPassword: this.newPassword() }).subscribe({
       next: () => { this.toast.success(tr("Mot de passe mis à jour.")); this.currentPassword.set(''); this.newPassword.set(''); this.confirmationPassword.set(''); this.savingPassword.set(false); },
       error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Mot de passe non modifié."))); this.savingPassword.set(false); }
@@ -199,6 +213,7 @@ export class ProfileSettingsComponent {
 
   saveEmail(event: Event): void {
     event.preventDefault();
+    if (this.savingEmail()) return;
     this.savingEmail.set(true);
     this.auth.changeEmail({ email: this.newEmail().trim(), password: this.emailPassword() }).subscribe({
       next: () => { this.toast.success(tr("Demande de changement d’e-mail envoyée.")); this.newEmail.set(''); this.emailPassword.set(''); this.savingEmail.set(false); },

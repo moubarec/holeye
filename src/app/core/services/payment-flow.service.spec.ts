@@ -3,6 +3,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
+import { LocaleService } from './locale.service';
 import { OrderDto } from '../../api/models';
 import { orderControllerGetOrder as getOrderFn } from '../../api/fn/orders/order-controller-get-order';
 import { PaymentService } from './payment.service';
@@ -31,7 +32,8 @@ function setup(order: OrderDto = { id: 'order-1', paymentStatus: 'PENDING', stat
     providers: [
       { provide: Api, useValue: api },
       { provide: PaymentService, useValue: payments },
-      { provide: StripeService, useValue: stripe }
+      { provide: StripeService, useValue: stripe },
+      { provide: LocaleService, useValue: { currency: () => 'EUR' } }
     ]
   });
   const service = runInInjectionContext(injector, () => new PaymentFlowService());

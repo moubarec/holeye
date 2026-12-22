@@ -276,16 +276,22 @@ export class B2bSupportOrdersComponent implements OnDestroy {
 
   refund(order: OrderDto): void {
     const amountText = this.refundAmount().trim();
-    const amountMinor = amountText ? majorToMinor(Number(amountText), order.currency) : null;
-    if (amountText && (amountMinor === null || amountMinor <= 0)) {
+    const amountMinor = amountText ? majorToMinor(Number(amountText.replace(',', '.')), order.currency) : null;
+    if (amountText && (amountMinor === null || amountMinor <= 0 || (order.totalMinor != null && amountMinor > order.totalMinor))) {
       this.toast.warning(tr("Montant de remboursement invalide."));
       return;
     }
+    const reason = this.refundReason().trim();
+    if (!reason) {
+      this.toast.warning(tr("Motif requis"), tr("Indiquez le motif du remboursement."));
+      return;
+    }
+    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer le remboursement de cette commande ?"))) return;
     this.support.refundOrder(order.id, {
       amountMinor: amountMinor ?? undefined,
       currency: order.currency,
-      reason: this.refundReason().trim(),
-      reference: this.refundReference().trim(),
+      reason,
+      reference: this.refundReference().trim() || `support-${order.id}-${Date.now()}`,
       restockToInventory: this.restock() || undefined,
       restockAsDamaged: this.restockDamaged() || undefined
     }).subscribe({

@@ -280,12 +280,14 @@ export class CartComponent {
   }
 
   updateQuantity(line: CartLineView, quantity: number): void {
+    if (this.cart.mutating()) return;
     this.cart.setQuantity(line, quantity).subscribe({
       error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
   }
 
   removeLine(line: CartLineView): void {
+    if (this.cart.mutating()) return;
     this.cart.setQuantity(line, 0).subscribe({
       next: () => this.toast.info(tr("Article retiré"), line.name),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -293,6 +295,7 @@ export class CartComponent {
   }
 
   clearCart(): void {
+    if (this.cart.mutating()) return;
     this.cart.clear().subscribe({
       next: () => this.toast.info(tr("Panier vidé")),
       error: (error: unknown) => this.toast.error(tr("Action impossible"), apiErrorMessage(error))
@@ -300,6 +303,7 @@ export class CartComponent {
   }
 
   requestQuote(): void {
+    if (this.quotes.saving()) return;
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/cart' } });
       return;
@@ -317,7 +321,9 @@ export class CartComponent {
         this.toast.success(tr("Demande de devis envoyée"), `${tr("Devis")} ${quote.id} ${tr("en cours de chiffrage.")}`);
         void this.router.navigate(['/account/quotes']);
       },
-      error: (error: unknown) => this.toast.error(tr("Demande impossible"), apiErrorMessage(error))
+      error: (error: unknown) => {
+        this.toast.error(tr("Demande impossible"), apiErrorMessage(error));
+      }
     });
   }
 

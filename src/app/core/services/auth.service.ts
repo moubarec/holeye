@@ -189,7 +189,9 @@ export class AuthService {
   }
 
   changePassword(body: ChangePasswordRequest): Observable<unknown> {
-    return this.api.invoke(updatePassword, { body });
+    // The back bumps the account's auth version (all other sessions are logged out) and
+    // returns a fresh token pair for this session in the response.
+    return this.api.invoke(updatePassword, { body }).pipe(tap((response) => this.applySession(unwrap(response))));
   }
 
   changeEmail(body: EmailChangeRequest): Observable<unknown> {

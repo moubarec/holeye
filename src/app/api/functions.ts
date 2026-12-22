@@ -555,10 +555,14 @@ export type { QuoteControllerListQuotes$Params as QuoteControllerListQuotes$Para
 export { quoteControllerListQuotes as quoteControllerListQuotes } from './fn/quotes/quote-controller-list-quotes';
 export type { QuoteControllerCreateQuote$Params as QuoteControllerCreateQuote$Params } from './fn/quotes/quote-controller-create-quote';
 export { quoteControllerCreateQuote as quoteControllerCreateQuote } from './fn/quotes/quote-controller-create-quote';
+export type { QuoteControllerDeclineQuote$Params as QuoteControllerDeclineQuote$Params } from './fn/quotes/quote-controller-decline-quote';
+export { quoteControllerDeclineQuote as quoteControllerDeclineQuote } from './fn/quotes/quote-controller-decline-quote';
 export type { QuoteControllerConvertQuoteToOrder$Params as QuoteControllerConvertQuoteToOrder$Params } from './fn/quotes/quote-controller-convert-quote-to-order';
 export { quoteControllerConvertQuoteToOrder as quoteControllerConvertQuoteToOrder } from './fn/quotes/quote-controller-convert-quote-to-order';
 export type { QuoteControllerAddQuoteToCart$Params as QuoteControllerAddQuoteToCart$Params } from './fn/quotes/quote-controller-add-quote-to-cart';
 export { quoteControllerAddQuoteToCart as quoteControllerAddQuoteToCart } from './fn/quotes/quote-controller-add-quote-to-cart';
+export type { QuoteControllerAcceptQuote$Params as QuoteControllerAcceptQuote$Params } from './fn/quotes/quote-controller-accept-quote';
+export { quoteControllerAcceptQuote as quoteControllerAcceptQuote } from './fn/quotes/quote-controller-accept-quote';
 export type { QuoteControllerGetQuote$Params as QuoteControllerGetQuote$Params } from './fn/quotes/quote-controller-get-quote';
 export { quoteControllerGetQuote as quoteControllerGetQuote } from './fn/quotes/quote-controller-get-quote';
 export type { QuoteControllerGetEffectivePrice$Params as QuoteControllerGetEffectivePrice$Params } from './fn/quotes/quote-controller-get-effective-price';

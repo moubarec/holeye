@@ -9,22 +9,22 @@ export const backOfficeRoles = supportRoles;
 export const moderationRoles = ['ROLE_MODERATOR', ...adminRoles];
 
 function requireAnyRole(roles: string[]): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
     if (!auth.isAuthenticated()) {
-      return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: router.url } });
+      return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state?.url || router.url } });
     }
     if (auth.hasAnyRole(roles)) return true;
     return router.createUrlTree(['/']);
   };
 }
 
-export const roleGuard: CanActivateFn = (route) => {
+export const roleGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.isAuthenticated()) {
-    return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: router.url } });
+    return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state?.url || router.url } });
   }
   const roles = route.data?.["roles"] as string[] | undefined;
   if (auth.hasAnyRole(roles)) return true;

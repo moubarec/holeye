@@ -172,6 +172,7 @@ export class B2bSupportComponent implements OnDestroy {
   }
 
   saveStatus(ticketId: string): void {
+    if (this.status() === 'CLOSED' && typeof window !== 'undefined' && !window.confirm(tr("Clôturer ce ticket ?"))) return;
     this.support.setStatus(ticketId, this.status()).subscribe({
       next: () => this.toast.success(tr("Statut mis à jour.")),
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Statut non mis à jour.")))
@@ -180,7 +181,10 @@ export class B2bSupportComponent implements OnDestroy {
 
   assign(ticketId: string): void {
     const id = this.assigneeId().trim();
-    if (!id) return;
+    if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id)) {
+      this.toast.warning(tr("Assignation impossible."), tr("Indiquez un identifiant utilisateur valide (UUID)."));
+      return;
+    }
     this.support.assign(ticketId, id).subscribe({
       next: () => this.toast.success(tr("Ticket assigné.")),
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Assignation impossible.")))

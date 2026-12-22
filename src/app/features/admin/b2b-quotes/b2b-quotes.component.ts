@@ -488,7 +488,7 @@ export class B2bQuotesComponent {
   }
 
   submitCreateQuote(): void {
-    if (!this.createValid()) return;
+    if (!this.createValid() || this.admin.saving()) return;
     const request: AdminQuoteCreateRequest = {
       userId: this.createUserId(),
       currency: 'EUR',
@@ -599,6 +599,7 @@ export class B2bQuotesComponent {
 
   updateStatus(quote: QuoteDto, status: string): void {
     if (!quote.id) return;
+    if (['DECLINED', 'CANCELLED'].includes(status.toUpperCase()) && typeof window !== 'undefined' && !window.confirm(tr("Confirmer ce changement de statut ? Il est irréversible."))) return;
     this.admin.updateQuoteStatus(quote.id, status).subscribe({
       next: (updated) => {
         this.select(updated);
@@ -635,6 +636,7 @@ export class B2bQuotesComponent {
 
   sendQuote(quote: QuoteDto): void {
     if (!quote.id) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Envoyer ce devis au client par e-mail ?"))) return;
     this.admin.sendQuote(quote.id).subscribe({
       next: (updated) => {
         this.select(updated);

@@ -1412,6 +1412,7 @@ export class B2bCatalogComponent {
   }
 
   deleteSeoEntry(entry: SeoMetadataDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette entrée SEO ?"))) return;
     this.catalog.deleteSeoEntry(entry.id).subscribe({
       next: () => {
         if (this.seoEditingId() === entry.id) this.resetSeoForm();
@@ -1461,6 +1462,7 @@ export class B2bCatalogComponent {
   }
 
   deleteAttributeSet(set: AttributeSetDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce jeu d’attributs ?"))) return;
     this.catalog.deleteAttributeSet(set.id).subscribe({
       next: () => {
         if (this.setEditingId() === set.id) this.resetSetForm();
@@ -1888,6 +1890,7 @@ export class B2bCatalogComponent {
   }
 
   deleteVariantDocument(document: ProductDocumentDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce document ?"))) return;
     this.catalog.deleteVariantDocument(document.id).subscribe({
       next: () => this.toast.success(tr("Document supprimé.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -1902,6 +1905,7 @@ export class B2bCatalogComponent {
   }
 
   deleteVariant(variant: ProductVariantDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette variante ?"))) return;
     this.catalog.deleteVariant(variant.id).subscribe({
       next: () => {
         if (this.varEditingId() === variant.id) this.resetVariantForm();
@@ -2020,6 +2024,7 @@ export class B2bCatalogComponent {
   }
 
   removeMedia(item: ProductMediaDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Retirer ce média du produit ?"))) return;
     this.catalog.removeProductMedia(item.id).subscribe({
       next: () => this.toast.success(tr("Média retiré du produit.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -2063,6 +2068,7 @@ export class B2bCatalogComponent {
   }
 
   deleteDocument(document: ProductDocumentDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce document ?"))) return;
     this.catalog.deleteProductDocument(document.id).subscribe({
       next: () => this.toast.success(tr("Document supprimé.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -2071,6 +2077,7 @@ export class B2bCatalogComponent {
 
   deleteProduct(product: ProductDto): void {
     if (!product.id) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce produit définitivement ?"))) return;
     this.catalog.deleteProduct(product.id).subscribe({
       next: () => {
         if (this.productEditingId() === product.id) this.resetProductForm();
@@ -2081,6 +2088,7 @@ export class B2bCatalogComponent {
   }
 
   deleteAttribute(attribute: AttributeDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cet attribut ?"))) return;
     this.catalog.deleteAttribute(attribute.id).subscribe({
       next: () => {
         if (this.attrEditingId() === attribute.id) this.resetAttrForm();
@@ -2155,6 +2163,7 @@ export class B2bCatalogComponent {
   }
 
   deleteTagGroup(group: TagGroupDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce groupe de tags ?"))) return;
     this.catalog.deleteTagGroup(group.id).subscribe({
       next: () => {
         if (this.groupEditingId() === group.id) this.resetGroupForm();
@@ -2202,6 +2211,7 @@ export class B2bCatalogComponent {
   }
 
   deleteTag(tag: TagDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce tag ?"))) return;
     this.catalog.deleteTag(tag.id).subscribe({
       next: () => {
         if (this.tagEditingId() === tag.id) this.resetTagForm();
@@ -2372,6 +2382,7 @@ export class B2bCatalogComponent {
   }
 
   removeCategoryMedia(item: CategoryMediaDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Retirer ce média de la catégorie ?"))) return;
     this.catalog.removeCategoryMedia(item.id).subscribe({
       next: () => this.toast.success(tr("Média retiré de la catégorie.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -2379,6 +2390,7 @@ export class B2bCatalogComponent {
   }
 
   submitDeleteCategory(category: CategoryHierarchyDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(this.deleteChildren() ? tr("Supprimer cette catégorie et ses sous-catégories ?") : tr("Supprimer cette catégorie ?"))) return;
     this.catalog.deleteCategory(category.id, this.deleteChildren()).subscribe({
       next: () => {
         this.deleteCategoryTarget.set(null);
@@ -2433,6 +2445,7 @@ export class B2bCatalogComponent {
   }
 
   deleteBrand(brand: BrandDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette marque ?"))) return;
     this.catalog.deleteBrand(brand.id).subscribe({
       next: () => {
         if (this.brandEditingId() === brand.id) this.resetBrandForm();

@@ -360,7 +360,10 @@ export class OrderDetailComponent implements OnDestroy {
   }
 
   canCancel(status?: string): boolean {
-    return ['CREATED', 'PENDING_PAYMENT', 'CONFIRMED', 'PAID'].includes(status ?? '');
+    const allowed = this.orders.allowedTransitions()?.allowedStatuses;
+    if (allowed && allowed.length > 0) return allowed.includes('CANCELLED');
+    // Backend (OrderStatusTransitionValidator): CANCELLED is reachable only before payment.
+    return ['CREATED', 'PENDING_PAYMENT', 'MANUAL_REVIEW', 'ON_HOLD'].includes((status ?? '').toUpperCase());
   }
 
   isPayableStatus(status?: string): boolean {
@@ -379,10 +382,14 @@ export class OrderDetailComponent implements OnDestroy {
   }
 
   reorder(id: string): void {
-    this.orders.reorder(id).subscribe({ next: () => this.router.navigateByUrl('/cart') });
+    this.orders.reorder(id).subscribe({
+      next: () => this.router.navigateByUrl('/cart'),
+      error: (error: unknown) => this.toast.error(tr("Réapprovisionnement impossible"), apiErrorMessage(error))
+    });
   }
 
   cancel(id: string): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’annulation de cette commande ?"))) return;
     this.orders.cancelOrder(id).subscribe({
       next: () => this.toast.success(tr("Commande annulée.")),
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error, tr("Cette commande ne peut pas être annulée.")))

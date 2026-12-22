@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminB2bService, CustomerGroup, KybStatus } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { B2BCompanyProfileDto, UserDto } from '../../../api/models';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials, money } from '../../../core/utils/format';
@@ -226,9 +227,9 @@ interface CustomerRow {
                       </div>
                     </div>
                     <div class="mt-2 grid grid-cols-3 gap-1">
-                      <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-1 py-1.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100" [disabled]="admin.saving()" (click)="setKyb(user, 'VERIFIED')">{{ 'Valider' | translate }}</button>
-                      <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-1 py-1.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100" [disabled]="admin.saving()" (click)="setKyb(user, 'IN_REVIEW')">{{ 'En revue' | translate }}</button>
-                      <button type="button" class="rounded-lg border border-red-200 bg-red-50 px-1 py-1.5 text-[10px] font-bold text-red-700 hover:bg-red-100" [disabled]="admin.saving()" (click)="setKyb(user, 'REJECTED')">{{ 'Refuser' | translate }}</button>
+                      <button type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-1 py-1.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100" [disabled]="admin.saving() || !isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="setKyb(user, 'VERIFIED')">{{ 'Valider' | translate }}</button>
+                      <button type="button" class="rounded-lg border border-amber-200 bg-amber-50 px-1 py-1.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100" [disabled]="admin.saving() || !isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="setKyb(user, 'IN_REVIEW')">{{ 'En revue' | translate }}</button>
+                      <button type="button" class="rounded-lg border border-red-200 bg-red-50 px-1 py-1.5 text-[10px] font-bold text-red-700 hover:bg-red-100" [disabled]="admin.saving() || !isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="setKyb(user, 'REJECTED')">{{ 'Refuser' | translate }}</button>
                     </div>
                   </div>
 
@@ -293,6 +294,9 @@ export class B2bCustomersComponent {
   readonly t = tr;
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService, { optional: true });
+  /** KYB status changes are SUPER_ADMIN-only on the backend. */
+  readonly isSuperAdmin = computed(() => this.auth?.hasAnyRole(['ROLE_SUPER_ADMIN']) ?? true);
 
   readonly initials = initials;
   readonly money = money;
@@ -385,10 +389,11 @@ export class B2bCustomersComponent {
     this.companyLoading.set(true);
     this.admin.loadCompanyProfile(user.id).subscribe({
       next: (profile) => {
+        if (this.selected()?.id !== user.id) return;
         this.companyProfile.set(profile);
         this.companyLoading.set(false);
       },
-      error: () => this.companyLoading.set(false)
+      error: () => { if (this.selected()?.id === user.id) this.companyLoading.set(false); }
     });
   }
 
@@ -413,6 +418,11 @@ export class B2bCustomersComponent {
   setKyb(user: UserDto, status: KybStatus): void {
     if (!user.id) return;
     const id = user.id;
+    if (status === 'REJECTED' && !this.kybReason().trim()) {
+      this.toast.warning(tr("Motif requis"), tr("Indiquez un motif pour rejeter la vérification KYB."));
+      return;
+    }
+    if (typeof window !== 'undefined' && !window.confirm(`${tr("Changer le statut KYB en")} ${status} ?`)) return;
     this.admin.updateKyb(id, status, {
       reason: this.kybReason().trim() || undefined,
       notes: this.kybNotes().trim() || undefined
@@ -443,6 +453,8 @@ export class B2bCustomersComponent {
 
   toggleAccess(user: UserDto): void {
     if (!user.id) return;
+    const msg = user.enabled === false ? tr("Réactiver ce compte ?") : tr("Suspendre ce compte ? L’utilisateur ne pourra plus se connecter.");
+    if (typeof window !== 'undefined' && !window.confirm(msg)) return;
     this.admin.toggleUserEnabled(user.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);

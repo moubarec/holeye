@@ -1,6 +1,6 @@
 import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, tap, throwError } from "rxjs";
+import { Observable, Subscription, finalize, forkJoin, tap, throwError } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import { Api } from '../../api/api';
 import {
@@ -49,7 +49,12 @@ export class CheckoutService {
     { index: 4 as CheckoutStep, label: tr("Confirmation"), hint: tr("Commande créée") }
   ];
 
+  private offersSubscription?: Subscription;
+  private lastOffersKey?: string;
+
   reset(clearPersisted = true): void {
+    this.offersSubscription?.unsubscribe();
+    this.lastOffersKey = undefined;
     this.session.set(null);
     this.preview.set(null);
     this.confirmedOrder.set(null);
@@ -211,7 +216,16 @@ export class CheckoutService {
       });
     }
 
-    forkJoin(requests.map((body) => this.api.invoke(previewPricing, { body }))).subscribe({
+    // Évite les requêtes redondantes (effet déclenché à chaque frappe) et les réponses
+    // désordonnées : on annule la requête précédente et on ignore les doublons identiques.
+    const key = JSON.stringify(requests);
+    if (key === this.lastOffersKey && (this.shippingOffersLoading() || this.shippingOffers().length > 0)) {
+      return;
+    }
+    this.lastOffersKey = key;
+    this.offersSubscription?.unsubscribe();
+
+    this.offersSubscription = forkJoin(requests.map((body) => this.api.invoke(previewPricing, { body }))).subscribe({
       next: (previews) => {
         const offers: ShippingOption[] = previews.map((preview, index) => {
           const body = requests[index];
@@ -231,6 +245,7 @@ export class CheckoutService {
         this.shippingOffersLoading.set(false);
       },
       error: (error: unknown) => {
+        this.lastOffersKey = undefined;
         this.shippingOffers.set([]);
         this.shippingOffersLoading.set(false);
         this.shippingOffersError.set(apiErrorMessage(error, tr("Offres de livraison indisponibles.")));
@@ -249,6 +264,19 @@ export class CheckoutService {
         this.confirmedOrder.set(order);
         this.step.set(4);
         this.clearPersistedSessionId();
+      }),
+      catchError((error: unknown) => {
+        // Un rejet métier (4xx, hors 409/429) est mis en cache par la clé d'idempotence :
+        // on la régénère pour permettre une nouvelle tentative après correction.
+        const status = (error as { status?: number })?.status ?? 0;
+        if (status >= 400 && status < 500 && status !== 409 && status !== 429) {
+          try {
+            sessionStorage.removeItem(`holeye.checkout.confirm.${sessionId}`);
+          } catch {
+            // ignore storage errors
+          }
+        }
+        return throwError(() => error);
       }),
       finalize(() => this.busy.set(false))
     );

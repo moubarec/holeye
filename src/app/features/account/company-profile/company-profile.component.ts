@@ -3,6 +3,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { CompanyProfileService } from '../../../core/services/company-profile.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -314,6 +315,7 @@ export class CompanyProfileComponent {
   readonly addressFormOpen = signal(false);
   readonly errors = signal<Record<string, string>>({});
   private initialized = false;
+  private savingAddress = false;
 
   readonly hasSiret = computed(() => this.draft().siret.replace(/\s/g, '').length === 14);
 
@@ -425,9 +427,15 @@ export class CompanyProfileComponent {
       this.toast.warning(tr("Adresse incomplète"), tr("Renseignez le nom, l’adresse, le code postal et la ville."));
       return;
     }
+    if (!/^[A-Za-z]{2}$/.test((draft.countryCode ?? '').trim())) {
+      this.toast.warning(tr("Adresse incomplète"), tr("Le code pays doit contenir 2 lettres (ex. FR)."));
+      return;
+    }
+    if (this.savingAddress) return;
+    this.savingAddress = true;
     const id = this.editingAddressId();
-    const payload = { ...draft, ...(id ? { id } : {}) };
-    this.company.saveAddress(payload).subscribe({
+    const payload = { ...draft, countryCode: draft.countryCode!.trim().toUpperCase(), ...(id ? { id } : {}) };
+    this.company.saveAddress(payload).pipe(finalize(() => { this.savingAddress = false; })).subscribe({
       next: () => {
         this.toast.success(id ? tr("Adresse mise à jour") : tr("Adresse ajoutée"), draft.addressName || `${draft.postalCode} ${draft.city}`);
         this.closeAddressForm();
@@ -438,6 +446,7 @@ export class CompanyProfileComponent {
 
   removeAddress(address: UserAddressDto): void {
     if (!address.id) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette adresse ?"))) return;
     this.company.removeAddress(address.id).subscribe({
       next: () => this.toast.info(tr("Adresse supprimée"), address.addressName || address.line1),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))

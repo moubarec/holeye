@@ -293,7 +293,7 @@ export class QuickOrderComponent {
   }
 
   submit(): void {
-    if (this.validLines().length === 0) return;
+    if (this.validLines().length === 0 || this.cart.mutating()) return;
     const payload = this.validLines().map((line) => ({
       sku: line.sku.trim().toUpperCase(),
       quantity: line.quantity

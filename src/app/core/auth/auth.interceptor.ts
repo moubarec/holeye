@@ -2,15 +2,24 @@ import { tr } from '../i18n/translation.service';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from "rxjs";
+import { catchError, of, switchMap, throwError } from "rxjs";
 import { AuthService } from '../services/auth.service';
 import { AUTH_RETRIED, SKIP_AUTH } from './auth-context';
+import { safeReturnUrl } from '../utils/safe-url';
+import { environment } from '../../../environments/environment';
+
+/** Ne jamais envoyer le jeton à un domaine tiers (Stripe, CDN...). */
+function isApiRequest(url: string): boolean {
+  if (!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) return true; // relative
+  const base = environment.apiUrl;
+  return Boolean(base) && url.startsWith(base);
+}
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (request.context.get(SKIP_AUTH)) {
+  if (request.context.get(SKIP_AUTH) || !isApiRequest(request.url)) {
     return next(request);
   }
 
@@ -30,7 +39,29 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
 
-      return auth.refreshOnce().pipe(
+      // Une autre requête a déjà renouvelé le jeton : on rejoue simplement avec le jeton courant.
+      const current = auth.accessToken();
+      const newToken$ =
+        current && current !== token
+          ? of(current)
+          : auth.refreshOnce().pipe(
+              // Seul l'échec du refresh lui-même invalide la session (pas l'échec de la requête rejouée).
+              catchError((refreshError: unknown) => {
+                // Une panne réseau/serveur (status 0 ou 5xx) ne doit pas déconnecter l'utilisateur.
+                const status = refreshError instanceof HttpErrorResponse ? refreshError.status : 401;
+                if (status === 0 || status >= 500) {
+                  return throwError(() => refreshError);
+                }
+                auth.clearSession();
+                const returnUrl = safeReturnUrl(router.url);
+                void router.navigate(['/auth/login'], {
+                  queryParams: { ...(returnUrl ? { returnUrl } : {}), expired: '1' }
+                });
+                return throwError(() => refreshError);
+              })
+            );
+
+      return newToken$.pipe(
         switchMap((newToken) =>
           next(
             request.clone({
@@ -38,14 +69,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
               context: request.context.set(AUTH_RETRIED, true)
             })
           )
-        ),
-        catchError((refreshError: unknown) => {
-          auth.clearSession();
-          void router.navigate(['/auth/login'], {
-            queryParams: { returnUrl: router.url, expired: '1' }
-          });
-          return throwError(() => refreshError);
-        })
+        )
       );
     })
   );

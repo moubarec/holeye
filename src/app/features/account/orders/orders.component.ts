@@ -66,7 +66,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
             class="input input-sm pl-8"
             [placeholder]="t('ID, PO, suivi, entreprise')"
             [ngModel]="search()"
-            (ngModelChange)="search.set($event.target.value)"
+            (ngModelChange)="search.set($event)"
             name="search"
           />
         </div>
@@ -284,12 +284,19 @@ export class OrdersComponent {
       }
     });
 
-    // Sync component filters to order service signals
-    effect(() => {
-      const f = this.filter();
-      const s = this.search();
-      this.orders.filterByStatus.set(f === 'ALL' ? null : f);
-      this.orders.filterSearch.set(s);
+    // The status chips (OPEN/SHIPPED/CLOSED) are client-side groups, not backend statuses:
+    // never forward them as `status` to the API. Only the search term is sent server-side
+    // (debounced), which reloads the first page.
+    let first = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    effect((onCleanup) => {
+      const s = this.search().trim();
+      if (first) { first = false; return; }
+      timer = setTimeout(() => {
+        this.orders.filterSearch.set(s);
+        this.orders.load(true);
+      }, 300);
+      onCleanup(() => clearTimeout(timer));
     });
   }
 
@@ -320,7 +327,8 @@ export class OrdersComponent {
   }
 
   canCancel(order: OrderDto): boolean {
-    return ['CREATED', 'PENDING_PAYMENT', 'ON_HOLD', 'PAID', 'VALIDATED'].includes(order.status ?? '');
+    // Backend (OrderStatusTransitionValidator): CANCELLED is reachable only before payment.
+    return ['CREATED', 'PENDING_PAYMENT', 'MANUAL_REVIEW', 'ON_HOLD'].includes((order.status ?? '').toUpperCase());
   }
 
   downloadInvoice(id: string | undefined): void {
@@ -341,6 +349,7 @@ export class OrdersComponent {
 
   cancel(order: OrderDto): void {
     if (!order.id) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’annulation de cette commande ?"))) return;
     this.orders.cancelOrder(order.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);

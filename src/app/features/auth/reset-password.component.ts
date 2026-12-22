@@ -64,6 +64,7 @@ export class ResetPasswordComponent {
 
   submit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
     if (this.password().length < 8) { this.error.set(tr("Le mot de passe doit contenir au moins 8 caractères.")); return; }
     if (this.password() !== this.confirm()) { this.error.set(tr("Les mots de passe ne correspondent pas.")); return; }
     this.submitting.set(true);

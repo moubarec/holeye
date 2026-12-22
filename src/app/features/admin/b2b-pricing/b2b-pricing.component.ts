@@ -523,8 +523,11 @@ export class B2bPricingComponent {
 
   promoFormValid(): boolean {
     if (!this.promoName().trim()) return false;
+    if (this.promoStartsAt() && this.promoEndsAt() && new Date(this.promoEndsAt()) < new Date(this.promoStartsAt())) return false;
     if (this.promoType() === 'FREE_SHIPPING') return true;
-    return this.promoValue() != null && Number(this.promoValue()) >= 0;
+    const value = this.promoValue();
+    if (value == null || !Number.isFinite(Number(value)) || Number(value) <= 0) return false;
+    return this.promoType() !== 'PERCENTAGE' || Number(value) <= 100;
   }
 
   submitPromotion(): void {
@@ -590,7 +593,7 @@ export class B2bPricingComponent {
         this.variants.set(list);
         this.variantCache.update((cache) => ({ ...cache, [productId]: list }));
       },
-      error: () => this.variants.set([]),
+      error: () => { this.variants.set([]); this.variantsLoading.set(false); },
       complete: () => this.variantsLoading.set(false)
     });
   }
@@ -755,7 +758,7 @@ export class B2bPricingComponent {
       .invoke(search1, { status: 'PUBLISHED', page: 0, size: 200, sort: "name,asc" })
       .subscribe({
         next: (result) => this.products.set(result.content ?? []),
-        error: (error: unknown) => this.toast.error(tr("Produits indisponibles"), apiErrorMessage(error)),
+        error: (error: unknown) => { this.productsLoading.set(false); this.toast.error(tr("Produits indisponibles"), apiErrorMessage(error)); },
         complete: () => this.productsLoading.set(false)
       });
   }

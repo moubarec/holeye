@@ -371,6 +371,12 @@ export class B2bSystemComponent {
 
   submitSlaConfig(): void {
     if (!this.slaName().trim() || this.slaThreshold() == null) return;
+    const threshold = Number(this.slaThreshold());
+    const escalation = this.slaEscalation();
+    if (!Number.isInteger(threshold) || threshold <= 0 || (escalation != null && (!Number.isInteger(Number(escalation)) || Number(escalation) < threshold))) {
+      this.toast.warning(tr("Seuils invalides"), tr("Le seuil doit être un entier positif et l’escalade doit être supérieure ou égale au seuil."));
+      return;
+    }
     const body: SlaConfigRequest = {
       name: this.slaName().trim(),
       orderStatus: this.slaOrderStatus(),
@@ -391,6 +397,7 @@ export class B2bSystemComponent {
   }
 
   deleteSlaConfig(config: SlaConfigDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette configuration SLA ?"))) return;
     this.system.deleteSlaConfig(config.id).subscribe({
       next: () => {
         if (this.slaEditingId() === config.id) this.resetSlaForm();
@@ -427,6 +434,8 @@ export class B2bSystemComponent {
   }
 
   evictAllCaches(): void {
+    if (!this.isSuperAdmin()) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Vider tous les caches ? Les performances seront dégradées temporairement."))) return;
     this.system.evictAllCaches().subscribe({
       next: () => this.toast.success(tr("Tous les caches ont été vidés.")),
       error: (error: unknown) => this.toast.error(tr("Vidage impossible"), apiErrorMessage(error))

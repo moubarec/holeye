@@ -3,6 +3,7 @@ import { Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as 
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
+import { LocaleService } from './locale.service';
 import { CartDto } from '../../api/models';
 import { AuthService } from './auth.service';
 import { CartService } from './cart.service';
@@ -47,7 +48,8 @@ function setup(authenticated: boolean) {
       { provide: EffectScheduler, useValue: effectScheduler },
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: Api, useValue: api },
-      { provide: AuthService, useValue: { isAuthenticated } }
+      { provide: AuthService, useValue: { isAuthenticated } },
+      { provide: LocaleService, useValue: { currency: () => 'EUR' } }
     ]
   });
   const service = runInInjectionContext(injector, () => new CartService());

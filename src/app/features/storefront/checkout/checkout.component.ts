@@ -1,4 +1,5 @@
 import { tr } from '../../../core/i18n/translation.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -631,6 +632,7 @@ export class CheckoutComponent {
   readonly t = tr;
   readonly checkout = inject(CheckoutService);
   readonly cart = inject(CartService);
+  private readonly locale = inject(LocaleService);
   readonly company = inject(CompanyProfileService);
   private readonly auth = inject(AuthService);
   private readonly orders = inject(OrderService);
@@ -880,6 +882,7 @@ export class CheckoutComponent {
   }
 
   submitShipping(): void {
+    if (this.checkout.busy()) return;
     if (!this.shippingValid()) {
       this.toast.warning(tr("Adresse incomplète"), tr("Renseignez tous les champs obligatoires de livraison."));
       return;
@@ -888,7 +891,7 @@ export class CheckoutComponent {
     this.checkout
       .start({
         email: draft.email,
-        currency: 'EUR',
+        currency: this.locale.currency() || 'EUR',
         shippingAddress: draft.shippingAddress,
         billingAddress: this.billingAddress(),
         shippingCarrier: draft.shippingCarrier,
@@ -906,7 +909,7 @@ export class CheckoutComponent {
 
   submitPayment(): void {
     const session = this.checkout.session();
-    if (!session?.id) return;
+    if (!session?.id || this.checkout.busy()) return;
     if (!this.paymentValid()) {
       this.toast.warning(tr("Paiement incomplet"), tr("Sélectionnez une condition de règlement."));
       return;
@@ -915,7 +918,7 @@ export class CheckoutComponent {
     this.checkout
       .savePayment(session.id, {
         email: draft.email,
-        currency: 'EUR',
+        currency: this.locale.currency() || 'EUR',
         paymentMethod: draft.paymentMethod,
         manualPaymentMethod: draft.manualPaymentMethod,
         customerPoNumber: draft.customerPoNumber || undefined,
@@ -927,7 +930,7 @@ export class CheckoutComponent {
           const current = this.checkout.session();
           if (current?.id) this.checkout.loadReview(current.id);
           this.checkout.fetchPreview({
-            currency: 'EUR',
+            currency: this.locale.currency() || 'EUR',
             shippingAddress: draft.shippingAddress,
             billingAddress: this.billingAddress(),
             shippingCarrier: draft.shippingCarrier,
@@ -943,7 +946,7 @@ export class CheckoutComponent {
 
   confirmOrder(): void {
     const session = this.checkout.session();
-    if (!session?.id) return;
+    if (!session?.id || this.checkout.busy() || this.checkout.confirmedOrder()) return;
     this.checkout.confirm(session.id).subscribe({
       next: (order) => {
         this.cart.load(true);
@@ -1024,7 +1027,7 @@ export class CheckoutComponent {
   private refreshShippingOffers(): void {
     const draft = this.draft();
     this.checkout.fetchShippingOffers({
-      currency: 'EUR',
+      currency: this.locale.currency() || 'EUR',
       shippingAddress: draft.shippingAddress,
       billingAddress: this.billingAddress(),
       shippingCarrier: 'SERVER',

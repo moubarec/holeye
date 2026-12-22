@@ -70,8 +70,10 @@ export class RegisterComponent {
 
   submit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
     this.error.set(null);
     const body = { firstName: this.firstName().trim(), lastName: this.lastName().trim(), email: this.email().trim(), password: this.password() };
+    if (body.password.length < 8) { this.error.set(tr("Le mot de passe doit contenir au moins 8 caractères.")); return; }
     if (!body.firstName || !body.lastName || !body.email || !body.password) { this.error.set(tr("Tous les champs sont requis.")); return; }
     this.submitting.set(true);
     this.auth.register(body).subscribe({

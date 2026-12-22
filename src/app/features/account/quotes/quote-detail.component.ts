@@ -27,8 +27,12 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         </div>
         @if (quotes.current(); as quote) {
           <div class="flex gap-2">
-            <button type="button" class="btn-outline" [disabled]="quotes.saving()" (click)=\"addToCart(quote.id!)\">{{ 'Ajouter au panier' | translate }}</button>
-            <button type="button" class="btn-primary" [disabled]=\"quotes.saving() || quote.status === 'CONVERTED' || quote.status === 'CANCELLED' || quote.status === 'DECLINED'\" (click)=\"convertToOrder(quote.id!)\">{{ 'Convertir en commande' | translate }}</button>
+            @if (quote.status === 'SENT') {
+              <button type="button" class="btn-primary" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'accept')">{{ 'Accepter le devis' | translate }}</button>
+              <button type="button" class="btn-outline" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'decline')">{{ 'Refuser le devis' | translate }}</button>
+            }
+            <button type="button" class="btn-outline" [disabled]="quotes.saving() || isClosed(quote.status)" (click)="addToCart(quote.id!)">{{ 'Ajouter au panier' | translate }}</button>
+            <button type="button" class="btn-primary" [disabled]="quotes.saving() || quote.status !== 'ACCEPTED'" [attr.title]="quote.status !== 'ACCEPTED' ? t('Le devis doit être accepté pour être converti.') : null" (click)="convertToOrder(quote.id!)">{{ 'Convertir en commande' | translate }}</button>
           </div>
         }
       </div>
@@ -90,6 +94,19 @@ export class QuoteDetailComponent {
     effect(() => { const id = this.id(); if (id) this.quotes.loadOne(id); });
   }
 
+  isClosed(status?: string | null): boolean {
+    return status === 'CONVERTED' || status === 'CANCELLED' || status === 'DECLINED';
+  }
+
+  respond(id: string, decision: 'accept' | 'decline'): void {
+    const question = decision === 'accept' ? tr("Accepter ce devis ?") : tr("Refuser ce devis ?");
+    if (typeof window !== 'undefined' && !window.confirm(question)) return;
+    this.quotes.respond(id, decision).subscribe({
+      next: () => this.toast.success(decision === 'accept' ? tr("Devis accepté.") : tr("Devis refusé.")),
+      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Action impossible.")))
+    });
+  }
+
   addToCart(id: string): void {
     this.quotes.addToCart(id).subscribe({
       next: (cartDto) => { this.cart.cart.set(cartDto); this.toast.success(tr("Devis ajouté au panier.")); void this.router.navigate(['/cart']); },
@@ -98,6 +115,7 @@ export class QuoteDetailComponent {
   }
 
   convertToOrder(id: string): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Convertir ce devis en commande (paiement par virement) ?"))) return;
     // Contract requires a CheckoutRequest body; use the same server-shipping defaults
     // as the cart/checkout flow (no real address/payment capture on this screen).
     this.quotes.convertToOrder(id, {

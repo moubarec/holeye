@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { AdminB2bService, CustomerGroup, KybStatus } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials } from '../../../core/utils/format';
 import { B2BCompanyProfileDto, UserAddressDto, UserDto } from '../../../api/models';
@@ -56,7 +57,7 @@ type AdminRole = UserDto["role"];
                     </div>
                   </td>
                   <td class="px-4 py-2">
-                    <select class="input input-sm" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" [disabled]="admin.saving()" [name]="'role-' + u.id">
+                    <select class="input input-sm" [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" [disabled]="admin.saving() || !isSuperAdmin()" [name]="'role-' + u.id">
                       @for (r of roles; track r) {
                         <option [value]="r">{{ r }}</option>
                       }
@@ -124,7 +125,7 @@ type AdminRole = UserDto["role"];
                 <div class="mt-2 space-y-2 text-xs">
                   <label class="block">
                     <span class="text-ink-500">{{ 'Rôle' | translate }}</span>
-                    <select class="input input-sm mt-1 w-full" [ngModel]="user.role" (ngModelChange)="changeDetailRole($event)" [disabled]="admin.saving()" name="detailRole">
+                    <select class="input input-sm mt-1 w-full" [ngModel]="user.role" (ngModelChange)="changeDetailRole($event)" [disabled]="admin.saving() || !isSuperAdmin()" name="detailRole">
                       @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
                     </select>
                   </label>
@@ -144,7 +145,7 @@ type AdminRole = UserDto["role"];
                 @if (companyProfile(); as company) {
                   <label class="mt-2 block text-xs">
                     <span class="text-ink-500">{{ 'Statut' | translate }}</span>
-                    <select class="input input-sm mt-1 w-full" [ngModel]="company.kybStatus || 'NOT_STARTED'" (ngModelChange)="changeKybStatus($event)" [disabled]="admin.saving()" name="detailKyb">
+                    <select class="input input-sm mt-1 w-full" [ngModel]="company.kybStatus || 'NOT_STARTED'" (ngModelChange)="changeKybStatus($event)" [disabled]="admin.saving() || !isSuperAdmin()" name="detailKyb">
                       @for (status of kybStatuses; track status) { <option [value]="status">{{ status }}</option> }
                     </select>
                   </label>
@@ -164,6 +165,9 @@ export class B2bUsersComponent {
   readonly t = tr;
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService, { optional: true });
+  /** Role changes and KYB status changes are SUPER_ADMIN-only on the backend. */
+  readonly isSuperAdmin = computed(() => this.auth?.hasAnyRole(['ROLE_SUPER_ADMIN']) ?? true);
   readonly formatDate = formatDate;
   readonly initials = initials;
   readonly roles: AdminRole[] = ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN', 'ROLE_MODERATOR', 'ROLE_SUPPORT', 'ROLE_BUSINESS'];
@@ -245,7 +249,7 @@ export class B2bUsersComponent {
 
   changeKybStatus(status: KybStatus): void {
     const user = this.detailUser();
-    if (!user?.id) return;
+    if (!user?.id || !this.isSuperAdmin()) return;
     this.admin.updateKyb(user.id, status).subscribe({
       next: (company) => {
         this.companyProfile.set(company);
@@ -256,7 +260,8 @@ export class B2bUsersComponent {
   }
 
   changeRole(user: UserDto, role: AdminRole): void {
-    if (!user.id || user.role === role) return;
+    if (!user.id || user.role === role || !this.isSuperAdmin()) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer le changement de rôle ?"))) return;
     this.admin.changeUserRole(user.id, role).subscribe({
       next: (updated) => {
         this.users.update((items) => items.map((u) => (u.id === updated.id ? updated : u)));
@@ -269,6 +274,7 @@ export class B2bUsersComponent {
 
   toggle(user: UserDto): void {
     if (!user.id) return;
+    if (user.enabled && typeof window !== 'undefined' && !window.confirm(tr("Suspendre ce compte ? L’utilisateur ne pourra plus se connecter."))) return;
     this.admin.toggleUserEnabled(user.id).subscribe({
       next: (updated) => {
         this.users.update((items) => items.map((u) => (u.id === updated.id ? { ...u, enabled: updated.enabled } : u)));

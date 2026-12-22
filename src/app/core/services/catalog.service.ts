@@ -1,6 +1,6 @@
 import { tr } from '../i18n/translation.service';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { Observable, finalize, tap } from "rxjs";
+import { Observable, Subscription, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AttributeDto,
@@ -114,6 +114,8 @@ export class CatalogService {
   });
 
   private taxonomyLoaded = false;
+  private searchSub?: Subscription;
+  private productSubs: Subscription[] = [];
   private lastLanguage: string | null = null;
 
   constructor() {
@@ -216,6 +218,8 @@ export class CatalogService {
   search(append = false): void {
     const filters = this.filters();
     const page = append ? filters.page + 1 : 0;
+    // Annule la recherche précédente : évite qu'une réponse tardive écrase la plus récente.
+    this.searchSub?.unsubscribe();
     if (append) {
       this.loadingMore.set(true);
     } else {
@@ -223,7 +227,7 @@ export class CatalogService {
     }
     this.error.set(null);
 
-    this.searchPublished({
+    this.searchSub = this.searchPublished({
       query: filters.query.trim() || undefined,
       categoryId: filters.categoryIds.length ? filters.categoryIds : undefined,
       brandId: filters.brandId || undefined,
@@ -265,6 +269,9 @@ export class CatalogService {
   }
 
   loadProduct(id: string): void {
+    // Annule les requêtes du produit précédent (navigation rapide entre fiches).
+    this.productSubs.forEach((subscription) => subscription.unsubscribe());
+    this.productSubs = [];
     this.productLoading.set(true);
     this.product.set(null);
     this.variants.set([]);
@@ -273,7 +280,7 @@ export class CatalogService {
     this.media.set([]);
     this.related.set([]);
     this.effectivePrice.set(null);
-    this.api
+    const productSub = this.api
       .invoke(getById3, { id, locale: this.locale.language() })
       .pipe(finalize(() => this.productLoading.set(false)))
       .subscribe({
@@ -287,16 +294,21 @@ export class CatalogService {
           this.product.set(null);
         }
       });
-    this.api.invoke(getActiveVariants, { productId: id }).subscribe({
+    // variantsLoaded doit passer à true aussi en cas d'erreur, sinon la fiche produit
+    // n'initialise jamais la quantité/le prix (complete n'est pas émis sur erreur).
+    const variantsSub = this.api.invoke(getActiveVariants, { productId: id }).subscribe({
       next: (variants) => this.variants.set((variants ?? []).filter((variant) => variant.isActive !== false)),
-      error: () => this.variants.set([]),
+      error: () => {
+        this.variants.set([]);
+        this.variantsLoaded.set(true);
+      },
       complete: () => this.variantsLoaded.set(true)
     });
-    this.api.invoke(listByProduct, { productId: id }).subscribe({
+    const docsSub = this.api.invoke(listByProduct, { productId: id }).subscribe({
       next: (documents) => this.documents.set(documents),
       error: () => undefined
     });
-    this.api.invoke(getProductMedia, { productId: id }).subscribe({
+    const mediaSub = this.api.invoke(getProductMedia, { productId: id }).subscribe({
       next: (media) =>
         this.media.set(
           [...(media ?? [])].sort((a, b) => {
@@ -306,6 +318,7 @@ export class CatalogService {
         ),
       error: () => this.media.set([])
     });
+    this.productSubs = [productSub, variantsSub, docsSub, mediaSub];
   }
 
   resolveSlug(slug: string): Observable<SeoMetadataDto> {
@@ -374,7 +387,7 @@ export class CatalogService {
         productId,
         variantId: variantId || undefined,
         quantity: Math.max(1, quantity),
-        currency: 'EUR'
+        currency: this.locale.currency() || 'EUR'
       })
       .pipe(
         tap((price) => this.effectivePrice.set(price)),

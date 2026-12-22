@@ -54,6 +54,7 @@ export class ForgotPasswordComponent {
 
   submit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
     const email = this.email().trim();
     if (!email) { this.error.set('Adresse e-mail requise.'); return; }
     this.submitting.set(true);

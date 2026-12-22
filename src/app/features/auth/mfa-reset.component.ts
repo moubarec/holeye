@@ -70,6 +70,7 @@ export class MfaResetComponent {
 
   request(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
     this.submitting.set(true);
     this.error.set(null);
     this.auth.requestMfaReset(this.email().trim(), this.password()).subscribe({
@@ -79,6 +80,7 @@ export class MfaResetComponent {
   }
 
   confirm(): void {
+    if (this.submitting()) return;
     this.submitting.set(true);
     this.error.set(null);
     this.auth.confirmMfaReset(this.token).subscribe({

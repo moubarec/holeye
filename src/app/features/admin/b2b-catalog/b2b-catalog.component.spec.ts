@@ -15,6 +15,7 @@ function node(id: string, parentId: string | null, children: CategoryHierarchyDt
 }
 
 function setup(tree: CategoryHierarchyDto[]) {
+  vi.stubGlobal('confirm', vi.fn(() => true));
   const categoryTree = signal(tree);
   const catalogStub: Record<string, unknown> = {
     categoryTree,

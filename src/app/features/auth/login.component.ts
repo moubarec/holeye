@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { safeReturnUrl } from '../../core/utils/safe-url';
 import { environment } from '../../../environments/environment';
 import { IconComponent } from '../../shared/components/icon.component';
 
@@ -264,6 +265,7 @@ export class LoginComponent {
 
   submitMfa(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
     if (!this.mfaToken) {
       this.error.set(tr("Jeton MFA absent. Recommencez la connexion."));
       return;
@@ -293,8 +295,8 @@ export class LoginComponent {
   private completeLogin(): void {
     this.auth.loadProfile().subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const target = returnUrl && returnUrl.startsWith('/') ? returnUrl : this.auth.isAdmin() ? '/admin' : '/';
+        const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+        const target = returnUrl ?? (this.auth.isAdmin() ? '/admin' : '/');
         this.toast.success(tr("Bienvenue"), tr("Votre espace professionnel est prêt."));
         void this.router.navigateByUrl(target);
       },

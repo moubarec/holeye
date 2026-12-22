@@ -66,10 +66,16 @@ export class ContactComponent {
 
   submit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
+    const body = { name: this.name().trim(), email: this.email().trim(), subject: this.subject().trim(), message: this.message().trim() };
+    if (!body.name || !body.subject || !body.message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+      this.error.set(tr("Renseignez tous les champs avec une adresse e-mail valide."));
+      return;
+    }
     this.submitting.set(true);
     this.error.set(null);
     this.api.invoke(contactUsControllerSubmit, {
-      body: { name: this.name().trim(), email: this.email().trim(), subject: this.subject().trim(), message: this.message().trim() }
+      body
     }, contextWithoutAuth()).subscribe({
       next: () => { this.sent.set(true); this.submitting.set(false); },
       error: (err: unknown) => { this.error.set(apiErrorMessage(err, tr("Message non envoyé."))); this.submitting.set(false); }

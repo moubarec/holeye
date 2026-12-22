@@ -34,6 +34,7 @@ const company = {
 } as B2BCompanyProfileDto;
 
 function setup() {
+  vi.stubGlobal('confirm', vi.fn(() => true));
   const adminStub = {
     saving: signal(false),
     listUsersForRoles: vi.fn(() => of({ content: [baseUser], page: { totalElements: 1 } })),

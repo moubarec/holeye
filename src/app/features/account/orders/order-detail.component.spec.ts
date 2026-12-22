@@ -107,6 +107,7 @@ describe('OrderDetailComponent consistency', () => {
 
   it('surfaces backend errors for cancel and download failures', () => {
     const { component, ordersStub, toast } = setup();
+    vi.stubGlobal('confirm', vi.fn(() => true));
     ordersStub.cancelOrder.mockReturnValueOnce(
       throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Commande déjà annulée' } }))
     );

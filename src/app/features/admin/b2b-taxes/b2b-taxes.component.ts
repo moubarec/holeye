@@ -48,7 +48,7 @@ import { TaxDto } from '../../../api/models';
                   <td class="px-4 py-2 font-medium text-ink-900">{{ tax.name }}</td>
                   <td class="px-4 py-2 text-ink-600">{{ zoneLabel(tax) }}</td>
                   <td class="px-4 py-2 font-mono text-[10px] text-ink-500">{{ tax.taxCode || '—' }}</td>
-                  <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(tax.rate) }} %</td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(tax.rate, 2) }} %</td>
                   <td class="px-4 py-2 text-ink-600">{{ tax.applicableToShipping ? t('Oui') : t('Non') }}</td>
                   <td class="px-4 py-2">
                     <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="tax.active ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ tax.active ? t('Actif') : t('Inactif') }}</span>
@@ -132,7 +132,7 @@ export class B2bTaxesComponent {
   }
 
   formValid(): boolean {
-    return this.name().trim().length > 0 && this.countryCode().trim().length >= 2 && this.rate() != null && Number(this.rate()) >= 0;
+    return this.name().trim().length > 0 && this.countryCode().trim().length >= 2 && this.rate() != null && Number(this.rate()) >= 0 && Number(this.rate()) <= 100;
   }
 
   zoneLabel(tax: TaxDto): string {
@@ -164,6 +164,7 @@ export class B2bTaxesComponent {
   }
 
   saveTax(): void {
+    if (!this.formValid()) return;
     const body = {
       name: this.name().trim(),
       countryCode: this.countryCode().trim().toUpperCase(),
@@ -186,6 +187,7 @@ export class B2bTaxesComponent {
   }
 
   deleteTax(tax: TaxDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce barème de taxe ?"))) return;
     this.taxes.delete(tax.id).subscribe({
       next: () => {
         if (this.editingId() === tax.id) this.resetForm();

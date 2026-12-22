@@ -1,6 +1,9 @@
 import { tr } from '../i18n/translation.service';
+import { LocaleService } from './locale.service';
 import { inject, Injectable, signal } from '@angular/core';
-import { Subscription, finalize, interval, switchMap, takeWhile } from "rxjs";
+import { Subscription, finalize, interval, switchMap, take, takeWhile } from "rxjs";
+
+const MAX_POLL_ATTEMPTS = 150;
 import { Api } from '../../api/api';
 import { OrderDto } from '../../api/models';
 import { orderControllerGetOrder as getOrder } from '../../api/fn/orders/order-controller-get-order';
@@ -46,9 +49,11 @@ export class PaymentFlowService {
   private readonly api = inject(Api);
   private readonly payments = inject(PaymentService);
   private readonly stripe = inject(StripeService);
+  private readonly locale = inject(LocaleService);
   private pollSubscription?: Subscription;
   private stripeContext?: StripePaymentContext;
   private billing: StripeBillingDetails = {};
+  private stripeMounting = false;
 
   readonly orderId = signal<string | null>(null);
   readonly status = signal<string | null>(null);
@@ -146,8 +151,9 @@ export class PaymentFlowService {
     if (!container || !secret || !method || method === 'MANUAL' || !this.stripe.isConfigured()) {
       return;
     }
-    if (this.stripeContext) return;
+    if (this.stripeContext || this.stripeMounting) return;
 
+    this.stripeMounting = true;
     try {
       this.stripeContext = (await this.stripe.mount(container, method)) ?? undefined;
       this.stripeMounted.set(Boolean(this.stripeContext));
@@ -156,6 +162,8 @@ export class PaymentFlowService {
       }
     } catch (error) {
       this.error.set(apiErrorMessage(error, tr("Impossible de charger le formulaire Stripe.")));
+    } finally {
+      this.stripeMounting = false;
     }
   }
 
@@ -168,6 +176,7 @@ export class PaymentFlowService {
       return;
     }
 
+    if (this.stripeConfirming()) return; // anti double-soumission du paiement
     this.stripeConfirming.set(true);
     this.error.set(null);
     const result = await this.stripe.confirm(context, secret, this.billing, this.orderId() ?? undefined);
@@ -238,6 +247,7 @@ export class PaymentFlowService {
     this.polling.set(true);
     this.pollSubscription = interval(4000)
       .pipe(
+        take(MAX_POLL_ATTEMPTS), // borne le polling (~10 min) pour éviter une boucle infinie
         switchMap(() => this.fetchOrder(orderId, currency)),
         takeWhile((order) => !isSettledPaymentStatus(this.readStatus(order)), true),
         finalize(() => this.polling.set(false))
@@ -251,7 +261,7 @@ export class PaymentFlowService {
   }
 
   private fetchOrder(orderId: string, currency?: string) {
-    return this.api.invoke(getOrder, { id: orderId, currency: currency ?? 'EUR' });
+    return this.api.invoke(getOrder, { id: orderId, currency: currency ?? (this.locale.currency() || 'EUR') });
   }
 
   private stopPolling(): void {

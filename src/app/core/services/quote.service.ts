@@ -1,6 +1,6 @@
 import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal, computed } from '@angular/core';
-import { Observable, finalize } from "rxjs";
+import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
 import { CartDto, CheckoutRequest, OrderDto, QuoteDto } from '../../api/models';
 import { quoteControllerListQuotes as listQuotes } from '../../api/fn/quotes/quote-controller-list-quotes';
@@ -8,6 +8,8 @@ import { quoteControllerCreateQuote as createQuote } from '../../api/fn/quotes/q
 import { quoteControllerGetQuote as getQuote } from '../../api/fn/quotes/quote-controller-get-quote';
 import { quoteControllerAddQuoteToCart as addQuoteToCart } from '../../api/fn/quotes/quote-controller-add-quote-to-cart';
 import { quoteControllerConvertQuoteToOrder as convertQuoteToOrder } from '../../api/fn/quotes/quote-controller-convert-quote-to-order';
+import { quoteControllerAcceptQuote as acceptQuote } from '../../api/fn/quotes/quote-controller-accept-quote';
+import { quoteControllerDeclineQuote as declineQuote } from '../../api/fn/quotes/quote-controller-decline-quote';
 import { minorToMajor, majorToMinor } from '../utils/format';
 
 @Injectable({ providedIn: "root" })
@@ -77,6 +79,15 @@ export class QuoteService {
   convertToOrder(id: string, body: CheckoutRequest): Observable<OrderDto> {
     this.saving.set(true);
     return this.api.invoke(convertQuoteToOrder, { id, body }).pipe(
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  /** Customer decision on a SENT quote. */
+  respond(id: string, decision: 'accept' | 'decline'): Observable<QuoteDto> {
+    this.saving.set(true);
+    return this.api.invoke(decision === 'accept' ? acceptQuote : declineQuote, { id }).pipe(
+      tap((quote) => this.current.set(quote)),
       finalize(() => this.saving.set(false))
     );
   }

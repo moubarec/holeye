@@ -134,6 +134,7 @@ export class SupportTicketsComponent implements OnDestroy {
   readonly orderId = signal('');
   readonly priority = signal<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   readonly message = signal('');
+  private sendingMessage = false;
 
   constructor() {
     this.tickets.load();
@@ -180,6 +181,11 @@ export class SupportTicketsComponent implements OnDestroy {
 
   create(event: Event): void {
     event.preventDefault();
+    if (this.tickets.saving()) return;
+    if (!this.subject().trim() || !this.description().trim()) {
+      this.toast.warning(tr("Ticket incomplet"), tr("Renseignez le sujet et la description."));
+      return;
+    }
     this.tickets.create({
       subject: this.subject().trim(),
       description: this.description().trim(),
@@ -194,10 +200,11 @@ export class SupportTicketsComponent implements OnDestroy {
   send(event: Event, ticketId: string): void {
     event.preventDefault();
     const content = this.message().trim();
-    if (!content) return;
+    if (!content || this.sendingMessage) return;
+    this.sendingMessage = true;
     this.tickets.postMessage(ticketId, content).subscribe({
-      next: () => { this.message.set(''); this.toast.success(tr("Message envoyé.")); },
-      error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Message non envoyé.")))
+      next: () => { this.sendingMessage = false; this.message.set(''); this.toast.success(tr("Message envoyé.")); },
+      error: (err: unknown) => { this.sendingMessage = false; this.toast.error(apiErrorMessage(err, tr("Message non envoyé."))); }
     });
   }
 }

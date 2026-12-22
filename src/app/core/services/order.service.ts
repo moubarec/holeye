@@ -120,7 +120,7 @@ export class OrderService {
 
   loadOne(id: string): void {
     this.loading.set(true);
-    this.current.set(null);
+    if (this.current()?.id !== id) this.current.set(null);
     this.api
       .invoke(getOrder, { id, currency: 'EUR' })
       .pipe(finalize(() => this.loading.set(false)))

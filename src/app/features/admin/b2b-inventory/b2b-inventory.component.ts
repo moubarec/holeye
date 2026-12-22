@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminInventoryService } from '../../../core/services/admin-inventory.service';
 import { AdminCatalogService } from '../../../core/services/admin-catalog.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, majorToMinor, numberFr } from '../../../core/utils/format';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
@@ -107,7 +108,7 @@ interface InventorySection {
                       <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(row.reorderLevel ?? 0) }} / {{ numberFr(row.safetyStock ?? 0) }}</td>
                       <td class="px-4 py-2 text-ink-500">{{ formatDate(row.lastCountedAt) }}</td>
                       <td class="px-4 py-2 text-right">
-                        <button class="btn-ghost btn-xs" type="button" (click)="selectAdjustRow(row)">{{ 'Ajuster' | translate }}</button>
+                        <button class="btn-ghost btn-xs" type="button" [disabled]="!isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="selectAdjustRow(row)">{{ 'Ajuster' | translate }}</button>
                         <button class="btn-ghost btn-xs" type="button" (click)="selectPolicyRow(row)">{{ 'Politique' | translate }}</button>
                       </td>
                     </tr>
@@ -731,6 +732,9 @@ export class B2bInventoryComponent {
   readonly inventory = inject(AdminInventoryService);
   private readonly catalog = inject(AdminCatalogService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService, { optional: true });
+  /** Stock adjustment (POST /stock/adjust) is SUPER_ADMIN-only on the backend. */
+  readonly isSuperAdmin = computed(() => this.auth?.hasAnyRole(['ROLE_SUPER_ADMIN']) ?? true);
   readonly formatDate = formatDate;
   readonly numberFr = numberFr;
 
@@ -1132,6 +1136,7 @@ export class B2bInventoryComponent {
   }
 
   cancelWave(wave: PickWaveDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Annuler cette vague de préparation ?"))) return;
     this.inventory.cancelWave(wave.id).subscribe({
       next: () => this.toast.success(tr("Vague annulée.")),
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
@@ -1140,7 +1145,13 @@ export class B2bInventoryComponent {
 
   submitAdjust(row: StockDto): void {
     const quantity = this.adjustQuantity();
-    if (quantity == null || !this.adjustReason().trim()) return;
+    if (quantity == null || !this.adjustReason().trim() || !this.isSuperAdmin()) return;
+    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 0) {
+      this.toast.warning(tr("Quantité invalide"), tr("Indiquez une quantité entière positive ou nulle."));
+      return;
+    }
+    if (this.inventory.saving()) return;
+    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’ajustement du stock ? Il sera tracé dans l’audit."))) return;
     this.inventory
       .adjustStock({
         stockId: row.id,
@@ -1159,7 +1170,11 @@ export class B2bInventoryComponent {
 
   submitSetStock(): void {
     const quantity = this.setQuantity();
-    if (quantity == null || !this.setWarehouseId()) return;
+    if (quantity == null || !this.setWarehouseId() || !this.setProductId().trim()) return;
+    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 0) {
+      this.toast.warning(tr("Quantité invalide"), tr("Indiquez une quantité entière positive ou nulle."));
+      return;
+    }
     this.inventory
       .setProductStock({ productId: this.setProductId().trim(), warehouseId: this.setWarehouseId(), quantity: Number(quantity) })
       .subscribe({
@@ -1170,7 +1185,10 @@ export class B2bInventoryComponent {
 
   submitTransfer(): void {
     const quantity = this.transferQuantity();
-    if (!quantity || !this.transferFromId() || this.transferFromId() === this.transferToId()) return;
+    if (!quantity || !Number.isInteger(Number(quantity)) || Number(quantity) <= 0 || !this.transferProductId().trim() || !this.transferFromId() || !this.transferToId() || this.transferFromId() === this.transferToId()) {
+      this.toast.warning(tr("Transfert invalide"), tr("Produit, entrepôts distincts et quantité entière positive requis."));
+      return;
+    }
     this.inventory
       .transferStock({
         productId: this.transferProductId().trim(),

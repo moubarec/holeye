@@ -14,6 +14,7 @@ export interface PromotionDto {
   excludeDiscountedItems: boolean;
   id: string;
   maxUses?: (number | null);
+  maxUsesPerCustomer?: (number | null);
   minOrderAmountMinor?: (number | null);
   name?: (string | null);
   priority?: (number | null);

@@ -294,6 +294,10 @@ export class B2bFinanceComponent {
   }
 
   load(): void {
+    if (this.periodStart() && this.periodEnd() && this.periodStart() > this.periodEnd()) {
+      this.toast.warning(tr("Période invalide"), tr("La date de début doit précéder la date de fin."));
+      return;
+    }
     this.finance.loadReports(this.periodStart() || undefined, this.periodEnd() || undefined);
   }
 
@@ -327,6 +331,7 @@ export class B2bFinanceComponent {
   saveEvidence(dispute: PaymentDisputeDto): void {
     const body: Record<string, string> = {};
     for (const entry of this.evidenceEntries()) body[entry.key] = entry.value;
+    if (this.submitEvidence() && typeof window !== 'undefined' && !window.confirm(tr("Soumettre les preuves à l’émetteur ? Cette action est définitive."))) return;
     this.finance.addDisputeEvidence(dispute.id, body, this.submitEvidence()).subscribe({
       next: (updated) => {
         this.finance.disputes.update((items) => items.map((item) => (item.id === updated.id ? updated : item)));
@@ -350,7 +355,10 @@ export class B2bFinanceComponent {
 
   createSchedule(): void {
     const recipientEmail = this.scheduleRecipient().trim().toLowerCase();
-    if (!recipientEmail) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+      this.toast.warning(tr("E-mail invalide"), tr("Indiquez une adresse e-mail valide."));
+      return;
+    }
     this.finance.createSchedule({
       reportType: this.scheduleReportType(),
       frequency: this.scheduleFrequency(),
@@ -373,6 +381,7 @@ export class B2bFinanceComponent {
   }
 
   deleteSchedule(schedule: ReportScheduleConfigDto): void {
+    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce rapport programmé ?"))) return;
     this.finance.deleteSchedule(schedule.id).subscribe({
       next: () => this.toast.success(tr("Rapport programmé supprimé.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
