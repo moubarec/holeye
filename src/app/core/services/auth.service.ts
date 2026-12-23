@@ -4,7 +4,9 @@ import { Observable, finalize, map, shareReplay, tap, throwError } from "rxjs";
 import { Api } from '../../api/api';
 import {
   AuthRequest,
+  AccountErasureRequest,
   ChangePasswordRequest,
+  UserDataExport,
   EmailChangeRequest,
   MfaResetRequest,
   MfaSetupResponse,
@@ -31,6 +33,8 @@ import { authControllerConfirmMfaReset as confirmMfaReset } from '../../api/fn/a
 import { profileControllerGetProfile as getProfile } from '../../api/fn/user-profile/profile-controller-get-profile';
 import { profileControllerPatchProfile as patchProfile } from '../../api/fn/user-profile/profile-controller-patch-profile';
 import { profileControllerUpdatePassword as updatePassword } from '../../api/fn/user-profile/profile-controller-update-password';
+import { profileControllerExportMyData as exportMyData } from '../../api/fn/user-profile/profile-controller-export-my-data';
+import { profileControllerEraseMyAccount as eraseMyAccount } from '../../api/fn/user-profile/profile-controller-erase-my-account';
 import { profileControllerChangeEmail as changeEmail } from '../../api/fn/user-profile/profile-controller-change-email';
 import { profileControllerSetupMfa as setupMfa } from '../../api/fn/user-profile/profile-controller-setup-mfa';
 import { profileControllerEnableMfa as enableMfa } from '../../api/fn/user-profile/profile-controller-enable-mfa';
@@ -192,6 +196,21 @@ export class AuthService {
     // The back bumps the account's auth version (all other sessions are logged out) and
     // returns a fresh token pair for this session in the response.
     return this.api.invoke(updatePassword, { body }).pipe(tap((response) => this.applySession(unwrap(response))));
+  }
+
+  /** GDPR export: every personal data item the back holds about the signed-in customer. */
+  exportPersonalData(): Observable<UserDataExport> {
+    return this.api.invoke(exportMyData, {});
+  }
+
+  /**
+   * GDPR erasure. The back anonymizes the account and invalidates every session, so the local
+   * session is dropped as soon as the call succeeds (no logout call: the token is already dead).
+   */
+  eraseAccount(body: AccountErasureRequest): Observable<void> {
+    return this.api.invoke(eraseMyAccount, { body }).pipe(
+      tap(() => this.clearSession())
+    );
   }
 
   changeEmail(body: EmailChangeRequest): Observable<unknown> {

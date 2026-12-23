@@ -2,7 +2,7 @@ import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -115,6 +115,22 @@ import { NotificationPreferenceDto } from '../../../api/models';
             }
           </div>
         </section>
+
+        <section class="rounded-2xl border border-ink-200 bg-white p-5">
+          <h2 class="text-sm font-bold text-ink-900">{{ 'Mes données personnelles' | translate }}</h2>
+          <p class="mt-2 text-sm text-ink-600">{{ 'Téléchargez une copie de vos données : profil, commandes, factures, adresses et préférences.' | translate }}</p>
+          <button class="btn-secondary mt-3" type="button" [disabled]="exporting()" (click)="downloadMyData()">{{ exporting() ? t('Préparation…') : t('Télécharger mes données') }}</button>
+        </section>
+
+        <section class="rounded-2xl border border-red-200 bg-white p-5">
+          <h2 class="text-sm font-bold text-red-700">{{ 'Supprimer mon compte' | translate }}</h2>
+          <p class="mt-2 text-sm text-ink-600">{{ 'Votre identité, vos adresses et votre historique de connexion sont effacés. Les commandes et factures sont conservées sans lien avec votre identité, comme l’exige la loi comptable. Cette action est définitive.' | translate }}</p>
+          <form class="mt-3 space-y-3" (submit)="eraseAccount($event)">
+            <div><label class="label" for="ps-eraseEmail">{{ 'Retapez votre e-mail pour confirmer' | translate }}</label><input id="ps-eraseEmail" class="input" type="email" autocomplete="off" [ngModel]="eraseEmail()" (ngModelChange)="eraseEmail.set($event)" name="eraseEmail" required /></div>
+            <div><label class="label" for="ps-erasePassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-erasePassword" class="input" type="password" autocomplete="current-password" [ngModel]="erasePassword()" (ngModelChange)="erasePassword.set($event)" name="erasePassword" /></div>
+            <button class="btn-primary !bg-red-600 hover:!bg-red-700" type="submit" [disabled]="erasing() || !eraseEmail().trim()">{{ erasing() ? t('Suppression…') : t('Supprimer définitivement mon compte') }}</button>
+          </form>
+        </section>
       </div>
 
       <div class="rounded-2xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-700">
@@ -129,6 +145,7 @@ export class ProfileSettingsComponent {
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly firstName = signal(this.auth.user()?.firstName ?? '');
   readonly lastName = signal(this.auth.user()?.lastName ?? '');
@@ -145,6 +162,11 @@ export class ProfileSettingsComponent {
   readonly newEmail = signal('');
   readonly emailPassword = signal('');
   readonly savingEmail = signal(false);
+
+  readonly exporting = signal(false);
+  readonly erasing = signal(false);
+  readonly eraseEmail = signal('');
+  readonly erasePassword = signal('');
 
   readonly mfaBusy = signal(false);
   readonly mfaSecret = signal<string | null>(null);
@@ -205,6 +227,38 @@ export class ProfileSettingsComponent {
     this.auth.changePassword({ oldPassword: this.currentPassword(), newPassword: this.newPassword() }).subscribe({
       next: () => { this.toast.success(tr("Mot de passe mis à jour.")); this.currentPassword.set(''); this.newPassword.set(''); this.confirmationPassword.set(''); this.savingPassword.set(false); },
       error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Mot de passe non modifié."))); this.savingPassword.set(false); }
+    });
+  }
+
+  downloadMyData(): void {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.auth.exportPersonalData().subscribe({
+      next: (data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.exporting.set(false);
+      },
+      error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Export impossible."))); this.exporting.set(false); }
+    });
+  }
+
+  eraseAccount(event: Event): void {
+    event.preventDefault();
+    if (this.erasing() || !this.eraseEmail().trim()) return;
+    if (!window.confirm(tr("Supprimer définitivement votre compte ? Cette action est irréversible."))) return;
+    this.erasing.set(true);
+    this.auth.eraseAccount({ confirmEmail: this.eraseEmail().trim(), password: this.erasePassword() || undefined }).subscribe({
+      next: () => {
+        this.toast.success(tr("Votre compte a été supprimé."));
+        void this.router.navigateByUrl('/');
+      },
+      error: (err: unknown) => { this.toast.error(apiErrorMessage(err, tr("Suppression impossible."))); this.erasing.set(false); }
     });
   }
 

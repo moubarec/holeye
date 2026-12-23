@@ -13994,5 +13994,96 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "Rellene el asunto y la descripción.",
     "it": "Compila oggetto e descrizione.",
     "nl": "Vul het onderwerp en de beschrijving in."
+  },
+  "Mes données personnelles": {
+    "en": "My personal data",
+    "de": "Meine personenbezogenen Daten",
+    "es": "Mis datos personales",
+    "it": "I miei dati personali",
+    "nl": "Mijn persoonsgegevens"
+  },
+  "Téléchargez une copie de vos données : profil, commandes, factures, adresses et préférences.": {
+    "en": "Download a copy of your data: profile, orders, invoices, addresses and preferences.",
+    "de": "Laden Sie eine Kopie Ihrer Daten herunter: Profil, Bestellungen, Rechnungen, Adressen und Einstellungen.",
+    "es": "Descargue una copia de sus datos: perfil, pedidos, facturas, direcciones y preferencias.",
+    "it": "Scarica una copia dei tuoi dati: profilo, ordini, fatture, indirizzi e preferenze.",
+    "nl": "Download een kopie van uw gegevens: profiel, bestellingen, facturen, adressen en voorkeuren."
+  },
+  "Préparation…": {
+    "en": "Preparing…",
+    "de": "Wird vorbereitet…",
+    "es": "Preparando…",
+    "it": "Preparazione…",
+    "nl": "Voorbereiden…"
+  },
+  "Télécharger mes données": {
+    "en": "Download my data",
+    "de": "Meine Daten herunterladen",
+    "es": "Descargar mis datos",
+    "it": "Scarica i miei dati",
+    "nl": "Mijn gegevens downloaden"
+  },
+  "Supprimer mon compte": {
+    "en": "Delete my account",
+    "de": "Mein Konto löschen",
+    "es": "Eliminar mi cuenta",
+    "it": "Elimina il mio account",
+    "nl": "Mijn account verwijderen"
+  },
+  "Votre identité, vos adresses et votre historique de connexion sont effacés. Les commandes et factures sont conservées sans lien avec votre identité, comme l’exige la loi comptable. Cette action est définitive.": {
+    "en": "Your identity, addresses and sign-in history are erased. Orders and invoices are kept without any link to your identity, as accounting law requires. This action is permanent.",
+    "de": "Ihre Identität, Adressen und Anmeldehistorie werden gelöscht. Bestellungen und Rechnungen bleiben, wie es das Buchhaltungsrecht verlangt, ohne Bezug zu Ihrer Identität erhalten. Diese Aktion ist endgültig.",
+    "es": "Se borran su identidad, direcciones e historial de acceso. Los pedidos y facturas se conservan sin vínculo con su identidad, como exige la ley contable. Esta acción es definitiva.",
+    "it": "La tua identità, i tuoi indirizzi e la cronologia degli accessi vengono cancellati. Ordini e fatture sono conservati senza alcun legame con la tua identità, come richiede la legge contabile. Questa azione è definitiva.",
+    "nl": "Uw identiteit, adressen en inloggeschiedenis worden gewist. Bestellingen en facturen blijven bewaard zonder koppeling aan uw identiteit, zoals de boekhoudwet vereist. Deze actie is definitief."
+  },
+  "Retapez votre e-mail pour confirmer": {
+    "en": "Type your e-mail again to confirm",
+    "de": "Geben Sie zur Bestätigung Ihre E-Mail-Adresse erneut ein",
+    "es": "Vuelva a escribir su correo para confirmar",
+    "it": "Digita di nuovo la tua e-mail per confermare",
+    "nl": "Typ uw e-mailadres opnieuw ter bevestiging"
+  },
+  "Suppression…": {
+    "en": "Deleting…",
+    "de": "Wird gelöscht…",
+    "es": "Eliminando…",
+    "it": "Eliminazione…",
+    "nl": "Verwijderen…"
+  },
+  "Supprimer définitivement mon compte": {
+    "en": "Permanently delete my account",
+    "de": "Mein Konto endgültig löschen",
+    "es": "Eliminar mi cuenta definitivamente",
+    "it": "Elimina definitivamente il mio account",
+    "nl": "Mijn account definitief verwijderen"
+  },
+  "Export impossible.": {
+    "en": "Export failed.",
+    "de": "Export nicht möglich.",
+    "es": "No se pudo exportar.",
+    "it": "Esportazione non riuscita.",
+    "nl": "Exporteren mislukt."
+  },
+  "Supprimer définitivement votre compte ? Cette action est irréversible.": {
+    "en": "Permanently delete your account? This cannot be undone.",
+    "de": "Ihr Konto endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+    "es": "¿Eliminar su cuenta definitivamente? No se puede deshacer.",
+    "it": "Eliminare definitivamente il tuo account? L’operazione è irreversibile.",
+    "nl": "Uw account definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
+  },
+  "Votre compte a été supprimé.": {
+    "en": "Your account has been deleted.",
+    "de": "Ihr Konto wurde gelöscht.",
+    "es": "Su cuenta ha sido eliminada.",
+    "it": "Il tuo account è stato eliminato.",
+    "nl": "Uw account is verwijderd."
+  },
+  "Suppression impossible.": {
+    "en": "Deletion failed.",
+    "de": "Löschen nicht möglich.",
+    "es": "No se pudo eliminar.",
+    "it": "Eliminazione non riuscita.",
+    "nl": "Verwijderen mislukt."
   }
 };

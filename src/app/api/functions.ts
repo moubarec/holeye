@@ -103,6 +103,10 @@ export type { ProfileControllerAddAddress$Params as ProfileControllerAddAddress$
 export { profileControllerAddAddress as profileControllerAddAddress } from './fn/user-profile/profile-controller-add-address';
 export type { ProfileControllerBulkAddressOperations$Params as ProfileControllerBulkAddressOperations$Params } from './fn/user-profile/profile-controller-bulk-address-operations';
 export { profileControllerBulkAddressOperations as profileControllerBulkAddressOperations } from './fn/user-profile/profile-controller-bulk-address-operations';
+export type { ProfileControllerEraseMyAccount$Params as ProfileControllerEraseMyAccount$Params } from './fn/user-profile/profile-controller-erase-my-account';
+export { profileControllerEraseMyAccount as profileControllerEraseMyAccount } from './fn/user-profile/profile-controller-erase-my-account';
+export type { ProfileControllerExportMyData$Params as ProfileControllerExportMyData$Params } from './fn/user-profile/profile-controller-export-my-data';
+export { profileControllerExportMyData as profileControllerExportMyData } from './fn/user-profile/profile-controller-export-my-data';
 export type { B2BCompanyProfileControllerGet$Params as B2BCompanyProfileControllerGet$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get';
 export { b2BCompanyProfileControllerGet as b2BCompanyProfileControllerGet } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get';
 export type { B2BCompanyProfileControllerUpdate$Params as B2BCompanyProfileControllerUpdate$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-update';

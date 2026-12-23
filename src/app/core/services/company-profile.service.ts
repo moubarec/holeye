@@ -114,7 +114,8 @@ export class CompanyProfileService {
   bulkAddressOps(operations: Array<{ type: 'CREATE' | 'UPDATE' | 'DELETE'; id?: string; address?: UserAddressDto }>) {
     return this.api.invoke(bulkAddressOperations, { body: { operations } }).pipe(
       tap((response) => {
-        // Le backend renvoie 200 avec la liste des opérations en échec : on les remonte comme une erreur.
+        // Le backend est atomique : une opération en échec renvoie une erreur HTTP et rien n'est appliqué.
+        // On garde ce garde-fou au cas où une réponse 200 porterait encore des erreurs.
         const failures = response?.errors ?? [];
         if (failures.length > 0) throw new Error(failures.join(' · '));
       }),
