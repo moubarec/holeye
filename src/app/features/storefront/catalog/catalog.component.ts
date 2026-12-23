@@ -26,7 +26,7 @@ import { ProductVisualComponent } from '../../../shared/components/product-visua
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { TranslationService } from '../../../core/i18n/translation.service';
-import { ProductDto, TagDto } from '../../../api/models';
+import { ProductDto, ProductVariantDto, TagDto } from '../../../api/models';
 import { CatalogFilters } from '../../../core/models/ui.models';
 
 @Component({
@@ -366,12 +366,30 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     <a [routerLink]="['/product', product.id]" class="mt-1 line-clamp-2 min-h-[2.4rem] text-sm font-bold leading-snug text-ink-900 hover:text-brass-700">
                       {{ product.name }}
                     </a>
-                    <p class="mt-1 font-mono text-[10px] text-ink-400">{{ product.sku }}</p>
+                    <p class="mt-1 font-mono text-[10px] text-ink-400">{{ cardVariant(product)?.sku ?? product.sku }}</p>
+
+                    @if (activeVariants(product).length > 1) {
+                      <label class="mt-2 block">
+                        <span class="sr-only">{{ 'variant.label' | translate }}</span>
+                        <select
+                          class="input input-sm w-full"
+                          [attr.aria-label]="'variant.label' | translate"
+                          [ngModel]="cardVariant(product)?.id"
+                          (ngModelChange)="chooseVariant(product, $event)"
+                          [name]="'variant-' + product.id"
+                        >
+                          @for (variant of activeVariants(product); track variant.id) {
+                            <option [value]="variant.id">{{ variantLabel(variant) }}{{ variant.stock === 0 ? ' ' + t('variant.out_of_stock') : '' }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
 
                     <div class="mt-3 flex items-end justify-between gap-2">
                       <app-price-display
-                        [amount]="minorToMajor(product.priceMinor, product.currency) ?? 0"
-                        [amountTtc]="minorToMajor(product.priceIncludingTaxMinor, product.currency) ?? 0"
+                        [amount]="minorToMajor(cardPriceMinor(product), product.currency) ?? 0"
+                        [amountTtc]="minorToMajor(cardPriceIncludingTaxMinor(product), product.currency) ?? 0"
+                        [currency]="product.currency || 'EUR'"
                         size="md"
                         [caption]="t('caption.moq', { min: product.minOrderQuantity ?? 1, step: product.quantityStep ?? 1 })"
                       />
@@ -437,6 +455,7 @@ export class CatalogComponent {
 
   readonly filtersOpen = signal(false);
   readonly adding = signal<string | null>(null);
+  private readonly chosenVariants = signal<Record<string, string>>({});
   readonly query = signal('');
   readonly minPrice = signal<number | null>(null);
   readonly maxPrice = signal<number | null>(null);
@@ -637,11 +656,55 @@ export class CatalogComponent {
     return this.translation.translate(key, params);
   }
 
+  /** Variants a customer can buy. Inactive ones are hidden. */
+  activeVariants(product: ProductDto): ProductVariantDto[] {
+    return (product.variants ?? []).filter((variant) => variant.isActive !== false);
+  }
+
+  /** The variant chosen on the card. Default: the first one in stock, else the first one. */
+  cardVariant(product: ProductDto): ProductVariantDto | undefined {
+    const list = this.activeVariants(product);
+    if (list.length === 0) return undefined;
+    const chosen = product.id ? this.chosenVariants()[product.id] : undefined;
+    return list.find((variant) => variant.id === chosen)
+      ?? list.find((variant) => (variant.stock ?? 0) > 0)
+      ?? list[0];
+  }
+
+  chooseVariant(product: ProductDto, variantId: string): void {
+    if (!product.id) return;
+    this.chosenVariants.update((current) => ({ ...current, [product.id as string]: variantId }));
+  }
+
+  variantLabel(variant: ProductVariantDto): string {
+    const values = (variant.attributeValues ?? []).map((attribute) => attribute.attributeValue).filter(Boolean);
+    return values.length > 0 ? values.join(' · ') : variant.sku ?? '—';
+  }
+
+  /** Variant price when it is in the same currency as the card; otherwise the product price. */
+  cardPriceMinor(product: ProductDto): number | null | undefined {
+    const variant = this.cardVariant(product);
+    if (variant?.priceMinor != null && (!variant.currency || variant.currency === product.currency)) {
+      return variant.priceMinor;
+    }
+    return product.priceMinor;
+  }
+
+  cardPriceIncludingTaxMinor(product: ProductDto): number | null | undefined {
+    const price = this.cardPriceMinor(product);
+    if (price === product.priceMinor || price == null || !product.priceMinor || product.priceIncludingTaxMinor == null) {
+      return product.priceIncludingTaxMinor;
+    }
+    return Math.round(price * (product.priceIncludingTaxMinor / product.priceMinor));
+  }
+
   quickAdd(product: ProductDto): void {
     if (!product.id) return;
+    // The back refuses a product that has variants unless one is given.
+    const variant = this.cardVariant(product);
     this.adding.set(product.id);
     this.cart
-      .add(product.id, product.minOrderQuantity ?? 1)
+      .add(product.id, variant?.minOrderQuantity ?? product.minOrderQuantity ?? 1, variant?.id)
       .subscribe({
         next: () => {
           this.adding.set(null);

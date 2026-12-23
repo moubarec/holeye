@@ -8,13 +8,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials } from '../../../core/utils/format';
 import { B2BCompanyProfileDto, UserAddressDto, UserDto } from '../../../api/models';
+import { AdminEraseCustomerComponent } from '../../../shared/components/admin-erase-customer.component';
 
 type AdminRole = UserDto["role"];
 
 @Component({
   selector: "app-b2b-users",
   standalone: true,
-  imports: [TranslatePipe, FormsModule],
+  imports: [TranslatePipe, FormsModule, AdminEraseCustomerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -154,6 +155,7 @@ type AdminRole = UserDto["role"];
                   <p class="mt-2 text-xs text-ink-500">{{ 'Aucun profil société disponible pour cet utilisateur.' | translate }}</p>
                 }
               </div>
+              <app-admin-erase-customer class="block md:col-span-2" [user]="user" (erased)="onCustomerErased(user)" />
             </div>
           }
         </div>
@@ -214,6 +216,11 @@ export class B2bUsersComponent {
       next: (company) => this.companyProfile.set(company),
       error: () => this.companyProfile.set(null)
     });
+  }
+
+  onCustomerErased(user: UserDto): void {
+    this.users.update((items) => items.filter((item) => item.id !== user.id));
+    this.closeDetail();
   }
 
   closeDetail(): void {

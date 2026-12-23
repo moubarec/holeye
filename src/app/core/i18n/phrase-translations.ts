@@ -1161,7 +1161,7 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "en": "No categories available.",
     "de": "Keine Kategorien verfügbar.",
     "es": "No hay categorías disponibles.",
-    "it": "Nessuna categoria disponibile",
+    "it": "Nessuna categoria disponibile.",
     "nl": "Geen categorieën beschikbaar."
   },
   "Aucune catégorie.": {
@@ -14078,6 +14078,118 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "Su cuenta ha sido eliminada.",
     "it": "Il tuo account è stato eliminato.",
     "nl": "Uw account is verwijderd."
+  },
+  "Confirmation de commande": {
+    "en": "Order confirmation",
+    "de": "Bestellbestätigung",
+    "es": "Confirmación de pedido",
+    "it": "Conferma dell’ordine",
+    "nl": "Bestelbevestiging"
+  },
+  "Confirmation de paiement": {
+    "en": "Payment confirmation",
+    "de": "Zahlungsbestätigung",
+    "es": "Confirmación de pago",
+    "it": "Conferma del pagamento",
+    "nl": "Betalingsbevestiging"
+  },
+  "Confirmation d’expédition": {
+    "en": "Shipping confirmation",
+    "de": "Versandbestätigung",
+    "es": "Confirmación de envío",
+    "it": "Conferma di spedizione",
+    "nl": "Verzendbevestiging"
+  },
+  "Confirmation de livraison": {
+    "en": "Delivery confirmation",
+    "de": "Lieferbestätigung",
+    "es": "Confirmación de entrega",
+    "it": "Conferma di consegna",
+    "nl": "Leveringsbevestiging"
+  },
+  "Annulation de commande": {
+    "en": "Order cancellation",
+    "de": "Stornierung der Bestellung",
+    "es": "Cancelación de pedido",
+    "it": "Annullamento dell’ordine",
+    "nl": "Annulering van bestelling"
+  },
+  "Suivi des retours": {
+    "en": "Return updates",
+    "de": "Status von Rücksendungen",
+    "es": "Seguimiento de devoluciones",
+    "it": "Aggiornamenti sui resi",
+    "nl": "Updates over retouren"
+  },
+  "Confirmation de remboursement": {
+    "en": "Refund confirmation",
+    "de": "Erstattungsbestätigung",
+    "es": "Confirmación de reembolso",
+    "it": "Conferma del rimborso",
+    "nl": "Terugbetalingsbevestiging"
+  },
+  "Rappel de panier abandonné (e-mail)": {
+    "en": "Abandoned cart reminder (e-mail)",
+    "de": "Erinnerung an verlassenen Warenkorb (E-Mail)",
+    "es": "Recordatorio de carrito abandonado (correo)",
+    "it": "Promemoria carrello abbandonato (e-mail)",
+    "nl": "Herinnering verlaten winkelwagen (e-mail)"
+  },
+  "Suppression RGPD": {
+    "en": "GDPR erasure",
+    "de": "DSGVO-Löschung",
+    "es": "Supresión RGPD",
+    "it": "Cancellazione GDPR",
+    "nl": "AVG-verwijdering"
+  },
+  "Anonymise le compte à la demande du client. Les commandes et factures sont conservées sans lien avec son identité. Impossible tant qu’une commande est en cours ou si le compte est sous gel légal.": {
+    "en": "Anonymizes the account at the customer’s request. Orders and invoices are kept with no link to the customer’s identity. Not possible while an order is in progress or if the account is under legal hold.",
+    "de": "Anonymisiert das Konto auf Wunsch des Kunden. Bestellungen und Rechnungen bleiben ohne Bezug zur Identität erhalten. Nicht möglich, solange eine Bestellung läuft oder das Konto unter gesetzlicher Sperre steht.",
+    "es": "Anonimiza la cuenta a petición del cliente. Los pedidos y facturas se conservan sin vínculo con su identidad. No es posible mientras haya un pedido en curso o si la cuenta está bajo retención legal.",
+    "it": "Anonimizza l’account su richiesta del cliente. Ordini e fatture sono conservati senza alcun legame con la sua identità. Non possibile finché un ordine è in corso o se l’account è sotto blocco legale.",
+    "nl": "Anonimiseert het account op verzoek van de klant. Bestellingen en facturen blijven bewaard zonder koppeling aan de identiteit. Niet mogelijk zolang een bestelling loopt of als het account onder juridische blokkade staat."
+  },
+  "Retapez l’e-mail du client": {
+    "en": "Type the customer’s e-mail again",
+    "de": "E-Mail-Adresse des Kunden erneut eingeben",
+    "es": "Vuelva a escribir el correo del cliente",
+    "it": "Digita di nuovo l’e-mail del cliente",
+    "nl": "Typ het e-mailadres van de klant opnieuw"
+  },
+  "Motif (référence de la demande)": {
+    "en": "Reason (request reference)",
+    "de": "Grund (Referenz der Anfrage)",
+    "es": "Motivo (referencia de la solicitud)",
+    "it": "Motivo (riferimento della richiesta)",
+    "nl": "Reden (referentie van het verzoek)"
+  },
+  "Supprimer définitivement ce compte": {
+    "en": "Permanently delete this account",
+    "de": "Dieses Konto endgültig löschen",
+    "es": "Eliminar esta cuenta definitivamente",
+    "it": "Elimina definitivamente questo account",
+    "nl": "Dit account definitief verwijderen"
+  },
+  "Supprimer définitivement ce compte client ? Cette action est irréversible.": {
+    "en": "Permanently delete this customer account? This cannot be undone.",
+    "de": "Dieses Kundenkonto endgültig löschen? Dies kann nicht rückgängig gemacht werden.",
+    "es": "¿Eliminar definitivamente esta cuenta de cliente? No se puede deshacer.",
+    "it": "Eliminare definitivamente questo account cliente? L’operazione è irreversibile.",
+    "nl": "Dit klantaccount definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
+  },
+  "Compte supprimé": {
+    "en": "Account deleted",
+    "de": "Konto gelöscht",
+    "es": "Cuenta eliminada",
+    "it": "Account eliminato",
+    "nl": "Account verwijderd"
+  },
+  "Le compte a été anonymisé.": {
+    "en": "The account has been anonymized.",
+    "de": "Das Konto wurde anonymisiert.",
+    "es": "La cuenta ha sido anonimizada.",
+    "it": "L’account è stato anonimizzato.",
+    "nl": "Het account is geanonimiseerd."
   },
   "Suppression impossible.": {
     "en": "Deletion failed.",

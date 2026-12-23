@@ -390,6 +390,7 @@ import {
                         class="mt-2 block"
                         [amount]="minorToMajor(related.priceMinor, related.currency) ?? 0"
                         [amountTtc]="minorToMajor(related.priceIncludingTaxMinor, related.currency) ?? 0"
+                        [currency]="related.currency || 'EUR'"
                         size="sm"
                       />
                     </div>

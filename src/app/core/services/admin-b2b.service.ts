@@ -61,6 +61,8 @@ import { adminUserControllerListUsers as listUsers } from '../../api/fn/admin-us
 import { adminUserControllerGetCustomerCompany as getCustomerCompany } from '../../api/fn/admin-users/admin-user-controller-get-customer-company';
 import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup } from '../../api/fn/admin-users/admin-customer-group-controller-update-customer-group';
 import { userEnabledAdminControllerToggleEnabled as toggleEnabled } from '../../api/fn/admin-users/user-enabled-admin-controller-toggle-enabled';
+import { adminAccountErasureControllerEraseCustomer as eraseCustomer } from '../../api/fn/admin-users/admin-account-erasure-controller-erase-customer';
+import { AdminAccountErasureRequest } from '../../api/models';
 import { adminUserControllerSetCustomerKybStatus as setCustomerKybStatus } from '../../api/fn/admin-users/admin-user-controller-set-customer-kyb-status';
 import { orderAdminControllerSearch as search } from '../../api/fn/admin-orders/order-admin-controller-search';
 import { orderAdminControllerSetAutoShipEnabled as setAutoShipEnabled } from '../../api/fn/admin-orders/order-admin-controller-set-auto-ship-enabled';
@@ -278,6 +280,15 @@ export class AdminB2bService {
     this.saving.set(true);
     return this.api.invoke(toggleEnabled, { userId }).pipe(
       tap((user) => this.users.update((items) => items.map((item) => (item.id === userId ? user : item)))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  /** GDPR erasure of a customer on request (super admin only on the backend). */
+  eraseCustomer(userId: string, body: AdminAccountErasureRequest): Observable<void> {
+    this.saving.set(true);
+    return this.api.invoke(eraseCustomer, { userId, body }).pipe(
+      tap(() => this.users.update((items) => items.filter((item) => item.id !== userId))),
       finalize(() => this.saving.set(false))
     );
   }

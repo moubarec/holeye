@@ -267,7 +267,8 @@ export class CartComponent {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
-  readonly money = money;
+  /** Amounts of the cart are already converted by the back: show them in the cart currency, not always EUR. */
+  readonly money = (value: number | null | undefined): string => money(value, this.cart.cart()?.currency ?? 'EUR');
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 

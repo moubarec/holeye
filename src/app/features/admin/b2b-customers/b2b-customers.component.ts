@@ -11,6 +11,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials, money } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
+import { AdminEraseCustomerComponent } from '../../../shared/components/admin-erase-customer.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
 type CustomerFilter = 'ALL' | 'BUSINESS' | 'VERIFIED' | 'PENDING' | 'DISABLED';
@@ -25,7 +26,7 @@ interface CustomerRow {
 @Component({
   selector: "app-b2b-customers",
   standalone: true,
-  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, AdminEraseCustomerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -261,6 +262,8 @@ interface CustomerRow {
                     </select>
                   </div>
 
+                  <app-admin-erase-customer [user]="user" (erased)="onCustomerErased()" />
+
                   <button
                     type="button"
                     class="w-full rounded-xl border px-3 py-2 text-xs font-bold transition"
@@ -413,6 +416,10 @@ export class B2bCustomersComponent {
       },
       error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
     });
+  }
+
+  onCustomerErased(): void {
+    this.selected.set(null);
   }
 
   setKyb(user: UserDto, status: KybStatus): void {

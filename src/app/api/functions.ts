@@ -295,6 +295,8 @@ export type { AttributeOptionControllerCreate$Params as AttributeOptionControlle
 export { attributeOptionControllerCreate as attributeOptionControllerCreate } from './fn/attribute-options/attribute-option-controller-create';
 export type { UserRoleAdminControllerUpdateRole$Params as UserRoleAdminControllerUpdateRole$Params } from './fn/admin-users/user-role-admin-controller-update-role';
 export { userRoleAdminControllerUpdateRole as userRoleAdminControllerUpdateRole } from './fn/admin-users/user-role-admin-controller-update-role';
+export type { AdminAccountErasureControllerEraseCustomer$Params as AdminAccountErasureControllerEraseCustomer$Params } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
+export { adminAccountErasureControllerEraseCustomer as adminAccountErasureControllerEraseCustomer } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
 export type { AdminUserControllerSetCustomerKybStatus$Params as AdminUserControllerSetCustomerKybStatus$Params } from './fn/admin-users/admin-user-controller-set-customer-kyb-status';
 export { adminUserControllerSetCustomerKybStatus as adminUserControllerSetCustomerKybStatus } from './fn/admin-users/admin-user-controller-set-customer-kyb-status';
 export type { UserEnabledAdminControllerToggleEnabled$Params as UserEnabledAdminControllerToggleEnabled$Params } from './fn/admin-users/user-enabled-admin-controller-toggle-enabled';

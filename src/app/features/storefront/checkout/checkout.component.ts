@@ -647,7 +647,8 @@ export class CheckoutComponent {
   readonly shippingOffersError = this.checkout.shippingOffersError;
   readonly paymentOptions = PAYMENT_OPTIONS;
   readonly manualOptions = MANUAL_OPTIONS;
-  readonly money = money;
+  /** Amounts of the cart are already converted by the back: show them in the cart currency, not always EUR. */
+  readonly money = (value: number | null | undefined): string => money(value, this.cart.cart()?.currency ?? this.locale.currency());
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 

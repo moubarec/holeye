@@ -336,7 +336,7 @@ export class CatalogService {
         next: (brand) => {
           this.brand.set(brand);
           if (!brand.id) return;
-          this.searchPublished({ brandId: brand.id, page: 0, size: 24 })
+          this.searchPublished({ brandId: brand.id, currency: this.locale.currency() || undefined, page: 0, size: 24 })
             .subscribe({
               next: (result) => this.brandProducts.set(result.content ?? []),
               error: () => this.brandProducts.set([])
@@ -363,7 +363,7 @@ export class CatalogService {
       this.related.set([]);
       return;
     }
-    this.searchPublished({ categoryId: categoryIds, page: 0, size: 8 })
+    this.searchPublished({ categoryId: categoryIds, currency: this.locale.currency() || undefined, page: 0, size: 8 })
       .subscribe({
         next: (result) =>
           this.related.set((result.content ?? []).filter((item) => item.id !== product.id).slice(0, 4)),

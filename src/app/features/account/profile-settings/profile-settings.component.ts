@@ -321,6 +321,18 @@ export class ProfileSettingsComponent {
   }
 
   preferenceLabel(type?: string | null): string {
-    return (type ?? '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    switch (type) {
+      case 'ORDER_CONFIRMATION': return tr("Confirmation de commande");
+      case 'PAYMENT_CONFIRMATION': return tr("Confirmation de paiement");
+      case 'SHIPPING_CONFIRMATION': return tr("Confirmation d’expédition");
+      case 'DELIVERY_CONFIRMATION': return tr("Confirmation de livraison");
+      case 'CANCELLATION': return tr("Annulation de commande");
+      case 'RETURN_UPDATE': return tr("Suivi des retours");
+      case 'REFUND_CONFIRMATION': return tr("Confirmation de remboursement");
+      case 'CART_ABANDONMENT': return tr("Rappel de panier abandonné (e-mail)");
+      default:
+        // Unknown type from a newer back: show a readable fallback rather than nothing.
+        return (type ?? '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    }
   }
 }

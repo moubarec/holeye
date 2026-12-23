@@ -5,6 +5,7 @@ export type { AbandonedCartReportDto } from './models/abandoned-cart-report-dto'
 export type { AccountErasureRequest } from './models/account-erasure-request';
 export type { AddCartItemRequest } from './models/add-cart-item-request';
 export type { AddressOperation } from './models/address-operation';
+export type { AdminAccountErasureRequest } from './models/admin-account-erasure-request';
 export type { AdminQuoteCreateItemRequest } from './models/admin-quote-create-item-request';
 export type { AdminQuoteCreateRequest } from './models/admin-quote-create-request';
 export type { AdminQuoteItemRequest } from './models/admin-quote-item-request';
