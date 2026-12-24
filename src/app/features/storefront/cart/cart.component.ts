@@ -72,7 +72,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           </div>
         </div>
       } @else {
-        <div class="mt-6 grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div class="mt-6 grid items-start gap-5 pb-20 lg:grid-cols-[1.6fr_1fr] lg:pb-0">
           <!-- Lignes -->
           <div class="space-y-4">
             @if (cart.reverseCharge()) {
@@ -254,6 +254,15 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
               </ul>
             </div>
           </aside>
+        </div>
+
+        <!-- Mobile: the checkout button stays visible without scrolling to the summary. -->
+        <div class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-lift backdrop-blur lg:hidden">
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-500">{{ 'Total TTC' | translate }}</p>
+            <p class="truncate font-display text-lg font-black tabular-nums text-ink-900">{{ money(cart.totalTtc()) }}</p>
+          </div>
+          <a routerLink="/checkout" class="btn-primary shrink-0 px-5 py-3">{{ 'Passer commande' | translate }}<app-icon name="arrow-right" [size]="16" /></a>
         </div>
       }
     </div>

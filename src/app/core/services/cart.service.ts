@@ -200,6 +200,22 @@ export class CartService {
     });
   }
 
+  /**
+   * Re-reads the cart without any loading flag or error banner. Used to pick up changes made
+   * from another device or tab (payment, empty cart). Skipped while a local change is running.
+   */
+  refreshQuietly(): void {
+    if (this.mutating() || this.loading()) return;
+    const mode = this.isGuest() ? "guest" : "user";
+    if (mode === "guest") return; // a guest session only lives in this browser
+    this.api.invoke(getUserCart, { currency: this.currencyCode() }).subscribe({
+      next: (cart) => {
+        if (!this.mutating()) this.applyCart(cart, mode);
+      },
+      error: () => undefined
+    });
+  }
+
   load(force = false): void {
     const mode = this.isGuest() ? "guest" : "user";
     if (this.cart() && !force && this.cartMode() === mode) return;

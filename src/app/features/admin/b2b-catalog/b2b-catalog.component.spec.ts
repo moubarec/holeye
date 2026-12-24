@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import '@angular/compiler';
 import { Injector, WritableSignal, runInInjectionContext, signal } from '@angular/core';
 import { of } from 'rxjs';
@@ -70,6 +71,7 @@ function setup(tree: CategoryHierarchyDto[]) {
       { provide: LocaleService, useValue: { locales: signal([{ code: 'en', name: 'English' }]), load: vi.fn() } },
       { provide: MediaApiService, useValue: { listByType: vi.fn(() => of([])), getMetadata: vi.fn(), download: vi.fn() } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
+      { provide: ConfirmService, useValue: { confirm: vi.fn(async () => true) } },
       { provide: AuthService, useValue: { hasAnyRole: () => false, isAuthenticated: () => true } }
     ]
   });
@@ -138,10 +140,10 @@ describe('B2bCatalogComponent category media', () => {
     expect(catalogStub.reorderCategoryMedia).toHaveBeenCalledWith('a', ['cm-2', 'cm-1', 'cm-3']);
   });
 
-  it('removes a media link and reports success', () => {
+  it('removes a media link and reports success', async () => {
     const { component, catalogStub } = setup([node('a', null)]);
 
-    component.removeCategoryMedia(media('cm-2', 1));
+    await component.removeCategoryMedia(media('cm-2', 1));
 
     expect(catalogStub.removeCategoryMedia).toHaveBeenCalledWith('cm-2');
   });

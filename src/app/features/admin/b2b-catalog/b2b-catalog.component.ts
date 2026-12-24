@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -138,7 +139,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
                     @if (!product.scheduledPublishAt && !product.scheduledUnpublishAt) { <span>—</span> }
                   </td>
                   <td class="px-4 py-2">
-                    <div class="flex flex-wrap items-center justify-end gap-1">
+                    <div class="flex min-w-[21rem] flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
                       <button class="btn-ghost btn-xs" type="button" (click)="startEditProduct(product)">{{ 'Modifier' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openVariants(product)">{{ 'Variantes' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openMedia(product)">{{ 'Médias' | translate }}</button>
@@ -1067,6 +1068,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
 })
 export class B2bCatalogComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly catalog = inject(AdminCatalogService);
   readonly localeService = inject(LocaleService);
   private readonly auth = inject(AuthService);
@@ -1411,8 +1413,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteSeoEntry(entry: SeoMetadataDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette entrée SEO ?"))) return;
+  async deleteSeoEntry(entry: SeoMetadataDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cette entrée SEO ?")))) return;
     this.catalog.deleteSeoEntry(entry.id).subscribe({
       next: () => {
         if (this.seoEditingId() === entry.id) this.resetSeoForm();
@@ -1461,8 +1463,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteAttributeSet(set: AttributeSetDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce jeu d’attributs ?"))) return;
+  async deleteAttributeSet(set: AttributeSetDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce jeu d’attributs ?")))) return;
     this.catalog.deleteAttributeSet(set.id).subscribe({
       next: () => {
         if (this.setEditingId() === set.id) this.resetSetForm();
@@ -1889,8 +1891,8 @@ export class B2bCatalogComponent {
       });
   }
 
-  deleteVariantDocument(document: ProductDocumentDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce document ?"))) return;
+  async deleteVariantDocument(document: ProductDocumentDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce document ?")))) return;
     this.catalog.deleteVariantDocument(document.id).subscribe({
       next: () => this.toast.success(tr("Document supprimé.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -1904,8 +1906,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteVariant(variant: ProductVariantDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette variante ?"))) return;
+  async deleteVariant(variant: ProductVariantDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cette variante ?")))) return;
     this.catalog.deleteVariant(variant.id).subscribe({
       next: () => {
         if (this.varEditingId() === variant.id) this.resetVariantForm();
@@ -2027,8 +2029,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  removeMedia(item: ProductMediaDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Retirer ce média du produit ?"))) return;
+  async removeMedia(item: ProductMediaDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Retirer ce média du produit ?")))) return;
     this.catalog.removeProductMedia(item.id).subscribe({
       next: () => this.toast.success(tr("Média retiré du produit.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
@@ -2071,17 +2073,17 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteDocument(document: ProductDocumentDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce document ?"))) return;
+  async deleteDocument(document: ProductDocumentDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce document ?")))) return;
     this.catalog.deleteProductDocument(document.id).subscribe({
       next: () => this.toast.success(tr("Document supprimé.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
     });
   }
 
-  deleteProduct(product: ProductDto): void {
+  async deleteProduct(product: ProductDto): Promise<void> {
     if (!product.id) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce produit définitivement ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce produit définitivement ?")))) return;
     this.catalog.deleteProduct(product.id).subscribe({
       next: () => {
         if (this.productEditingId() === product.id) this.resetProductForm();
@@ -2091,8 +2093,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteAttribute(attribute: AttributeDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cet attribut ?"))) return;
+  async deleteAttribute(attribute: AttributeDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cet attribut ?")))) return;
     this.catalog.deleteAttribute(attribute.id).subscribe({
       next: () => {
         if (this.attrEditingId() === attribute.id) this.resetAttrForm();
@@ -2166,8 +2168,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteTagGroup(group: TagGroupDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce groupe de tags ?"))) return;
+  async deleteTagGroup(group: TagGroupDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce groupe de tags ?")))) return;
     this.catalog.deleteTagGroup(group.id).subscribe({
       next: () => {
         if (this.groupEditingId() === group.id) this.resetGroupForm();
@@ -2214,8 +2216,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteTag(tag: TagDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce tag ?"))) return;
+  async deleteTag(tag: TagDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce tag ?")))) return;
     this.catalog.deleteTag(tag.id).subscribe({
       next: () => {
         if (this.tagEditingId() === tag.id) this.resetTagForm();
@@ -2385,16 +2387,16 @@ export class B2bCatalogComponent {
     });
   }
 
-  removeCategoryMedia(item: CategoryMediaDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Retirer ce média de la catégorie ?"))) return;
+  async removeCategoryMedia(item: CategoryMediaDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Retirer ce média de la catégorie ?")))) return;
     this.catalog.removeCategoryMedia(item.id).subscribe({
       next: () => this.toast.success(tr("Média retiré de la catégorie.")),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))
     });
   }
 
-  submitDeleteCategory(category: CategoryHierarchyDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(this.deleteChildren() ? tr("Supprimer cette catégorie et ses sous-catégories ?") : tr("Supprimer cette catégorie ?"))) return;
+  async submitDeleteCategory(category: CategoryHierarchyDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(this.deleteChildren() ? tr("Supprimer cette catégorie et ses sous-catégories ?") : tr("Supprimer cette catégorie ?")))) return;
     this.catalog.deleteCategory(category.id, this.deleteChildren()).subscribe({
       next: () => {
         this.deleteCategoryTarget.set(null);
@@ -2448,8 +2450,8 @@ export class B2bCatalogComponent {
     });
   }
 
-  deleteBrand(brand: BrandDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette marque ?"))) return;
+  async deleteBrand(brand: BrandDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cette marque ?")))) return;
     this.catalog.deleteBrand(brand.id).subscribe({
       next: () => {
         if (this.brandEditingId() === brand.id) this.resetBrandForm();

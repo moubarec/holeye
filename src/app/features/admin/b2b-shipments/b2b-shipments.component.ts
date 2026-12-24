@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { JsonPipe } from '@angular/common';
@@ -257,6 +258,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
 })
 export class B2bShipmentsComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
@@ -429,11 +431,11 @@ export class B2bShipmentsComponent {
     if (rate.serviceCode) this.serviceCode.set(rate.serviceCode);
   }
 
-  shipWithRate(): void {
+  async shipWithRate(): Promise<void> {
     const orderId = this.orderId().trim();
     const rate = this.selectedRate();
     if (!orderId || !rate) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Expédier la commande avec ce tarif ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Expédier la commande avec ce tarif ?")))) return;
     this.admin.shipOrderWithRate(orderId, {
       carrier: rate.carrier ?? (this.carrier().trim() || undefined),
       serviceCode: rate.serviceCode ?? (this.serviceCode().trim() || undefined),
@@ -485,10 +487,10 @@ export class B2bShipmentsComponent {
     });
   }
 
-  voidSelected(): void {
+  async voidSelected(): Promise<void> {
     const s = this.selected();
     if (!s?.id) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Annuler cette expédition ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Annuler cette expédition ?")))) return;
     this.admin.voidShipment(s.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);

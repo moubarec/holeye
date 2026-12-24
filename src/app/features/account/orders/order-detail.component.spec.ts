@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import '@angular/compiler';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -66,6 +67,7 @@ function setup() {
       { provide: DestroyRef, useValue: { onDestroy: vi.fn() } },
       { provide: OrderService, useValue: ordersStub },
       { provide: ToastService, useValue: toast },
+      { provide: ConfirmService, useValue: { confirm: vi.fn(async () => true) } },
       { provide: PaymentFlowService, useValue: paymentFlow },
       { provide: AuthService, useValue: { displayName: () => '', user: signal(null) } },
       { provide: MediaApiService, useValue: { download: vi.fn(() => of(new Blob())) } },
@@ -105,14 +107,14 @@ describe('OrderDetailComponent consistency', () => {
     expect(toast.success).toHaveBeenCalledWith('Message envoyé.');
   });
 
-  it('surfaces backend errors for cancel and download failures', () => {
+  it('surfaces backend errors for cancel and download failures', async () => {
     const { component, ordersStub, toast } = setup();
     vi.stubGlobal('confirm', vi.fn(() => true));
     ordersStub.cancelOrder.mockReturnValueOnce(
       throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Commande déjà annulée' } }))
     );
 
-    component.cancel('o1');
+    await component.cancel('o1');
     expect(toast.error).toHaveBeenCalledWith('Annulation impossible', 'Commande déjà annulée');
   });
 });

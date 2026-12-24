@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -16,22 +17,22 @@ import { NotificationPreferenceDto } from '../../../api/models';
   imports: [TranslatePipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6">
+    <div class="container-page space-y-6 py-6">
       <div>
         <p class="eyebrow">{{ 'Compte' | translate }}</p>
         <h1 class="mt-2 font-display text-2xl font-black text-ink-900">{{ 'Profil et sécurité' | translate }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ 'Gérez vos informations personnelles, mot de passe, MFA et notifications.' | translate }}</p>
       </div>
 
-      <div class="grid gap-6 xl:grid-cols-2">
+      <div class="grid items-start gap-6 xl:grid-cols-2">
         <section class="rounded-2xl border border-ink-200 bg-white p-5">
           <h2 class="text-sm font-bold text-ink-900">{{ 'Informations personnelles' | translate }}</h2>
           <form class="mt-4 grid gap-3 sm:grid-cols-2" (submit)="saveProfile($event)">
             <div><label class="label" for="ps-firstName">{{ 'Prénom' | translate }}</label><input id="ps-firstName" class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
             <div><label class="label" for="ps-lastName">{{ 'Nom' | translate }}</label><input id="ps-lastName" class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
             <div class="sm:col-span-2"><label class="label" for="ps-phone">{{ 'Téléphone' | translate }}</label><input id="ps-phone" class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
-            <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><input id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language" maxlength="5" [placeholder]="'fr' | translate" /></div>
-            <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><input id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency" maxlength="3" placeholder="EUR" /></div>
+            <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><select id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language"><option value="fr" [selected]="language() === 'fr'">Français</option><option value="en" [selected]="language() === 'en'">English</option><option value="de" [selected]="language() === 'de'">Deutsch</option><option value="es" [selected]="language() === 'es'">Español</option><option value="it" [selected]="language() === 'it'">Italiano</option><option value="nl" [selected]="language() === 'nl'">Nederlands</option></select></div>
+            <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><select id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency"><option value="EUR" [selected]="currency() === 'EUR'">EUR €</option><option value="USD" [selected]="currency() === 'USD'">USD $</option><option value="GBP" [selected]="currency() === 'GBP'">GBP £</option><option value="CHF" [selected]="currency() === 'CHF'">CHF</option></select></div>
             <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
           </form>
         </section>
@@ -142,6 +143,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
 })
 export class ProfileSettingsComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(ToastService);
@@ -248,10 +250,10 @@ export class ProfileSettingsComponent {
     });
   }
 
-  eraseAccount(event: Event): void {
+  async eraseAccount(event: Event): Promise<void> {
     event.preventDefault();
     if (this.erasing() || !this.eraseEmail().trim()) return;
-    if (!window.confirm(tr("Supprimer définitivement votre compte ? Cette action est irréversible."))) return;
+    if (!(await this.confirmDialog.confirm(tr("Supprimer définitivement votre compte ? Cette action est irréversible.")))) return;
     this.erasing.set(true);
     this.auth.eraseAccount({ confirmEmail: this.eraseEmail().trim(), password: this.erasePassword() || undefined }).subscribe({
       next: () => {

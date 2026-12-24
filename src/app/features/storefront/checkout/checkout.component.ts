@@ -100,9 +100,10 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
       </ol>
 
       @if (paymentFlow.status() || paymentIntentClientSecret() || paymentFlow.error()) {
-        <div class="mt-4 rounded-xl border border-brass-300 bg-brass-50 px-4 py-3 text-xs text-brass-900">
-          <div class="flex flex-wrap items-center gap-2">
-            <p class="font-bold">{{ 'Paiement en ligne' | translate }}</p>
+        <div class="mt-4 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card">
+          <div class="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-3">
+            <svg class="h-4 w-4 text-sage-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <p class="text-sm font-bold text-ink-900">{{ 'Paiement sécurisé' | translate }}</p>
             @if (paymentStatus()) {
               <app-status-badge kind="payment" [status]="paymentStatus() || undefined" />
             }
@@ -111,42 +112,57 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 <span class="h-3 w-3 animate-spin rounded-full border-2 border-brass-300 border-t-brass-800"></span>{{ 'Vérification du statut…' | translate }}</span>
             }
           </div>
-          <p class="mt-1">
-            @if (paymentIntentOrderId()) {
-              Commande <span class="font-mono">{{ paymentIntentOrderId() }}</span>.
-            }
-            La confirmation finale (3DS/SEPA) se fait via Stripe dans le navigateur ; le webhook met à jour le statut de la commande.
-          </p>
+          <div class="space-y-3 px-4 py-4 text-sm text-ink-700">
+          @if (paymentIntentOrderId()) {
+            <p class="text-xs text-ink-500">{{ 'Commande' | translate }} <span class="font-mono text-ink-700">{{ paymentIntentOrderId() }}</span></p>
+          }
           @if (paymentFlow.error()) {
-            <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
+            <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700" role="alert">{{ paymentFlow.error() }}</p>
           }
           @if (paymentIntentClientSecret() && !paymentSucceeded()) {
-            <p class="mt-1 text-[11px]">{{ 'Intent actif — secret de client masqué pour éviter tout affichage accidentel.' | translate }}</p>
             @if (needsOnlinePayment()) {
-              <div class="mt-2 rounded-lg border border-brass-200 bg-white p-2">
-                @if (paymentFlow.stripeConfigured()) {
-                  <div #stripeContainer class="min-h-[2.5rem]"></div>
-                  <button
-                    type="button"
-                    class="btn-primary btn-xs mt-2"
-                    [disabled]="paymentFlow.stripeConfirming() || !paymentFlow.stripeMounted()"
-                    (click)="confirmOnlinePayment()"
-                  >
-                    {{ paymentFlow.stripeConfirming() ? 'Confirmation…' : t('Confirmer le paiement') }}
-                  </button>
-                } @else {
-                  <p class="text-[11px] text-brass-900">{{ 'Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.' | translate }}</p>
-                }
-              </div>
+              @if (paymentFlow.stripeConfigured()) {
+                <div>
+                  <label class="mb-1.5 block text-xs font-semibold text-ink-700">
+                    {{ paymentFlow.method() === 'SEPA_DEBIT' ? ('IBAN du compte à débiter' | translate) : ('Carte bancaire' | translate) }}
+                  </label>
+                  <div #stripeContainer class="stripe-field min-h-[3rem]"></div>
+                  @if (paymentFlow.stripeFieldError()) {
+                    <p class="mt-1.5 text-xs font-medium text-red-700" role="alert">{{ paymentFlow.stripeFieldError() }}</p>
+                  } @else if (paymentFlow.method() === 'SEPA_DEBIT') {
+                    <p class="mt-1.5 text-[11px] leading-relaxed text-ink-500">{{ 'En validant, vous autorisez le prélèvement SEPA du montant de cette commande sur ce compte.' | translate }}</p>
+                  } @else {
+                    <p class="mt-1.5 text-[11px] text-ink-500">{{ 'Numéro, date d’expiration (MM/AA) et code de sécurité à 3 chiffres.' | translate }}</p>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="btn-primary w-full justify-center py-3 text-sm"
+                  [disabled]="paymentFlow.stripeConfirming() || !paymentFlow.stripeMounted() || !paymentFlow.stripeComplete()"
+                  (click)="confirmOnlinePayment()"
+                >
+                  @if (paymentFlow.stripeConfirming()) {
+                    <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+                    {{ 'Confirmation…' | translate }}
+                  } @else {
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    {{ 'Payer maintenant' | translate }}
+                  }
+                </button>
+                <p class="text-center text-[11px] text-ink-500">{{ 'Paiement chiffré et traité par Stripe. Vos coordonnées bancaires ne transitent jamais par nos serveurs.' | translate }}</p>
+              } @else {
+                <p class="text-xs text-ink-600">{{ 'Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.' | translate }}</p>
+              }
             }
           }
-          <div class="mt-2 flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-2">
             @if (paymentIntentOrderId()) {
               <a class="btn-outline" [routerLink]="['/account/orders', paymentIntentOrderId()]">{{ 'Voir le statut de la commande' | translate }}</a>
             }
             @if (!paymentSucceeded() && paymentIntentOrderId()) {
               <button type="button" class="btn-ghost" [disabled]="paymentFlow.busy()" (click)="retryOnlinePayment()">{{ 'Nouvelle tentative de paiement' | translate }}</button>
             }
+          </div>
           </div>
         </div>
       }
@@ -711,7 +727,24 @@ export class CheckoutComponent {
     () => this.cart.totalTtc() + (this.selectedShipping().price ?? 0)
   );
 
+  private lastScrolledStep = this.checkout.step();
+
   constructor() {
+    // A new step renders below the previous one: bring the user back to its beginning.
+    effect(() => {
+      const step = this.checkout.step();
+      if (step === this.lastScrolledStep) return;
+      this.lastScrolledStep = step;
+      if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
+      requestAnimationFrame(() => {
+        try {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          /* environments without scroll support */
+        }
+      });
+    });
+
     effect(() => {
       const container = this.stripeContainer()?.nativeElement;
       if (container && this.paymentFlow.clientSecret()) {

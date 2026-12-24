@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -113,6 +114,7 @@ import { TaxDto } from '../../../api/models';
 })
 export class B2bTaxesComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly taxes = inject(AdminTaxesService);
   private readonly toast = inject(ToastService);
   readonly numberFr = numberFr;
@@ -186,8 +188,8 @@ export class B2bTaxesComponent {
     });
   }
 
-  deleteTax(tax: TaxDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer ce barème de taxe ?"))) return;
+  async deleteTax(tax: TaxDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer ce barème de taxe ?")))) return;
     this.taxes.delete(tax.id).subscribe({
       next: () => {
         if (this.editingId() === tax.id) this.resetForm();

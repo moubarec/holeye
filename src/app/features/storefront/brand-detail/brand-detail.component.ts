@@ -83,7 +83,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                     <app-price-display
                       class="mt-2 block"
                       [amount]="minorToMajor(product.priceMinor, product.currency) ?? 0"
-                      [amountTtc]="minorToMajor(product.priceIncludingTaxMinor, product.currency) ?? 0"
+                      [amountTtc]="minorToMajor(product.priceIncludingTaxMinor, product.currency) ?? null"
                       [currency]="product.currency || 'EUR'"
                       size="sm"
                     />

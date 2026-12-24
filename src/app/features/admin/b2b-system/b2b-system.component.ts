@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -307,6 +308,7 @@ import { SlaBreachDto, SlaConfigDto, SlaConfigRequest } from '../../../api/model
 })
 export class B2bSystemComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly system = inject(AdminSystemService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -396,8 +398,8 @@ export class B2bSystemComponent {
     });
   }
 
-  deleteSlaConfig(config: SlaConfigDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette configuration SLA ?"))) return;
+  async deleteSlaConfig(config: SlaConfigDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cette configuration SLA ?")))) return;
     this.system.deleteSlaConfig(config.id).subscribe({
       next: () => {
         if (this.slaEditingId() === config.id) this.resetSlaForm();
@@ -433,9 +435,9 @@ export class B2bSystemComponent {
     });
   }
 
-  evictAllCaches(): void {
+  async evictAllCaches(): Promise<void> {
     if (!this.isSuperAdmin()) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Vider tous les caches ? Les performances seront dégradées temporairement."))) return;
+    if (!(await this.confirmDialog.confirm(tr("Vider tous les caches ? Les performances seront dégradées temporairement.")))) return;
     this.system.evictAllCaches().subscribe({
       next: () => this.toast.success(tr("Tous les caches ont été vidés.")),
       error: (error: unknown) => this.toast.error(tr("Vidage impossible"), apiErrorMessage(error))

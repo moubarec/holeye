@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
@@ -191,6 +192,7 @@ import { OrderDto } from '../../../api/models';
 })
 export class B2bSupportOrdersComponent implements OnDestroy {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly support = inject(AdminSupportService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
@@ -274,7 +276,7 @@ export class B2bSupportOrdersComponent implements OnDestroy {
     });
   }
 
-  refund(order: OrderDto): void {
+  async refund(order: OrderDto): Promise<void> {
     const amountText = this.refundAmount().trim();
     const amountMinor = amountText ? majorToMinor(Number(amountText.replace(',', '.')), order.currency) : null;
     if (amountText && (amountMinor === null || amountMinor <= 0 || (order.totalMinor != null && amountMinor > order.totalMinor))) {
@@ -286,7 +288,7 @@ export class B2bSupportOrdersComponent implements OnDestroy {
       this.toast.warning(tr("Motif requis"), tr("Indiquez le motif du remboursement."));
       return;
     }
-    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer le remboursement de cette commande ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Confirmer le remboursement de cette commande ?")))) return;
     this.support.refundOrder(order.id, {
       amountMinor: amountMinor ?? undefined,
       currency: order.currency,
