@@ -2,6 +2,7 @@ import { tr } from '../i18n/translation.service';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from "rxjs";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import { PaymentIntentResponse } from '../../api/models';
 import { paymentControllerCreateIntent as createIntent } from '../../api/fn/payments/payment-controller-create-intent';
 
@@ -74,6 +75,6 @@ export class PaymentService {
   }
 
   private newKey(): string {
-    return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+    return randomUuid();
   }
 }

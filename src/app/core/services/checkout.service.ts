@@ -3,6 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Observable, Subscription, finalize, forkJoin, tap, throwError } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   CheckoutPricingPreviewDto,
   CheckoutRequest,
@@ -330,11 +331,11 @@ export class CheckoutService {
     try {
       const existing = sessionStorage.getItem(keyName);
       if (existing) return existing;
-      const created = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+      const created = randomUuid();
       sessionStorage.setItem(keyName, created);
       return created;
     } catch {
-      return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+      return randomUuid();
     }
   }
 }

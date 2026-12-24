@@ -2,6 +2,7 @@ import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   CompleteCycleCountRequest,
   CreateCycleCountRequest,
@@ -249,7 +250,7 @@ export class AdminInventoryService {
   adjustStock(body: StockAdjustmentRequest): Observable<StockDto> {
     this.saving.set(true);
     return this.api
-      .invoke(adjustStockRequest, { 'Idempotency-Key': globalThis.crypto.randomUUID(), body })
+      .invoke(adjustStockRequest, { 'Idempotency-Key': randomUuid(), body })
       .pipe(
         tap((updated) => this.replaceRow(updated)),
         finalize(() => this.saving.set(false))
@@ -346,7 +347,7 @@ export class AdminInventoryService {
   reserveStock(orderId: string, items: OrderItemDto[]): Observable<void> {
     this.saving.set(true);
     const body: ReserveStockRequest = { orderId, items };
-    return this.api.invoke(reserveStockRequest, { 'Idempotency-Key': globalThis.crypto.randomUUID(), body }).pipe(
+    return this.api.invoke(reserveStockRequest, { 'Idempotency-Key': randomUuid(), body }).pipe(
       tap(() => {
         if (this.selectedWarehouseId()) this.loadWarehouseStock(this.selectedWarehouseId());
         if (this.productStockId()) this.loadProductStock(this.productStockId());

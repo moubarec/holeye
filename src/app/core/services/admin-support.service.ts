@@ -2,6 +2,7 @@ import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   ExchangeRequestDto,
   OrderDto,
@@ -247,7 +248,7 @@ export class AdminSupportService {
     this.saving.set(true);
     return this.api.invoke(refundSupportOrder, {
       orderId,
-      'Idempotency-Key': globalThis.crypto.randomUUID(),
+      'Idempotency-Key': randomUuid(),
       body
     }).pipe(
       tap((order) => {

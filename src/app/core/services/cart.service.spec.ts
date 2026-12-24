@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { Injector, runInInjectionContext, signal, ɵChangeDetectionScheduler as ChangeDetectionScheduler, ɵEffectScheduler as EffectScheduler } from '@angular/core';
 import { of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from '../../api/api';
 import { LocaleService } from './locale.service';
 import { CartDto } from '../../api/models';
@@ -60,6 +60,24 @@ function setup(authenticated: boolean, handler?: (fn: any, params: any) => any) 
 describe('CartService guest mode', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('creates a guest session id on insecure origins without crypto.randomUUID', () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => {
+        bytes.fill(0x11);
+        return bytes;
+      }
+    });
+    const { service, calls } = setup(false);
+
+    service.add('product-1', 5).subscribe();
+
+    expect(calls[0].params['X-Guest-Session-Id']).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('uses guest endpoints and persists a guest session id when logged out', () => {

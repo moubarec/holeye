@@ -1,5 +1,6 @@
 import { tr } from '../i18n/translation.service';
 import { HttpInterceptorFn } from '@angular/common/http';
+import { randomUuid } from '../utils/uuid';
 
 const IDEMPOTENT_POST_PATHS = [
   /\/api\/v1\/orders\/?$/,
@@ -27,6 +28,6 @@ export const idempotencyInterceptor: HttpInterceptorFn = (request, next) => {
   }
 
   return next(request.clone({
-    setHeaders: { 'Idempotency-Key': globalThis.crypto.randomUUID() }
+    setHeaders: { 'Idempotency-Key': randomUuid() }
   }));
 };

@@ -2,6 +2,7 @@ import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, map, of, switchMap, tap } from "rxjs";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   AdminQuoteCreateRequest,
   AdminQuoteUpdateItemsRequest,
@@ -366,7 +367,7 @@ export class AdminB2bService {
     return this.api
       .invoke(payOrderAdmin, {
         id: orderId,
-        'Idempotency-Key': globalThis.crypto.randomUUID(),
+        'Idempotency-Key': randomUuid(),
         body: { method }
       })
       .pipe(
@@ -467,7 +468,7 @@ export class AdminB2bService {
   approveReturn(id: string) { return this.api.invoke(approveReturn, { id }); }
   rejectReturn(id: string) { return this.api.invoke(rejectReturn, { id }); }
   receiveReturn(id: string) { return this.api.invoke(receiveReturn, { id }); }
-  refundReturn(id: string) { return this.api.invoke(refundReturn, { id, 'Idempotency-Key': globalThis.crypto.randomUUID() }); }
+  refundReturn(id: string) { return this.api.invoke(refundReturn, { id, 'Idempotency-Key': randomUuid() }); }
   approveExchange(id: string) { return this.api.invoke(approveExchange, { id }); }
   rejectExchange(id: string) { return this.api.invoke(rejectExchange, { id }); }
   processExchange(id: string) { return this.api.invoke(processExchange, { id }); }
@@ -483,7 +484,7 @@ export class AdminB2bService {
   getOrderTracking(orderId: string) { return this.api.invoke(getOrderTracking, { id: orderId }); }
   syncShipmentTracking(shipmentId: string) { return this.api.invoke(syncShipmentTracking, { shipmentId }); }
   partialShip(orderId: string, body: any) { return this.api.invoke(partialShipOrder, { id: orderId, body }); }
-  partialRefund(orderId: string, body: any) { return this.api.invoke(partialRefundOrder, { id: orderId, 'Idempotency-Key': globalThis.crypto.randomUUID(), body }); }
+  partialRefund(orderId: string, body: any) { return this.api.invoke(partialRefundOrder, { id: orderId, 'Idempotency-Key': randomUuid(), body }); }
   fraudReview(orderId: string, reason: string) { return this.api.invoke(fraudReviewOrder, { id: orderId, body: { reason } }); }
   getShipment(shipmentId: string) { return this.api.invoke(getShipment, { shipmentId }); }
   updateShipment(shipmentId: string, body: any) { return this.api.invoke(updateShipment, { shipmentId, body }); }
@@ -522,7 +523,7 @@ export class AdminB2bService {
   saveAdminSiteSettings(body: any) { return this.api.invoke(updateAdminSiteSettings, { body }); }
   refundOrder(orderId: string, body: RefundRequest) {
     this.saving.set(true);
-    return this.api.invoke(refundOrder, { id: orderId, 'Idempotency-Key': globalThis.crypto.randomUUID(), body }).pipe(
+    return this.api.invoke(refundOrder, { id: orderId, 'Idempotency-Key': randomUuid(), body }).pipe(
       tap((order) => this.orders.update((items) => items.map((it) => (it.id === order.id ? order : it)))),
       finalize(() => this.saving.set(false))
     );

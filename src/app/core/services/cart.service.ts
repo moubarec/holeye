@@ -4,6 +4,7 @@ import { Observable, catchError, finalize, forkJoin, of, switchMap, tap } from "
 import { AuthService } from './auth.service';
 import { LocaleService } from './locale.service';
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   CartDto,
   CartValidationResult,
@@ -122,11 +123,11 @@ export class CartService {
       const existing = localStorage.getItem(GUEST_SESSION_KEY);
       if (existing) return existing;
       if (!create) return null;
-      const created = globalThis.crypto.randomUUID();
+      const created = randomUuid();
       localStorage.setItem(GUEST_SESSION_KEY, created);
       return created;
     } catch {
-      return create ? globalThis.crypto.randomUUID() : null;
+      return create ? randomUuid() : null;
     }
   }
 

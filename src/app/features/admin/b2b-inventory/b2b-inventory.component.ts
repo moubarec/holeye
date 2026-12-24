@@ -3,6 +3,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminInventoryService } from '../../../core/services/admin-inventory.service';
+import { randomUuid } from '../../../core/utils/uuid';
 import { AdminCatalogService } from '../../../core/services/admin-catalog.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -1059,7 +1060,7 @@ export class B2bInventoryComponent {
             const priceMinor = variant?.priceMinor ?? product.priceMinor;
             const quantity = Number(line.quantity);
             return {
-              id: globalThis.crypto.randomUUID(),
+              id: randomUuid(),
               productId: line.productId.trim(),
               variantId: line.variantId.trim() || undefined,
               productName: product.name,

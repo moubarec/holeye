@@ -2,6 +2,7 @@ import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, tap } from "rxjs";
 import { Api } from '../../api/api';
+import { randomUuid } from '../utils/uuid';
 import {
   AllowedTransitionsResponse,
   ExchangeRequestDto,
@@ -161,7 +162,7 @@ export class OrderService {
 
   payOrder(id: string): Observable<OrderDto> {
     this.busy.set(true);
-    return this.api.invoke(pay, { id, 'Idempotency-Key': globalThis.crypto.randomUUID(), body: { method: 'WIRE_TRANSFER' } }).pipe(
+    return this.api.invoke(pay, { id, 'Idempotency-Key': randomUuid(), body: { method: 'WIRE_TRANSFER' } }).pipe(
       tap((order) => {
         this.orders.update((orders) => orders.map((item) => (item.id === id ? order : item)));
         if (this.current()?.id === id) this.current.set(order);
