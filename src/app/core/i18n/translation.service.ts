@@ -4,10 +4,12 @@ import type { PhraseLangCode } from './phrase-translations';
 export type LangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 let PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {};
+const phrasesVersion = signal(0);
 
-/** Registers the lazily-loaded phrase catalog before the app bootstraps. */
+/** Registers the lazily-loaded phrase catalog and refreshes reactive translations. */
 export function setPhraseTranslations(map: Record<string, Partial<Record<PhraseLangCode, string>>>): void {
   PHRASE_TRANSLATIONS = map;
+  phrasesVersion.update((version) => version + 1);
 }
 
 const DEFAULT_LANG: LangCode = 'fr';
@@ -1161,6 +1163,7 @@ function interpolate(message: string, params?: Record<string, string | number | 
 /** Translates a semantic key or a French source phrase using the active language. */
 export function tr(key: string, params?: Record<string, string | number | null | undefined>): string {
   const lang = currentLang();
+  phrasesVersion();
   const decoded = decodeHtmlEntities(key);
   const candidates = [key, decoded, decoded.trim()];
   let message: string | undefined;

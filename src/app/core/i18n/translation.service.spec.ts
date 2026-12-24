@@ -1,3 +1,4 @@
+import { computed } from '@angular/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setPhraseTranslations, TranslationService, tr } from './translation.service';
 
@@ -43,5 +44,14 @@ describe('TranslationService', () => {
     service.setLanguage('en');
     expect(tr('Accès &amp; conditions')).toBe('Access & terms');
     expect(tr('{{count}} ligne(s)', { count: 3 })).toBe('3 line(s)');
+  });
+
+  it('refreshes reactive translations when the lazy phrase chunk loads', () => {
+    service.setLanguage('en');
+    const label = computed(() => tr('Enregistrer'));
+    expect(label()).toBe('Enregistrer');
+
+    setPhraseTranslations({ 'Enregistrer': { en: 'Save' } });
+    expect(label()).toBe('Save');
   });
 });
