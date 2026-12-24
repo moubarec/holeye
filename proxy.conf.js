@@ -11,6 +11,11 @@ module.exports = {
     target,
     secure: false,
     changeOrigin: true,
+    // The back allow-lists CORS origins (localhost:4200 in dev). When the app is opened from
+    // another device (http://192.168.x.x:4200), the browser sends that LAN origin and the back
+    // answers "Invalid CORS request" on POST/PUT/DELETE. The proxy makes the call same-origin,
+    // so it presents the allowed dev origin instead. Override with PROXY_ORIGIN if needed.
+    headers: { Origin: process.env.PROXY_ORIGIN || 'http://localhost:4200' },
     logLevel: 'info'
   }
 };
