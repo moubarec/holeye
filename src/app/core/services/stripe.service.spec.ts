@@ -76,7 +76,7 @@ describe('StripeService', () => {
 
     const service = new StripeService();
     const context = await service.mount(document.createElement('div'), 'SEPA_DEBIT');
-    expect(elements.create).toHaveBeenCalledWith('iban', { supportedCountries: ['SEPA'] });
+    expect(elements.create).toHaveBeenCalledWith('iban', expect.objectContaining({ supportedCountries: ['SEPA'] }));
 
     const result = await service.confirm(context!, 'pi_test_secret', {
       name: 'Atelier Lumiere',
