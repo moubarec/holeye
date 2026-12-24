@@ -1,5 +1,5 @@
 import { tr } from '../core/i18n/translation.service';
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { CartService } from '../core/services/cart.service';
@@ -370,7 +370,19 @@ export class B2bShellComponent {
 
   readonly userInitials = computed(() => initials(this.auth.displayName()));
 
+  /** Picks up cart changes made from another device when the tab becomes active again. */
+  @HostListener('document:visibilitychange')
+  @HostListener('window:focus')
+  onTabActive(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible' && this.auth.isAuthenticated()) {
+      this.cart.refreshQuietly();
+    }
+  }
+
   constructor() {
+    // Light polling while the tab is visible: a cart paid or emptied elsewhere updates by itself.
+    const cartPoll = setInterval(() => this.onTabActive(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(cartPoll));
     this.site.load();
     this.cart.load();
     this.locale.load();

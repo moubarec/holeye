@@ -727,7 +727,24 @@ export class CheckoutComponent {
     () => this.cart.totalTtc() + (this.selectedShipping().price ?? 0)
   );
 
+  private lastScrolledStep = this.checkout.step();
+
   constructor() {
+    // A new step renders below the previous one: bring the user back to its beginning.
+    effect(() => {
+      const step = this.checkout.step();
+      if (step === this.lastScrolledStep) return;
+      this.lastScrolledStep = step;
+      if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return;
+      requestAnimationFrame(() => {
+        try {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          /* environments without scroll support */
+        }
+      });
+    });
+
     effect(() => {
       const container = this.stripeContainer()?.nativeElement;
       if (container && this.paymentFlow.clientSecret()) {
