@@ -66,6 +66,10 @@ export class PaymentFlowService {
   readonly stripeConfigured = signal(this.stripe.isConfigured());
   readonly stripeMounted = signal(false);
   readonly stripeConfirming = signal(false);
+  /** Live validation message from the Stripe field (invalid number, expired card...). */
+  readonly stripeFieldError = signal<string | null>(null);
+  /** True once the Stripe field reports a complete and valid input. */
+  readonly stripeComplete = signal(false);
 
   start(
     orderId: string | undefined,
@@ -155,7 +159,10 @@ export class PaymentFlowService {
 
     this.stripeMounting = true;
     try {
-      this.stripeContext = (await this.stripe.mount(container, method)) ?? undefined;
+      this.stripeContext = (await this.stripe.mount(container, method, (state) => {
+        this.stripeFieldError.set(state.error);
+        this.stripeComplete.set(state.complete);
+      })) ?? undefined;
       this.stripeMounted.set(Boolean(this.stripeContext));
       if (!this.stripeContext) {
         this.error.set(tr("Le formulaire Stripe est indisponible pour ce moyen de paiement."));
@@ -206,6 +213,8 @@ export class PaymentFlowService {
     this.stripeContext?.destroy();
     this.stripeContext = undefined;
     this.stripeMounted.set(false);
+    this.stripeFieldError.set(null);
+    this.stripeComplete.set(false);
   }
 
   private applyOrder(order: OrderDto): void {

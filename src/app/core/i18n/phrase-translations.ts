@@ -2,6 +2,48 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Paiement sécurisé": {
+    "en": "Secure payment",
+    "de": "Sichere Zahlung",
+    "es": "Pago seguro",
+    "it": "Pagamento sicuro",
+    "nl": "Veilige betaling"
+  },
+  "IBAN du compte à débiter": {
+    "en": "IBAN of the account to debit",
+    "de": "IBAN des zu belastenden Kontos",
+    "es": "IBAN de la cuenta a debitar",
+    "it": "IBAN del conto da addebitare",
+    "nl": "IBAN van de te debiteren rekening"
+  },
+  "En validant, vous autorisez le prélèvement SEPA du montant de cette commande sur ce compte.": {
+    "en": "By confirming, you authorise a SEPA direct debit of this order's amount from this account.",
+    "de": "Mit der Bestätigung autorisieren Sie die SEPA-Lastschrift des Bestellbetrags von diesem Konto.",
+    "es": "Al confirmar, autoriza el adeudo SEPA del importe de este pedido en esta cuenta.",
+    "it": "Confermando, autorizzi l'addebito SEPA dell'importo di questo ordine su questo conto.",
+    "nl": "Door te bevestigen machtigt u een SEPA-incasso van het bedrag van deze bestelling van deze rekening."
+  },
+  "Numéro, date d’expiration (MM/AA) et code de sécurité à 3 chiffres.": {
+    "en": "Card number, expiry date (MM/YY) and 3-digit security code.",
+    "de": "Kartennummer, Ablaufdatum (MM/JJ) und dreistelliger Sicherheitscode.",
+    "es": "Número, fecha de caducidad (MM/AA) y código de seguridad de 3 dígitos.",
+    "it": "Numero, data di scadenza (MM/AA) e codice di sicurezza a 3 cifre.",
+    "nl": "Kaartnummer, vervaldatum (MM/JJ) en driecijferige beveiligingscode."
+  },
+  "Payer maintenant": {
+    "en": "Pay now",
+    "de": "Jetzt bezahlen",
+    "es": "Pagar ahora",
+    "it": "Paga ora",
+    "nl": "Nu betalen"
+  },
+  "Paiement chiffré et traité par Stripe. Vos coordonnées bancaires ne transitent jamais par nos serveurs.": {
+    "en": "Payment is encrypted and processed by Stripe. Your bank details never pass through our servers.",
+    "de": "Die Zahlung wird verschlüsselt und von Stripe abgewickelt. Ihre Bankdaten laufen nie über unsere Server.",
+    "es": "El pago se cifra y lo procesa Stripe. Sus datos bancarios nunca pasan por nuestros servidores.",
+    "it": "Il pagamento è cifrato ed elaborato da Stripe. I tuoi dati bancari non transitano mai dai nostri server.",
+    "nl": "De betaling wordt versleuteld en door Stripe verwerkt. Uw bankgegevens passeren nooit onze servers."
+  },
   "(interne)": {
     "en": "(internal)",
     "de": "(intern)",
@@ -8471,6 +8513,13 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "Buscar en la página actual…",
     "it": "Cerca nella pagina corrente…",
     "nl": "Zoeken op huidige pagina…"
+  },
+  "Rechercher un produit, un SKU…": {
+    "en": "Search a product, a SKU…",
+    "de": "Produkt, SKU suchen…",
+    "es": "Buscar producto, SKU…",
+    "it": "Cerca prodotto, SKU…",
+    "nl": "Zoek product, SKU…"
   },
   "Rechercher un produit, un SKU, une finition…": {
     "en": "Search for a product, a SKU, a finish…",

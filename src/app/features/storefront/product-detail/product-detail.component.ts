@@ -371,10 +371,10 @@ import {
           </div>
 
           @if (catalog.related().length > 0) {
-            <section class="mt-10">
+            <section class="mt-10 lg:col-span-2">
               <h2 class="font-display text-lg font-black tracking-tight text-ink-900">{{ 'related.title' | translate }}</h2>
               <p class="mt-0.5 text-xs text-ink-500">{{ 'related.desc' | translate }}</p>
-              <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 @for (related of catalog.related(); track related.id) {
                   <a [routerLink]="['/product', related.id]" class="card block overflow-hidden transition hover:border-ink-400">
                     @if (primaryMediaUrl(related); as imageUrl) {
@@ -389,7 +389,7 @@ import {
                       <app-price-display
                         class="mt-2 block"
                         [amount]="minorToMajor(related.priceMinor, related.currency) ?? 0"
-                        [amountTtc]="minorToMajor(related.priceIncludingTaxMinor, related.currency) ?? 0"
+                        [amountTtc]="minorToMajor(related.priceIncludingTaxMinor, related.currency) ?? null"
                         [currency]="related.currency || 'EUR'"
                         size="sm"
                       />

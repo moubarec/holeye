@@ -1,5 +1,5 @@
 import { tr } from '../core/i18n/translation.service';
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { CartService } from '../core/services/cart.service';
@@ -129,15 +129,15 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             </select>
           </div>
 
-          <form class="ml-auto hidden min-w-0 flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
+          <form class="ml-auto hidden min-w-[9rem] flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
             <div class="relative w-full">
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">
                 <app-icon name="search" [size]="16" />
               </span>
               <input
                 type="search"
-                class="input h-10 bg-ink-50/70 pl-9 pr-20 focus:bg-white"
-                [placeholder]="'Rechercher un produit, un SKU, une finition…' | translate"
+                class="input h-10 bg-ink-50/70 pl-9 pr-9 focus:bg-white"
+                [placeholder]="'Rechercher un produit, un SKU…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 name="globalSearch"
@@ -370,7 +370,19 @@ export class B2bShellComponent {
 
   readonly userInitials = computed(() => initials(this.auth.displayName()));
 
+  /** Picks up cart changes made from another device when the tab becomes active again. */
+  @HostListener('document:visibilitychange')
+  @HostListener('window:focus')
+  onTabActive(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible' && this.auth.isAuthenticated()) {
+      this.cart.refreshQuietly();
+    }
+  }
+
   constructor() {
+    // Light polling while the tab is visible: a cart paid or emptied elsewhere updates by itself.
+    const cartPoll = setInterval(() => this.onTabActive(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(cartPoll));
     this.site.load();
     this.cart.load();
     this.locale.load();

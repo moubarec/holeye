@@ -252,7 +252,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
           </div>
         </section>
 
-        <section class="card overflow-hidden">
+        <section class="card overflow-hidden xl:col-span-2">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
             <p class="section-title text-sm">{{ 'Promotions' | translate }}</p>
             <span class="flex gap-1">
@@ -328,7 +328,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
           </div>
         </section>
 
-        <div class="grid items-start gap-4 xl:grid-cols-2">
+        <div class="grid items-start gap-4 xl:col-span-2 xl:grid-cols-2">
           <section class="card overflow-hidden">
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Taux de change' | translate }}</p></div>
             <div class="divide-y divide-ink-100">
@@ -368,7 +368,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
           </section>
         </div>
 
-        <section class="card p-4">
+        <section class="card p-4 xl:col-span-2">
           <p class="section-title text-sm">{{ 'Export des commandes (ADMIN)' | translate }}</p>
           <p class="mt-1 text-[11px] text-ink-500">{{ 'Toutes les commandes, sans filtre : le client généré transmet le filtre en un seul paramètre que le serveur ignore (il lie les champs individuellement) — les exports filtrés nécessitent un appel direct hors client généré.' | translate }}</p>
           <div class="mt-3 flex flex-wrap gap-2">
