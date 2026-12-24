@@ -28,7 +28,7 @@ export class CompanyProfileService {
 
   readonly kybVerified = computed(() => {
     const status = this.profile()?.kybStatus ?? '';
-    return status === 'VERIFIED' || status === 'APPROVED';
+    return status === 'VERIFIED';
   });
   readonly vatValidated = computed(() => Boolean(this.profile()?.vatValidated));
   readonly isEu = computed(() => {

@@ -7,16 +7,17 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { MfaCodeRequest } from '../../models/mfa-code-request';
 
 export interface ProfileControllerEnableMfa$Params {
-  code: string;
+      body: MfaCodeRequest
 }
 
 export function profileControllerEnableMfa(http: HttpClient, rootUrl: string, params: ProfileControllerEnableMfa$Params, context?: HttpContext): Observable<StrictHttpResponse<{
 }>> {
   const rb = new RequestBuilder(rootUrl, profileControllerEnableMfa.PATH, 'post');
   if (params) {
-    rb.query('code', params.code, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

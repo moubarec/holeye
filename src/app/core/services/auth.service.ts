@@ -222,7 +222,7 @@ export class AuthService {
   }
 
   enableMfa(code: string): Observable<unknown> {
-    return this.api.invoke(enableMfa, { code });
+    return this.api.invoke(enableMfa, { body: { code } });
   }
 
   resetMfa(currentPassword: string): Observable<unknown> {
@@ -333,7 +333,7 @@ export class AuthService {
         enabled: this.user()?.enabled ?? true,
         language: payload.language ?? this.user()?.language,
         currency: payload.currency ?? this.user()?.currency,
-        authProvider: payload.authProvider ?? this.user()?.authProvider
+        authProvider: (payload.authProvider as UserDto["authProvider"] | undefined) ?? this.user()?.authProvider
       };
       this.setUser(user);
     }

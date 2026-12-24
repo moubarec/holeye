@@ -8,23 +8,18 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { ProductDocumentDto } from '../../models/product-document-dto';
+import { ProductDocumentRequest } from '../../models/product-document-request';
 
 export interface ProductDocumentControllerAddToVariant$Params {
   variantId: string;
-  type: 'COMPLIANCE_CERTIFICATE' | 'SAFETY_DATA_SHEET' | 'TECHNICAL_SHEET' | 'MANUAL';
-  code?: string;
-  title: string;
-  mediaId: string;
+      body: ProductDocumentRequest
 }
 
 export function productDocumentControllerAddToVariant(http: HttpClient, rootUrl: string, params: ProductDocumentControllerAddToVariant$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductDocumentDto>> {
   const rb = new RequestBuilder(rootUrl, productDocumentControllerAddToVariant.PATH, 'post');
   if (params) {
     rb.path('variantId', params.variantId, {});
-    rb.query('type', params.type, {});
-    rb.query('code', params.code, {});
-    rb.query('title', params.title, {});
-    rb.query('mediaId', params.mediaId, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

@@ -3,7 +3,7 @@
 
 export interface AuthResponse {
   accessToken: string;
-  authProvider?: string;
+  authProvider?: 'LOCAL' | 'GOOGLE' | 'FACEBOOK' | 'GITHUB';
   currency?: string;
   email?: string;
   expiresIn?: number;

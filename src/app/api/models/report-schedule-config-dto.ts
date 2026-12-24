@@ -4,10 +4,10 @@
 export interface ReportScheduleConfigDto {
   active: boolean;
   createdAt: string;
-  format?: (string | null);
-  frequency?: (string | null);
+  format?: ('csv' | 'xlsx' | null);
+  frequency?: ('daily' | 'weekly' | 'monthly' | null);
   id: string;
   lastSentAt?: (string | null);
   recipientEmail?: (string | null);
-  reportType?: (string | null);
+  reportType?: ('dashboard' | 'products' | 'promotions' | null);
 }

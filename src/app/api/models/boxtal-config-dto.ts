@@ -3,11 +3,11 @@
 
 export interface BoxtalConfigDto {
   apiKey?: (string | null);
-  apiSecret?: (string | null);
   companyCode?: (string | null);
   defaultContentCategory?: (string | null);
   enabled: boolean;
   environment?: (string | null);
+  hasApiSecret: boolean;
   labelType?: (string | null);
   shipperCity?: (string | null);
   shipperCompany?: (string | null);

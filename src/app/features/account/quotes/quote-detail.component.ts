@@ -58,7 +58,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               }
             </div>
             <div class="space-y-1 border-t border-ink-200 px-4 py-3 text-sm">
-              <div class="flex justify-between"><span class=\"text-ink-500\">{{ 'Sous-total HT' | translate }}</span><span class=\"font-semibold tabular-nums\">{{ money(quotes.totalOf(quote)) }}</span></div>
+              <div class="flex justify-between"><span class=\"text-ink-500\">{{ 'Sous-total HT' | translate }}</span><span class=\"font-semibold tabular-nums\">{{ money(quotes.totalOf(quote), quote.currency) }}</span></div>
               <div class="flex justify-between"><span class=\"text-ink-500\">{{ 'Total TTC (si fourni)' | translate }}</span><span class=\"font-semibold tabular-nums\">{{ moneyMinor(quote.totalMinor, quote.currency) }}</span></div>
             </div>
             @if (quote.notes) {

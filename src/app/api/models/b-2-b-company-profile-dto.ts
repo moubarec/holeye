@@ -9,7 +9,7 @@ export interface B2BCompanyProfileDto {
   kybReason?: (string | null);
   kybReviewedAt?: (string | null);
   kybReviewedBy?: (string | null);
-  kybStatus?: (string | null);
+  kybStatus?: ('NOT_STARTED' | 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | null);
   nextExpectedReorderAt?: (string | null);
   siret?: (string | null);
   userId?: (string | null);

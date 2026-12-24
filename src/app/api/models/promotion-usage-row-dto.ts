@@ -3,7 +3,7 @@
 
 export interface PromotionUsageRowDto {
   currency: string;
-  maxUses: number;
+  maxUses?: ((number | null) | null);
   promotionCode?: (string | null);
   promotionId?: (string | null);
   promotionName?: (string | null);
@@ -18,5 +18,5 @@ export interface PromotionUsageRowDto {
    * Revenue of orders using this promotion in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   totalOrderRevenueMinor: number;
-  usageRate: number;
+  usageRate?: ((number | null) | null);
 }

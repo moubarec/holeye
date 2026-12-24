@@ -7,22 +7,19 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { ProductMediaCreateRequest } from '../../models/product-media-create-request';
 import { ProductMediaDto } from '../../models/product-media-dto';
 
 export interface ProductMediaControllerAddMediaToProduct$Params {
   productId: string;
-  mediaAssetId: string;
-  isPrimary?: boolean;
-  caption?: string;
+      body: ProductMediaCreateRequest
 }
 
 export function productMediaControllerAddMediaToProduct(http: HttpClient, rootUrl: string, params: ProductMediaControllerAddMediaToProduct$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductMediaDto>> {
   const rb = new RequestBuilder(rootUrl, productMediaControllerAddMediaToProduct.PATH, 'post');
   if (params) {
     rb.path('productId', params.productId, {});
-    rb.query('mediaAssetId', params.mediaAssetId, {});
-    rb.query('isPrimary', params.isPrimary, {});
-    rb.query('caption', params.caption, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(
