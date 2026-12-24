@@ -2,6 +2,15 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
 import { appConfig } from './app/app.config';
 import { setPhraseTranslations } from './app/core/i18n/translation.service';
+import { reportRuntimeError } from './app/core/error/global-error-handler';
+
+// Never let a runtime error or rejected promise die silently in the console.
+window.addEventListener('error', (event) => {
+  if (event.error) reportRuntimeError(event.error, 'window.error');
+});
+window.addEventListener('unhandledrejection', (event) => {
+  reportRuntimeError(event.reason, 'unhandledrejection');
+});
 
 // Load the UI phrase catalog in a separate chunk alongside bootstrap. If the
 // chunk fails (network loss, dev server restart), French source phrases remain

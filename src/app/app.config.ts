@@ -1,5 +1,5 @@
 import { tr } from './core/i18n/translation.service';
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, provideZoneChangeDetection } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -12,6 +12,7 @@ import { environment } from '../environments/environment';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { lazyDemoBackendInterceptor } from './core/demo/demo-backend.lazy';
 import { idempotencyInterceptor } from './core/http/idempotency.interceptor';
+import { GlobalErrorHandler } from './core/error/global-error-handler';
 import { routes } from './app.routes';
 
 // Ltr("intercepteur d")authentification doit s'exécuter en premier afin que le
@@ -31,6 +32,7 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ paramsInheritanceStrategy: "always" })
     ),
     provideHttpClient(withInterceptors(interceptors)),
-    provideApiConfiguration(environment.apiUrl)
+    provideApiConfiguration(environment.apiUrl),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler }
   ]
 };
