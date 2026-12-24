@@ -3,5 +3,9 @@
 
 export interface AccountErasureRequest {
   confirmEmail: string;
+
+  /**
+   * Current password. Required for local accounts (authProvider = LOCAL). Optional for OAuth/social-login accounts, which have no password.
+   */
   password?: string;
 }

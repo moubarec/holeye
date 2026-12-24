@@ -569,7 +569,7 @@ export class AdminCatalogService {
   addMediaToProduct(productId: string, mediaAssetId: string, options: { isPrimary?: boolean; caption?: string } = {}): Observable<ProductMediaDto> {
     this.saving.set(true);
     return this.api
-      .invoke(addMediaToProductRequest, { productId, mediaAssetId, isPrimary: options.isPrimary, caption: options.caption || undefined })
+      .invoke(addMediaToProductRequest, { productId, body: { mediaAssetId, isPrimary: options.isPrimary, caption: options.caption || undefined } })
       .pipe(
         tap((added) => {
           if (added.isPrimary) {
@@ -584,7 +584,7 @@ export class AdminCatalogService {
 
   updateProductMedia(id: string, options: { isPrimary?: boolean; caption?: string; displayOrder?: number }): Observable<ProductMediaDto> {
     this.saving.set(true);
-    return this.api.invoke(updateProductMediaRequest, { id, ...options }).pipe(
+    return this.api.invoke(updateProductMediaRequest, { id, body: { ...options } }).pipe(
       tap((updated) => {
         this.productMedia.update((items) =>
           items.map((item) => {
@@ -627,7 +627,7 @@ export class AdminCatalogService {
     document: { type: ProductDocumentDto["type"]; code?: string; title: string; mediaId: string }
   ): Observable<ProductDocumentDto> {
     this.saving.set(true);
-    return this.api.invoke(addProductDocumentRequest, { productId, ...document, code: document.code || undefined }).pipe(
+    return this.api.invoke(addProductDocumentRequest, { productId, body: { ...document, code: document.code || undefined } }).pipe(
       tap((added) => this.productDocuments.update((items) => [...items, added])),
       finalize(() => this.saving.set(false))
     );
@@ -646,7 +646,7 @@ export class AdminCatalogService {
     document: { type: ProductDocumentDto["type"]; code?: string; title: string; mediaId: string }
   ): Observable<ProductDocumentDto> {
     this.saving.set(true);
-    return this.api.invoke(addVariantDocumentRequest, { variantId, ...document, code: document.code || undefined }).pipe(
+    return this.api.invoke(addVariantDocumentRequest, { variantId, body: { ...document, code: document.code || undefined } }).pipe(
       tap(() => {
         if (this.variantProductId()) this.loadVariants(this.variantProductId());
       }),

@@ -3,7 +3,7 @@
 
 import { UserAddressDto } from '../models/user-address-dto';
 export interface UserDto {
-  authProvider?: (string | null);
+  authProvider?: ('LOCAL' | 'GOOGLE' | 'FACEBOOK' | 'GITHUB' | null);
   billingAddress?: (UserAddressDto | null);
   companyName?: (string | null);
   createdAt: string;
@@ -14,7 +14,7 @@ export interface UserDto {
   firstName: string;
   id: string;
   isMfaEnabled?: (boolean | null);
-  kybStatus?: (string | null);
+  kybStatus?: ('NOT_STARTED' | 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | null);
   language?: (string | null);
   lastLoginAt?: (string | null);
   lastName: string;

@@ -3,7 +3,7 @@
 
 import { UserAddressDtoRequest } from '../models/user-address-dto-request';
 export interface UserDtoRequest {
-  authProvider?: (string | null);
+  authProvider?: ('LOCAL' | 'GOOGLE' | 'FACEBOOK' | 'GITHUB' | null);
   billingAddress?: (UserAddressDtoRequest | null);
   companyName?: (string | null);
   currency?: (string | null);
@@ -12,7 +12,7 @@ export interface UserDtoRequest {
   enabled?: (boolean | null);
   firstName: string;
   isMfaEnabled?: (boolean | null);
-  kybStatus?: (string | null);
+  kybStatus?: ('NOT_STARTED' | 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | null);
   language?: (string | null);
   lastName: string;
   name: string;

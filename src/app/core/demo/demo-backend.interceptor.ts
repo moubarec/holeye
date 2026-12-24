@@ -784,7 +784,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
     if (kybMatch && method === 'PATCH') {
       const body = bodyOf<{ kybStatus?: string; reason?: string; notes?: string }>(request);
       const profile = companyFor(kybMatch[1]);
-      profile.kybStatus = body.kybStatus ?? 'VERIFIED';
+      profile.kybStatus = (body.kybStatus ?? 'VERIFIED') as typeof profile.kybStatus;
       profile.kybReason = body.reason;
       profile.kybNotes = body.notes;
       return of(ok(profile));
@@ -2204,7 +2204,7 @@ export const demoBackendInterceptor: HttpInterceptorFn = (request, next) => {
         shipperPhone: '0100000000',
         defaultContentCategory: 'GENERAL_MERCHANDISE',
         apiKey: 'demo-key',
-        apiSecret: 'demo-secret'
+        hasApiSecret: true
       }));
     }
     if (path === '/api/v1/admin/shipping/boxtal/test-connection' && method === 'POST') {

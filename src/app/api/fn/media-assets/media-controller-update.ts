@@ -7,18 +7,19 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { MediaAltTextRequest } from '../../models/media-alt-text-request';
 import { MediaAssetDto } from '../../models/media-asset-dto';
 
 export interface MediaControllerUpdate$Params {
   id: string;
-  altText: string;
+      body: MediaAltTextRequest
 }
 
 export function mediaControllerUpdate(http: HttpClient, rootUrl: string, params: MediaControllerUpdate$Params, context?: HttpContext): Observable<StrictHttpResponse<MediaAssetDto>> {
   const rb = new RequestBuilder(rootUrl, mediaControllerUpdate.PATH, 'put');
   if (params) {
     rb.path('id', params.id, {});
-    rb.query('altText', params.altText, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(

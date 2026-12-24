@@ -7,5 +7,7 @@ export interface InvoiceItemDto {
   name?: (string | null);
   quantity?: (number | null);
   total?: (number | null);
+  totalMinor?: (number | null);
   unitPrice?: (number | null);
+  unitPriceMinor?: (number | null);
 }

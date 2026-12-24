@@ -33,7 +33,7 @@ export interface OrderDto {
   replacementOrderIds?: (Array<string> | null);
   reverseChargeApplied: boolean;
   reverseChargeNotice?: (string | null);
-  riskLevel?: (string | null);
+  riskLevel?: ('low' | 'medium' | 'high' | null);
   shipments?: (Array<ShipmentDto> | null);
   shippingCarrier?: (string | null);
   shippingCostMinor?: (number | null);
@@ -44,8 +44,16 @@ export interface OrderDto {
   shippingServiceCode?: (string | null);
   stackedPromotionCode?: (string | null);
   status: 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED';
-  subtotalMinor?: (number | null);
-  taxAmountMinor?: (number | null);
+
+  /**
+   * Order subtotal in the ISO currency's minor unit. Always present (0 when not applicable). Amount in the ISO 4217 currency's minor unit.
+   */
+  subtotalMinor: number;
+
+  /**
+   * Order tax in the ISO currency's minor unit. Always present (0 when not applicable). Amount in the ISO 4217 currency's minor unit.
+   */
+  taxAmountMinor: number;
 
   /**
    * Order total in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.

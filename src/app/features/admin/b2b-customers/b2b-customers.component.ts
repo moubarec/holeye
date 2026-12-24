@@ -475,6 +475,6 @@ export class B2bCustomersComponent {
   }
 
   private isVerified(status: string): boolean {
-    return status === 'VERIFIED' || status === 'APPROVED';
+    return status === 'VERIFIED';
   }
 }

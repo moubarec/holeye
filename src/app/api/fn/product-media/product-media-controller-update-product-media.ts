@@ -8,21 +8,18 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { ProductMediaDto } from '../../models/product-media-dto';
+import { ProductMediaUpdateRequest } from '../../models/product-media-update-request';
 
 export interface ProductMediaControllerUpdateProductMedia$Params {
   id: string;
-  isPrimary?: boolean;
-  caption?: string;
-  displayOrder?: number;
+      body: ProductMediaUpdateRequest
 }
 
 export function productMediaControllerUpdateProductMedia(http: HttpClient, rootUrl: string, params: ProductMediaControllerUpdateProductMedia$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductMediaDto>> {
   const rb = new RequestBuilder(rootUrl, productMediaControllerUpdateProductMedia.PATH, 'put');
   if (params) {
     rb.path('id', params.id, {});
-    rb.query('isPrimary', params.isPrimary, {});
-    rb.query('caption', params.caption, {});
-    rb.query('displayOrder', params.displayOrder, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(
