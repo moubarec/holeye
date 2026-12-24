@@ -138,7 +138,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
                     @if (!product.scheduledPublishAt && !product.scheduledUnpublishAt) { <span>—</span> }
                   </td>
                   <td class="px-4 py-2">
-                    <div class="flex flex-wrap items-center justify-end gap-1">
+                    <div class="flex min-w-[21rem] flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
                       <button class="btn-ghost btn-xs" type="button" (click)="startEditProduct(product)">{{ 'Modifier' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openVariants(product)">{{ 'Variantes' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openMedia(product)">{{ 'Médias' | translate }}</button>

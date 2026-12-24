@@ -54,7 +54,7 @@ interface InventorySection {
       </div>
 
       @if (activeSection() === 'stock') {
-      <div class="grid items-start gap-4 xl:grid-cols-[22rem_1fr]">
+      <div class="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <div class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2"><p class="section-title text-sm">{{ 'Entrepôts' | translate }}</p></div>
           <div class="divide-y divide-ink-100">
@@ -88,28 +88,27 @@ interface InventorySection {
               <table class="w-full min-w-[42rem] text-left text-xs">
                 <thead class="border-b border-ink-200 bg-ink-50/70 text-ink-500">
                   <tr>
-                    <th class="px-4 py-2 font-semibold">{{ 'Produit' | translate }}</th>
-                    <th class="px-4 py-2 font-semibold">SKU</th>
-                    <th class="px-4 py-2 text-right font-semibold">{{ 'Quantité' | translate }}</th>
-                    <th class="px-4 py-2 text-right font-semibold">{{ 'Réservé' | translate }}</th>
-                    <th class="px-4 py-2 text-right font-semibold">{{ 'Disponible' | translate }}</th>
-                    <th class="px-4 py-2 text-right font-semibold">{{ 'Seuil / sécurité' | translate }}</th>
-                    <th class="px-4 py-2 font-semibold">{{ 'Dernier comptage' | translate }}</th>
-                    <th class="px-4 py-2 text-right font-semibold">{{ 'Actions' | translate }}</th>
+                    <th class="px-3 py-2 font-semibold">{{ 'Produit' | translate }}</th>
+                    <th class="px-3 py-2 font-semibold">SKU</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ 'Quantité' | translate }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ 'Réservé' | translate }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ 'Disponible' | translate }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ 'Seuil / sécurité' | translate }}</th>
+                    <th class="px-3 py-2 font-semibold">{{ 'Dernier comptage' | translate }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ 'Actions' | translate }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-ink-100">
                   @for (row of inventory.warehouseStock(); track row.id) {
                     <tr [class.text-red-600]="isLow(row)">
-                      <td class="max-w-56 truncate px-4 py-2 font-medium text-ink-900">{{ stockLabel(row) }}</td>
-                      <td class="px-4 py-2 font-mono text-[10px] text-ink-500">{{ row.sku || row.product?.sku || '—' }}</td>
-                      <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(row.quantity ?? 0) }}</td>
-                      <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(row.reservedQuantity ?? 0) }}</td>
-                      <td class="px-4 py-2 text-right font-semibold tabular-nums">{{ numberFr(row.availableQuantity ?? 0) }}</td>
-                      <td class="px-4 py-2 text-right tabular-nums">{{ numberFr(row.reorderLevel ?? 0) }} / {{ numberFr(row.safetyStock ?? 0) }}</td>
-                      <td class="px-4 py-2 text-ink-500">{{ formatDate(row.lastCountedAt) }}</td>
-                      <td class="px-4 py-2 text-right">
-                        <button class="btn-ghost btn-xs" type="button" [disabled]="!isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="selectAdjustRow(row)">{{ 'Ajuster' | translate }}</button>
+                      <td class="max-w-40 truncate px-3 py-2 font-medium text-ink-900">{{ stockLabel(row) }}</td>
+                      <td class="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-ink-500">{{ row.sku || row.product?.sku || '—' }}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">{{ numberFr(row.quantity ?? 0) }}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">{{ numberFr(row.reservedQuantity ?? 0) }}</td>
+                      <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ numberFr(row.availableQuantity ?? 0) }}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">{{ numberFr(row.reorderLevel ?? 0) }} / {{ numberFr(row.safetyStock ?? 0) }}</td>
+                      <td class="px-3 py-2 text-ink-500">{{ formatDate(row.lastCountedAt) }}</td>
+                      <td class="whitespace-nowrap px-3 py-2 text-right">                        <button class="btn-ghost btn-xs" type="button" [disabled]="!isSuperAdmin()" [attr.title]="isSuperAdmin() ? null : t('Réservé au super administrateur')" (click)="selectAdjustRow(row)">{{ 'Ajuster' | translate }}</button>
                         <button class="btn-ghost btn-xs" type="button" (click)="selectPolicyRow(row)">{{ 'Politique' | translate }}</button>
                       </td>
                     </tr>

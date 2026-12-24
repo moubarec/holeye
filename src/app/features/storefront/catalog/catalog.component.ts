@@ -388,7 +388,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
                     <div class="mt-3 flex items-end justify-between gap-2">
                       <app-price-display
                         [amount]="minorToMajor(cardPriceMinor(product), product.currency) ?? 0"
-                        [amountTtc]="minorToMajor(cardPriceIncludingTaxMinor(product), product.currency) ?? 0"
+                        [amountTtc]="minorToMajor(cardPriceIncludingTaxMinor(product), product.currency) ?? null"
                         [currency]="product.currency || 'EUR'"
                         size="md"
                         [caption]="t('caption.moq', { min: product.minOrderQuantity ?? 1, step: product.quantityStep ?? 1 })"
