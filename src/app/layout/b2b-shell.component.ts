@@ -129,15 +129,15 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             </select>
           </div>
 
-          <form class="ml-auto hidden min-w-0 flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
+          <form class="ml-auto hidden min-w-[9rem] flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
             <div class="relative w-full">
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">
                 <app-icon name="search" [size]="16" />
               </span>
               <input
                 type="search"
-                class="input h-10 bg-ink-50/70 pl-9 pr-20 focus:bg-white"
-                [placeholder]="'Rechercher un produit, un SKU, une finition…' | translate"
+                class="input h-10 bg-ink-50/70 pl-9 pr-9 focus:bg-white"
+                [placeholder]="'Rechercher un produit, un SKU…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 name="globalSearch"

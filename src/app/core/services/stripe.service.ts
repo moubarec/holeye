@@ -7,6 +7,7 @@ import { CheckoutPaymentMethod } from './payment.service';
 interface StripeElement {
   mount(target: HTMLElement): void;
   destroy(): void;
+  on?(event: 'change', handler: (e: { error?: { message?: string }; complete?: boolean }) => void): void;
 }
 
 interface StripeElements {
@@ -53,6 +54,13 @@ interface StripeApi {
 
 type StripeWindow = Window & { Stripe?: (publishableKey: string) => StripeApi };
 
+export interface StripeFieldState {
+  /** Validation message shown by Stripe for the current input, or null. */
+  readonly error: string | null;
+  /** True once every required field is filled in and valid. */
+  readonly complete: boolean;
+}
+
 export interface StripePaymentContext {
   readonly element: StripeElement;
   readonly method: 'CREDIT_CARD' | 'SEPA_DEBIT';
@@ -89,26 +97,34 @@ export class StripeService {
 
   async mount(
     container: HTMLElement,
-    method: CheckoutPaymentMethod
+    method: CheckoutPaymentMethod,
+    onChange?: (state: StripeFieldState) => void
   ): Promise<StripePaymentContext | null> {
     if (method !== 'CREDIT_CARD' && method !== 'SEPA_DEBIT') return null;
     const stripe = await this.load();
     if (!stripe) return null;
 
-    const elements = stripe.elements();
+    const elements = stripe.elements({
+      locale: 'auto',
+      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap' }]
+    });
+    const style = {
+      base: {
+        fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+        fontSize: '16px',
+        fontSmoothing: 'antialiased',
+        color: '#1c1917',
+        iconColor: '#78716c',
+        '::placeholder': { color: '#a8a29e' }
+      },
+      invalid: { color: '#b91c1c', iconColor: '#b91c1c' }
+    };
     const element =
       method === 'SEPA_DEBIT'
-        ? elements.create("iban", { supportedCountries: ['SEPA'] })
-        : elements.create("card", {
-            style: {
-              base: {
-                fontSize: "14px",
-                color: '#1c1917',
-                '::placeholder': { color: '#a8a29e' }
-              }
-            }
-          });
+        ? elements.create("iban", { supportedCountries: ['SEPA'], style })
+        : elements.create("card", { style, hidePostalCode: true });
     element.mount(container);
+    element.on?.('change', (e) => onChange?.({ error: e.error?.message ?? null, complete: Boolean(e.complete) }));
     return {
       element,
       method,
