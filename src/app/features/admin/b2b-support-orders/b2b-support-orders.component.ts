@@ -93,7 +93,7 @@ import { OrderDto } from '../../../api/models';
               </div>
               @if (support.orderCustomer(); as customer) {
                 <p class="text-[11px] text-ink-600">
-                  <span class="font-semibold">{{ 'Contact :' | translate }}</span> {{ customer.firstName }} {{ customer.lastName }}
+                  <span class="font-semibold">{{ 'Contact :' | translate }}</span> {{ customer.name }}
                   @if (customer.email) { · <a class="text-primary-700 underline" [href]="'mailto:' + customer.email">{{ customer.email }}</a> }
                   @if (customer.phone) { · {{ customer.phone }} }
                 </p>

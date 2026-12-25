@@ -177,8 +177,11 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <div class="relative">
                 <button
                   type="button"
-                  class="flex items-center gap-2 rounded-xl border border-transparent px-1.5 py-1.5 transition hover:border-ink-200 hover:bg-ink-50"
+                  class="flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-1.5 py-1.5 transition hover:border-ink-400 hover:bg-ink-50 md:gap-2 md:border-transparent md:bg-transparent"
                   (click)="accountOpen.set(!accountOpen())"
+                  [attr.aria-expanded]="accountOpen()"
+                  aria-haspopup="menu"
+                  [attr.aria-label]="'shell.my_profile' | translate"
                 >
                   <span class="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-[11px] font-bold text-brass-200">
                     {{ userInitials() }}
@@ -187,7 +190,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                     <span class="block max-w-28 truncate text-xs font-bold text-ink-900">{{ auth.displayName() }}</span>
                     <span class="block text-[10px] text-ink-500">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</span>
                   </span>
-                  <app-icon name="chevron-down" [size]="14" class="hidden text-ink-400 md:block" />
+                  <app-icon name="chevron-down" [size]="14" class="text-ink-500 transition md:text-ink-400" [class.rotate-180]="accountOpen()" />
                 </button>
                 @if (accountOpen()) {
                   <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>
@@ -224,7 +227,10 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                 }
               </div>
             } @else {
-              <a routerLink="/auth/login" class="btn-primary hidden sm:inline-flex">{{ 'shell.login' | translate }}</a>
+              <a routerLink="/auth/register" class="btn-outline hidden px-3 py-2 sm:inline-flex">{{ 'Créer un compte' | translate }}</a>
+              <a routerLink="/auth/login" class="btn-primary px-3 py-2">
+                <app-icon name="user" [size]="16" class="sm:hidden" />{{ 'shell.login' | translate }}
+              </a>
             }
           </div>
         </div>
@@ -299,6 +305,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                 </a>
               } @else {
                 <a routerLink="/auth/login" class="btn-primary mt-1" (click)="mobileOpen.set(false)">{{ 'shell.login' | translate }}</a>
+                <a routerLink="/auth/register" class="btn-outline" (click)="mobileOpen.set(false)">{{ 'Créer un compte' | translate }}</a>
               }
             </nav>
           </div>
@@ -376,6 +383,7 @@ export class B2bShellComponent {
   onTabActive(): void {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible' && this.auth.isAuthenticated()) {
       this.cart.refreshQuietly();
+      this.company.refreshQuietly();
     }
   }
 
@@ -390,12 +398,14 @@ export class B2bShellComponent {
       this.company.load();
       this.company.loadAddresses();
       this.quotes.load();
-      if (!this.auth.user()) {
-        this.auth.loadProfile().subscribe({
-          next: () => this.company.load(true),
-          error: () => this.toast.error(tr("Session expirée"), tr("Veuillez vous reconnecter."))
-        });
-      }
+      // The user kept in the browser (localStorage) is only a first paint: the server copy always wins.
+      const hadStoredUser = Boolean(this.auth.user());
+      this.auth.loadProfile().subscribe({
+        next: () => this.company.load(true),
+        error: () => {
+          if (!hadStoredUser) this.toast.error(tr("Session expirée"), tr("Veuillez vous reconnecter."));
+        }
+      });
     }
   }
 

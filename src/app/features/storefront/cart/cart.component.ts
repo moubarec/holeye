@@ -97,8 +97,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
               <div class="divide-y divide-ink-100">
                 @for (line of cart.lines(); track line.id) {
-                  <div class="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-[1fr_9rem_7rem_2rem] sm:items-center">
-                    <div class="flex min-w-0 gap-3">
+                  <div class="relative grid grid-cols-2 items-center gap-x-3 gap-y-2.5 p-3.5 sm:grid-cols-[1fr_9rem_7rem_2rem]">
+                    <div class="col-span-2 flex min-w-0 gap-3 pr-7 sm:col-span-1 sm:pr-0">
                       <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ink-100 to-ink-50 text-[10px] font-black uppercase text-ink-400">
                         {{ line.imageTag.slice(0, 2) }}
                       </div>
@@ -128,12 +128,12 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                       />
                     </div>
 
-                    <div class="text-left sm:text-right">
+                    <div class="text-right">
                       <p class="font-display text-sm font-black tabular-nums text-ink-900">{{ money(line.subtotal) }}</p>
                       <p class="text-[10px] tabular-nums text-ink-500">{{ money(line.subtotalIncludingTax) }} {{ 'TTC' | translate }}</p>
                     </div>
 
-                    <div class="flex justify-end">
+                    <div class="absolute right-2 top-2 flex justify-end sm:static">
                       <button
                         type="button"
                         class="rounded-lg p-1.5 text-ink-400 transition hover:bg-red-50 hover:text-red-600"
