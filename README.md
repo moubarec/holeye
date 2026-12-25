@@ -37,7 +37,7 @@ tarifs négociés / groupes et administration.
 
 Pour utiliser un vrai backend en développement, passer `demoMode` à `false` et conserver
 `apiUrl: ''` : le proxy Angular (`proxy.conf.json`) relaie `/api` vers
-`https://tooraan.ddns.net:8888`.
+`https://toorann.ddns.net`.
 
 ## Build de production
 
@@ -49,9 +49,9 @@ Le build strict (`strict: true`) est validé sans erreur ni warning. La sortie e
 `dist/holyeye-b2b-portal`.
 
 Le build de production livré conserve `demoMode: true` (`src/environments/environment.production.ts`)
-car le backend `https://tooraan.ddns.net:8888` n'est pas joignable depuis l'environnement de
+car le backend `https://toorann.ddns.net` n'est pas joignable depuis l'environnement de
 livraison : l'application reste ainsi entièrement démontrable. Pour brancher l'API réelle, passer
-`demoMode` à `false` et vérifier `apiUrl` (actuellement `https://tooraan.ddns.net:8888`).
+`demoMode` à `false` et vérifier `apiUrl` (actuellement `https://toorann.ddns.net`).
 Adapter cette valeur si l'API est exposée derrière un reverse proxy ou sur un autre domaine.
 
 ## Génération de la couche API
@@ -186,6 +186,6 @@ Le reste à faire et les critères d'acceptation détaillés sont documentés da
   `/actuator/health` public et minimal (`status` uniquement), `/api/v1/health` réservé aux
   administrateurs, panier invité via `X-Guest-Session-Id`.
 
-Le backend de production `https://tooraan.ddns.net:8888` n'était pas joignable depuis la machine de
+Le backend de production `https://toorann.ddns.net` n'était pas joignable depuis la machine de
 développement ; les flux ont donc été validés contre le contrat OpenAPI régénéré depuis le backend
 local et le backend de démonstration.
