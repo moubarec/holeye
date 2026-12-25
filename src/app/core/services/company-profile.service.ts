@@ -31,10 +31,27 @@ export class CompanyProfileService {
     return status === 'VERIFIED';
   });
   readonly vatValidated = computed(() => Boolean(this.profile()?.vatValidated));
+  /** The VAT number is settled: validated through VIES or approved with the whole KYB file. */
+  readonly vatSettled = computed(() => this.vatValidated() || this.kybVerified());
   readonly isEu = computed(() => {
     const country = this.addresses()[0]?.countryCode ?? 'FR';
     return country !== 'FR';
   });
+
+  /** Re-reads the profile without a loading flag: picks up a KYB decision taken by an admin. */
+  refreshQuietly(): void {
+    if (this.loading() || this.saving() || this.validatingVat()) return;
+    this.api.invoke(get, {}).subscribe({
+      next: (profile: B2BCompanyProfileDto) => {
+        const current = this.profile();
+        if (!current || current.kybStatus !== profile.kybStatus || current.vatValidated !== profile.vatValidated
+          || current.kybReviewedAt !== profile.kybReviewedAt) {
+          this.profile.set(profile);
+        }
+      },
+      error: () => undefined
+    });
+  }
 
   load(force = false): void {
     if (this.profile() && !force) return;

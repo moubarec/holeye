@@ -63,7 +63,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
               <form class="space-y-4 p-4" (submit)="saveCompany($event)">
                 <div>
                   <label class="label" for="companyName">{{ 'Raison sociale' | translate }}</label>
-                  <input id="companyName" class="input" [ngModel]="draft().companyName" (ngModelChange)="patchDraft({ companyName: $event })" name="companyName" required />
+                  <input id="companyName" class="input read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" [ngModel]="draft().companyName" (ngModelChange)="patchDraft({ companyName: $event })" name="companyName" required />
                   @if (errors().companyName) {
                     <p class="hint text-red-600">{{ errors().companyName }}</p>
                   }
@@ -71,7 +71,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label class="label" for="siret">SIRET</label>
-                    <input id="siret" class="input font-mono tabular-nums" maxlength="17" placeholder="842 519 663 00027" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
+                    <input id="siret" class="input font-mono tabular-nums read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" maxlength="17" placeholder="842 519 663 00027" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
                     @if (errors().siret) {
                       <p class="hint text-red-600">{{ errors().siret }}</p>
                     } @else {
@@ -80,7 +80,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                   </div>
                   <div>
                     <label class="label" for="vatNumber">{{ 'TVA intracommunautaire' | translate }}</label>
-                    <input id="vatNumber" class="input font-mono uppercase" placeholder="FR12345678901" [ngModel]="draft().vatNumber" (ngModelChange)="patchDraft({ vatNumber: $event })" name="vatNumber" />
+                    <input id="vatNumber" class="input font-mono uppercase read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" placeholder="FR12345678901" [ngModel]="draft().vatNumber" (ngModelChange)="patchDraft({ vatNumber: $event })" name="vatNumber" />
                     @if (errors().vatNumber) {
                       <p class="hint text-red-600">{{ errors().vatNumber }}</p>
                     } @else {
@@ -91,14 +91,20 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
                   <p class="text-[11px] text-ink-500">{{ 'Dernière mise à jour :' | translate }} {{ formatDate(company.profile()?.vatValidatedAt) }}</p>
-                  <button type="submit" class="btn-primary" [disabled]="company.saving()">
-                    @if (company.saving()) {
-                      <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                      {{ 'Enregistrement…' | translate }}
-                    } @else {
-                      <app-icon name="check" [size]="15" /> {{ 'Enregistrer' | translate }}
-                    }
-                  </button>
+                  @if (company.kybVerified()) {
+                    <p class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                      <app-icon name="shield" [size]="14" />{{ 'Dossier vérifié par notre équipe — contactez le support pour modifier ces informations.' | translate }}
+                    </p>
+                  } @else {
+                    <button type="submit" class="btn-primary" [disabled]="company.saving()">
+                      @if (company.saving()) {
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+                        {{ 'Enregistrement…' | translate }}
+                      } @else {
+                        <app-icon name="check" [size]="15" /> {{ 'Enregistrer' | translate }}
+                      }
+                    </button>
+                  }
                 </div>
               </form>
             </section>
@@ -230,13 +236,13 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                 <p class="section-title text-sm">{{ 'TVA intracommunautaire' | translate }}</p>
               </div>
               <div class="p-4">
-                <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5" [class]="company.vatValidated() ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'">
+                <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5" [class]="company.vatSettled() ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'">
                   <div class="flex items-center gap-2 text-xs">
-                    <span class="flex h-7 w-7 items-center justify-center rounded-full" [class]="company.vatValidated() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'">
-                      <app-icon [name]="company.vatValidated() ? 'check' : 'alert'" [size]="14" />
+                    <span class="flex h-7 w-7 items-center justify-center rounded-full" [class]="company.vatSettled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'">
+                      <app-icon [name]="company.vatSettled() ? 'check' : 'alert'" [size]="14" />
                     </span>
                     <div>
-                      <p class="font-bold text-ink-900">{{ company.vatValidated() ? t('TVA validée via VIES') : t('Validation VIES requise') }}</p>
+                      <p class="font-bold text-ink-900">{{ company.vatValidated() ? t('TVA validée via VIES') : company.kybVerified() ? t('TVA validée par notre équipe') : t('Validation VIES requise') }}</p>
                       <p class="text-[10px] text-ink-500">{{ company.profile()?.vatNumber || t('Renseignez votre numéro de TVA') }}</p>
                     </div>
                   </div>
@@ -247,7 +253,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                     <div class="flex justify-between gap-2"><dt class="text-ink-500">{{ 'Consultation' | translate }}</dt><dd class="font-mono text-[10px] font-semibold text-ink-900">{{ company.profile()?.vatValidationConsultationNumber || '—' }}</dd></div>
                     <div class="flex justify-between gap-2"><dt class="text-ink-500">{{ 'Validée le' | translate }}</dt><dd class="font-semibold text-ink-900">{{ formatDate(company.profile()?.vatValidatedAt) }}</dd></div>
                   </dl>
-                } @else {
+                } @else if (!company.kybVerified()) {
                   <p class="mt-3 text-xs leading-relaxed text-ink-500">{{ 'La validation VIES permet l’application de l’autoliquidation de la TVA sur vos commandes intracommunautaires.' | translate }}</p>
                   <button type="button" class="btn-primary mt-3 w-full" [disabled]="company.validatingVat() || !draft().vatNumber" (click)="validateVat()">
                     @if (company.validatingVat()) {
@@ -386,6 +392,7 @@ export class CompanyProfileComponent {
   }
 
   validateVat(): void {
+    if (this.company.vatSettled()) return;
     const profile = this.company.profile();
     if (!profile) {
       this.toast.error(tr("Validation impossible"), tr("Enregistrez d’abord les informations société."));

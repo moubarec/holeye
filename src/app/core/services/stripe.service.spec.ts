@@ -44,7 +44,9 @@ describe('StripeService', () => {
     const service = new StripeService();
     const context = await service.mount(document.createElement('div'), 'CREDIT_CARD');
     expect(context).not.toBeNull();
-    expect(elements.create).toHaveBeenCalledWith('card', expect.any(Object));
+    expect(elements.create).toHaveBeenCalledWith('cardNumber', expect.any(Object));
+    expect(elements.create).toHaveBeenCalledWith('cardExpiry', expect.any(Object));
+    expect(elements.create).toHaveBeenCalledWith('cardCvc', expect.any(Object));
     expect(element.mount).toHaveBeenCalled();
 
     const result = await service.confirm(

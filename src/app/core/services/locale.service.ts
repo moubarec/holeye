@@ -12,11 +12,28 @@ import {
 } from '../../api/fn/locale-controller/locale-controller-get-top-currencies';
 import { apiErrorMessage } from '../utils/api-error';
 import { setLocale } from '../utils/format';
+import { browserCurrency, browserLanguage } from '../utils/browser-locale';
 import { TranslationService, tr } from '../i18n/translation.service';
 import { ToastService } from './toast.service';
 
-const DEFAULT_LANGUAGE = "fr";
-const DEFAULT_CURRENCY = 'EUR';
+const LANGUAGE_KEY = 'holyeye.language';
+const CURRENCY_KEY = 'holyeye.currency';
+
+function stored(key: string): string | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function remember(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  } catch {
+    // Stockage indisponible (navigation privée) : la préférence vaut pour la session seulement.
+  }
+}
 
 @Injectable({ providedIn: "root" })
 export class LocaleService {
@@ -29,8 +46,9 @@ export class LocaleService {
   readonly currencies = signal<CurrencyInfo[]>([]);
   readonly loading = signal(false);
 
-  readonly language = signal<string>(DEFAULT_LANGUAGE);
-  readonly currency = signal<string>(DEFAULT_CURRENCY);
+  // Priorité : compte connecté > choix mémorisé dans ce navigateur > langue / région du navigateur.
+  readonly language = signal<string>(stored(LANGUAGE_KEY) ?? browserLanguage());
+  readonly currency = signal<string>(stored(CURRENCY_KEY) ?? browserCurrency());
 
   private readonly localesLoaded = signal(false);
   private readonly currenciesLoaded = signal(false);
@@ -48,11 +66,13 @@ export class LocaleService {
       const user = this.auth.user();
       if (user?.language && user.language !== this.language()) {
         this.language.set(user.language);
+        remember(LANGUAGE_KEY, user.language);
         setLocale(user.language);
         this.translation.setLanguage(user.language);
       }
       if (user?.currency && user.currency !== this.currency()) {
         this.currency.set(user.currency);
+        remember(CURRENCY_KEY, user.currency);
       }
     });
   }
@@ -86,6 +106,10 @@ export class LocaleService {
     this.api.invoke(getCurrenciesFn, {}).pipe(
       tap((currencies) => {
         this.currencies.set(currencies ?? []);
+        // Devise déduite du navigateur mais non proposée par la boutique : retour à l’euro.
+        if (currencies?.length && !currencies.some((c) => c.code === this.currency())) {
+          this.currency.set(currencies.some((c) => c.code === 'EUR') ? 'EUR' : currencies[0].code ?? 'EUR');
+        }
         this.currenciesLoaded.set(true);
         this.loading.set(false);
       }),
@@ -104,6 +128,7 @@ export class LocaleService {
 
   setLanguage(language: string): void {
     this.language.set(language);
+    remember(LANGUAGE_KEY, language);
     setLocale(language);
     this.translation.setLanguage(language);
     this.persist({ language });
@@ -111,10 +136,13 @@ export class LocaleService {
 
   setCurrency(currency: string): void {
     this.currency.set(currency);
+    remember(CURRENCY_KEY, currency);
     this.persist({ currency });
   }
 
   private persist(patch: { language?: string; currency?: string }): void {
+    // Visiteur non connecté : la préférence reste dans ce navigateur, rien à envoyer au serveur.
+    if (!this.auth.isAuthenticated()) return;
     this.auth.updateProfile(patch).subscribe({
       next: () => {},
       error: (err: unknown) => {

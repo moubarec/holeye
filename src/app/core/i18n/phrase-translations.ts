@@ -1,7 +1,133 @@
 // Auto-generated UI phrase translations (source: French).
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
-export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Ancien mot de passe": {
+    "en": "Old password",
+    "de": "Altes Passwort",
+    "es": "Contraseña anterior",
+    "it": "Vecchia password",
+    "nl": "Oud wachtwoord"
+  },
+  "SIRET": {
+    "en": "SIRET",
+    "de": "SIRET",
+    "es": "SIRET",
+    "it": "SIRET",
+    "nl": "SIRET"
+  },
+  "N° de TVA": {
+    "en": "VAT number",
+    "de": "USt-IdNr.",
+    "es": "N.º de IVA",
+    "it": "Partita IVA",
+    "nl": "Btw-nummer"
+  },
+  "Référence (SKU)": {
+    "en": "Reference (SKU)",
+    "de": "Referenz (SKU)",
+    "es": "Referencia (SKU)",
+    "it": "Riferimento (SKU)",
+    "nl": "Referentie (SKU)"
+  },
+  "Adresse web (slug)": {
+    "en": "Web address (slug)",
+    "de": "Webadresse (Slug)",
+    "es": "Dirección web (slug)",
+    "it": "Indirizzo web (slug)",
+    "nl": "Webadres (slug)"
+  },
+  "Titre": {
+    "en": "Title",
+    "de": "Titel",
+    "es": "Título",
+    "it": "Titolo",
+    "nl": "Titel"
+  },
+  "Prix": {
+    "en": "Price",
+    "de": "Preis",
+    "es": "Precio",
+    "it": "Prezzo",
+    "nl": "Prijs"
+  },
+  "Prix de base": {
+    "en": "Base price",
+    "de": "Grundpreis",
+    "es": "Precio base",
+    "it": "Prezzo base",
+    "nl": "Basisprijs"
+  },
+  "Objet": {
+    "en": "Subject",
+    "de": "Betreff",
+    "es": "Asunto",
+    "it": "Oggetto",
+    "nl": "Onderwerp"
+  },
+
+  "Numéro de carte": {
+    "en": "Card number",
+    "de": "Kartennummer",
+    "es": "Número de tarjeta",
+    "it": "Numero di carta",
+    "nl": "Kaartnummer"
+  },
+  "Date d’expiration": {
+    "en": "Expiry date",
+    "de": "Ablaufdatum",
+    "es": "Fecha de caducidad",
+    "it": "Data di scadenza",
+    "nl": "Vervaldatum"
+  },
+  "Code de sécurité (CVC)": {
+    "en": "Security code (CVC)",
+    "de": "Sicherheitscode (CVC)",
+    "es": "Código de seguridad (CVC)",
+    "it": "Codice di sicurezza (CVC)",
+    "nl": "Beveiligingscode (CVC)"
+  },
+  "TVA validée par notre équipe": {
+    "en": "VAT validated by our team",
+    "de": "USt-IdNr. von unserem Team bestätigt",
+    "es": "IVA validado por nuestro equipo",
+    "it": "IVA convalidata dal nostro team",
+    "nl": "Btw gevalideerd door ons team"
+  },
+  "Dossier vérifié par notre équipe — contactez le support pour modifier ces informations.": {
+    "en": "File verified by our team — contact support to change this information.",
+    "de": "Von unserem Team geprüft — wenden Sie sich an den Support, um diese Angaben zu ändern.",
+    "es": "Expediente verificado por nuestro equipo: contacte con soporte para modificar esta información.",
+    "it": "Pratica verificata dal nostro team: contatta il supporto per modificare queste informazioni.",
+    "nl": "Dossier gecontroleerd door ons team — neem contact op met support om deze gegevens te wijzigen."
+  },
+  "Modifier l’adresse ou en saisir une autre": {
+    "en": "Edit the address or enter another one",
+    "de": "Adresse ändern oder eine andere eingeben",
+    "es": "Modificar la dirección o introducir otra",
+    "it": "Modifica l'indirizzo o inseriscine un altro",
+    "nl": "Adres wijzigen of een ander invoeren"
+  },
+  "Continuer vers le paiement": {
+    "en": "Continue to payment",
+    "de": "Weiter zur Zahlung",
+    "es": "Continuar al pago",
+    "it": "Continua al pagamento",
+    "nl": "Doorgaan naar betaling"
+  },
+  "Vérifier la commande": {
+    "en": "Review the order",
+    "de": "Bestellung prüfen",
+    "es": "Revisar el pedido",
+    "it": "Verifica l'ordine",
+    "nl": "Bestelling controleren"
+  },
+  "Confirmer la commande": {
+    "en": "Confirm the order",
+    "de": "Bestellung bestätigen",
+    "es": "Confirmar el pedido",
+    "it": "Conferma l'ordine",
+    "nl": "Bestelling bevestigen"
+  },
   "Confirmer cette action": {
     "en": "Confirm this action",
     "de": "Diese Aktion bestätigen",

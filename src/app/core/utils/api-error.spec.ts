@@ -49,3 +49,27 @@ describe('apiErrorMessage', () => {
     await expect(apiErrorMessageAsync(new HttpErrorResponse({ status: 404, error: blob }))).resolves.toContain('introuvable');
   });
 });
+
+describe('apiErrorMessage — messages parlants', () => {
+  it('labels the fields of a validation error', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Des informations sont manquantes ou invalides.',
+        errors: [{ field: 'billingAddress.postalCode', message: 'Postal code is required' }, { field: 'unitPriceMinor', message: 'Must be positive' }]
+      }
+    });
+    expect(apiErrorMessage(error)).toBe('Code postal : Postal code is required · Unit price minor : Must be positive');
+  });
+
+  it('never shows the Angular technical message', () => {
+    const error = new HttpErrorResponse({ status: 418, statusText: 'x', url: 'http://api/x' });
+    expect(apiErrorMessage(error, 'Message clair')).toBe('Message clair');
+  });
+
+  it('hides technical JavaScript errors', () => {
+    expect(apiErrorMessage(new TypeError('Cannot read properties of undefined'), 'Message clair')).toBe('Message clair');
+    expect(apiErrorMessage(new Error('Texte lisible'), 'Message clair')).toBe('Texte lisible');
+  });
+});

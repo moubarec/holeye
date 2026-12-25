@@ -12,7 +12,7 @@ interface StripeElement {
 
 interface StripeElements {
   create(
-    type: "card" | "iban",
+    type: "card" | "cardNumber" | "cardExpiry" | "cardCvc" | "iban",
     options?: Record<string, unknown>
   ): StripeElement;
 }
@@ -119,23 +119,79 @@ export class StripeService {
       },
       invalid: { color: '#b91c1c', iconColor: '#b91c1c' }
     };
-    const element =
-      method === 'SEPA_DEBIT'
-        ? elements.create("iban", { supportedCountries: ['SEPA'], style })
-        : elements.create("card", { style, hidePostalCode: true });
-    element.mount(container);
-    element.on?.('change', (e) => onChange?.({ error: e.error?.message ?? null, complete: Boolean(e.complete) }));
+    const mounted: StripeElement[] = [];
+    // One state per field: the form is complete only when every field is, and the first error wins.
+    const states = new Map<string, { error: string | null; complete: boolean }>();
+    const track = (key: string, element: StripeElement): void => {
+      mounted.push(element);
+      states.set(key, { error: null, complete: false });
+      element.on?.('change', (e) => {
+        states.set(key, { error: e.error?.message ?? null, complete: Boolean(e.complete) });
+        const all = [...states.values()];
+        onChange?.({
+          error: all.find((state) => state.error)?.error ?? null,
+          complete: all.every((state) => state.complete)
+        });
+      });
+    };
+
+    let element: StripeElement;
+    if (method === 'SEPA_DEBIT') {
+      element = elements.create("iban", { supportedCountries: ['SEPA'], style });
+      container.classList.add('stripe-field');
+      element.mount(container);
+      track('iban', element);
+    } else {
+      // Three labelled fields (number / expiry / CVC) are far clearer than the single combined line.
+      const hosts = this.buildCardLayout(container);
+      element = elements.create("cardNumber", { style, showIcon: true, placeholder: '1234 1234 1234 1234' });
+      const expiry = elements.create("cardExpiry", { style, placeholder: 'MM / AA' });
+      const cvc = elements.create("cardCvc", { style, placeholder: '123' });
+      element.mount(hosts.number);
+      expiry.mount(hosts.expiry);
+      cvc.mount(hosts.cvc);
+      track('number', element);
+      track('expiry', expiry);
+      track('cvc', cvc);
+    }
     return {
       element,
       method,
       destroy: () => {
-        try {
-          element.destroy();
-        } catch {
-          // Stripe may already have torn the element down during navigation.
+        for (const item of mounted) {
+          try {
+            item.destroy();
+          } catch {
+            // Stripe may already have torn the element down during navigation.
+          }
         }
       }
     };
+  }
+
+  /** Builds the labelled slots Stripe mounts its three card fields into. */
+  private buildCardLayout(container: HTMLElement): { number: HTMLElement; expiry: HTMLElement; cvc: HTMLElement } {
+    const slot = (label: string): { wrapper: HTMLElement; host: HTMLElement } => {
+      const wrapper = document.createElement('div');
+      const title = document.createElement('label');
+      title.className = 'mb-1.5 block text-xs font-semibold text-ink-700';
+      title.textContent = label;
+      const host = document.createElement('div');
+      host.className = 'stripe-field';
+      wrapper.append(title, host);
+      return { wrapper, host };
+    };
+    const number = slot(tr('Numéro de carte'));
+    const expiry = slot(tr('Date d’expiration'));
+    const cvc = slot(tr('Code de sécurité (CVC)'));
+    const row = document.createElement('div');
+    row.className = 'grid grid-cols-2 gap-3';
+    row.append(expiry.wrapper, cvc.wrapper);
+    const root = document.createElement('div');
+    root.className = 'space-y-3';
+    root.append(number.wrapper, row);
+    container.replaceChildren(root);
+    return { number: number.host, expiry: expiry.host, cvc: cvc.host };
   }
 
   async confirm(

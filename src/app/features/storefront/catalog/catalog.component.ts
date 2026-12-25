@@ -703,12 +703,13 @@ export class CatalogComponent {
     // The back refuses a product that has variants unless one is given.
     const variant = this.cardVariant(product);
     this.adding.set(product.id);
+    const quantity = variant?.minOrderQuantity ?? product.minOrderQuantity ?? 1;
     this.cart
-      .add(product.id, variant?.minOrderQuantity ?? product.minOrderQuantity ?? 1, variant?.id)
+      .add(product.id, quantity, variant?.id)
       .subscribe({
         next: () => {
           this.adding.set(null);
-          this.toast.success(this.t('toast.added_to_cart_title'), `${product.name} — ${this.t('toast.added_to_cart_msg')}`);
+          this.toast.success(this.t('toast.added_to_cart_title'), `${quantity} × ${product.name}`);
         },
         error: (error: unknown) => {
           this.adding.set(null);
