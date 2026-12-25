@@ -36,6 +36,51 @@ const PROMOTION_CODE_MESSAGES: Record<string, () => string> = {
   PROMOTION_NOT_ELIGIBLE: () => tr("Ce code promotionnel ne s’applique pas à votre commande.")
 };
 
+/** Libellés lisibles des champs renvoyés par la validation du serveur. */
+const FIELD_LABELS: Record<string, () => string> = {
+  email: () => tr("E-mail"),
+  password: () => tr("Mot de passe"),
+  newPassword: () => tr("Nouveau mot de passe"),
+  oldPassword: () => tr("Ancien mot de passe"),
+  firstName: () => tr("Prénom"),
+  lastName: () => tr("Nom"),
+  name: () => tr("Nom"),
+  companyName: () => tr("Raison sociale"),
+  siret: () => tr("SIRET"),
+  vatNumber: () => tr("N° de TVA"),
+  phone: () => tr("Téléphone"),
+  phoneNumber: () => tr("Téléphone"),
+  addressLine1: () => tr("Adresse"),
+  addressLine2: () => tr("Complément d’adresse"),
+  postalCode: () => tr("Code postal"),
+  city: () => tr("Ville"),
+  country: () => tr("Pays"),
+  countryCode: () => tr("Pays"),
+  sku: () => tr("Référence (SKU)"),
+  slug: () => tr("Adresse web (slug)"),
+  title: () => tr("Titre"),
+  description: () => tr("Description"),
+  price: () => tr("Prix"),
+  basePrice: () => tr("Prix de base"),
+  quantity: () => tr("Quantité"),
+  currency: () => tr("Devise"),
+  subject: () => tr("Objet"),
+  message: () => tr("Message"),
+  content: () => tr("Message"),
+  code: () => tr("Code"),
+  reason: () => tr("Motif")
+};
+
+/** "billingAddress.postalCode" → "Code postal" ; champ inconnu → "Postal code" humanisé. */
+function fieldLabel(field: string | undefined): string | undefined {
+  if (!field) return undefined;
+  const leaf = field.split(/[.\[\]]/).filter((part) => part && !/^\d+$/.test(part)).pop() ?? field;
+  const known = FIELD_LABELS[leaf];
+  if (known) return known();
+  const words = leaf.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : undefined;
+}
+
 function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
   return values.find((value) => typeof value === "string" && value.trim().length > 0)?.trim();
 }
@@ -63,19 +108,26 @@ export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est su
         .filter((value): value is string => Boolean(value))
         .join(' · ');
       const validationErrors = payload.validationErrors
-        ?.map((item) => item.field && item.message ? `${item.field}: ${item.message}` : item.message)
+        ?.map((item) => item.field && item.message ? `${fieldLabel(item.field)} : ${item.message}` : item.message)
+        .filter((value): value is string => Boolean(value))
+        .join(' · ');
+      const labelledFieldErrors = payload.errors
+        ?.map((item) => {
+          const text = item.defaultMessage ?? item.message;
+          const label = fieldLabel(item.field);
+          return text && label ? `${label} : ${text}` : text;
+        })
         .filter((value): value is string => Boolean(value))
         .join(' · ');
 
       const codeMessage = payload.code ? PROMOTION_CODE_MESSAGES[payload.code]?.() : undefined;
       const message = firstNonEmpty(
         codeMessage,
+        payload.code === 'VALIDATION_ERROR' ? labelledFieldErrors : undefined,
         payload.message,
-        fieldErrors,
+        labelledFieldErrors ?? fieldErrors,
         validationErrors,
         details,
-        payload.title,
-        payload.error,
         STATUS_FALLBACK[error.status]
       );
       if (message) return message;
@@ -86,10 +138,16 @@ export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est su
     if (error.status === 403) return STATUS_FALLBACK[403];
     if (STATUS_FALLBACK[error.status]) return STATUS_FALLBACK[error.status];
 
-    return error.message || fallback;
+    // Le message technique d’Angular (« Http failure response … ») ne doit jamais être affiché.
+    return fallback;
   }
 
-  if (error instanceof Error) return error.message || fallback;
+  // Les erreurs levées par l’application portent un texte traduit ; les erreurs techniques
+  // (TypeError, « Cannot read… ») restent dans la console, pas à l’écran.
+  if (error instanceof Error) {
+    const technical = error.name !== 'Error' || /^(cannot |undefined|null|http failure|unexpected token|failed to fetch)/i.test(error.message);
+    return technical ? fallback : error.message || fallback;
+  }
 
   return fallback;
 }

@@ -228,9 +228,28 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               </div>
             } @else {
               <a routerLink="/auth/register" class="btn-outline hidden px-3 py-2 sm:inline-flex">{{ 'Créer un compte' | translate }}</a>
-              <a routerLink="/auth/login" class="btn-primary px-3 py-2">
-                <app-icon name="user" [size]="16" class="sm:hidden" />{{ 'shell.login' | translate }}
-              </a>
+              <a routerLink="/auth/login" class="btn-primary hidden px-3 py-2 sm:inline-flex">{{ 'shell.login' | translate }}</a>
+              <!-- Mobile : une icône utilisateur ouvre les deux actions -->
+              <div class="relative sm:hidden">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-xl border border-ink-300 bg-white px-2.5 py-2 text-ink-800"
+                  (click)="accountOpen.set(!accountOpen())"
+                  [attr.aria-expanded]="accountOpen()"
+                  aria-haspopup="menu"
+                  [attr.aria-label]="'shell.login' | translate"
+                >
+                  <app-icon name="user" [size]="18" />
+                  <app-icon name="chevron-down" [size]="14" class="text-ink-500 transition" [class.rotate-180]="accountOpen()" />
+                </button>
+                @if (accountOpen()) {
+                  <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>
+                  <div class="absolute right-0 z-50 mt-2 grid w-56 gap-2 rounded-xl border border-ink-200 bg-white p-3 shadow-lg" role="menu">
+                    <a routerLink="/auth/login" class="btn-primary justify-center" role="menuitem" (click)="accountOpen.set(false)">{{ 'shell.login' | translate }}</a>
+                    <a routerLink="/auth/register" class="btn-outline justify-center" role="menuitem" (click)="accountOpen.set(false)">{{ 'Créer un compte' | translate }}</a>
+                  </div>
+                }
+              </div>
             }
           </div>
         </div>

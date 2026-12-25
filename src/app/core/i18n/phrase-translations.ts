@@ -1,7 +1,70 @@
 // Auto-generated UI phrase translations (source: French).
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
-export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Ancien mot de passe": {
+    "en": "Old password",
+    "de": "Altes Passwort",
+    "es": "Contraseña anterior",
+    "it": "Vecchia password",
+    "nl": "Oud wachtwoord"
+  },
+  "SIRET": {
+    "en": "SIRET",
+    "de": "SIRET",
+    "es": "SIRET",
+    "it": "SIRET",
+    "nl": "SIRET"
+  },
+  "N° de TVA": {
+    "en": "VAT number",
+    "de": "USt-IdNr.",
+    "es": "N.º de IVA",
+    "it": "Partita IVA",
+    "nl": "Btw-nummer"
+  },
+  "Référence (SKU)": {
+    "en": "Reference (SKU)",
+    "de": "Referenz (SKU)",
+    "es": "Referencia (SKU)",
+    "it": "Riferimento (SKU)",
+    "nl": "Referentie (SKU)"
+  },
+  "Adresse web (slug)": {
+    "en": "Web address (slug)",
+    "de": "Webadresse (Slug)",
+    "es": "Dirección web (slug)",
+    "it": "Indirizzo web (slug)",
+    "nl": "Webadres (slug)"
+  },
+  "Titre": {
+    "en": "Title",
+    "de": "Titel",
+    "es": "Título",
+    "it": "Titolo",
+    "nl": "Titel"
+  },
+  "Prix": {
+    "en": "Price",
+    "de": "Preis",
+    "es": "Precio",
+    "it": "Prezzo",
+    "nl": "Prijs"
+  },
+  "Prix de base": {
+    "en": "Base price",
+    "de": "Grundpreis",
+    "es": "Precio base",
+    "it": "Prezzo base",
+    "nl": "Basisprijs"
+  },
+  "Objet": {
+    "en": "Subject",
+    "de": "Betreff",
+    "es": "Asunto",
+    "it": "Oggetto",
+    "nl": "Onderwerp"
+  },
+
   "Numéro de carte": {
     "en": "Card number",
     "de": "Kartennummer",
