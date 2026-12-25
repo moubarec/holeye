@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import '@angular/compiler';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injector, runInInjectionContext, signal } from '@angular/core';
@@ -49,7 +50,8 @@ function setup() {
   const injector = Injector.create({
     providers: [
       { provide: AdminB2bService, useValue: adminStub },
-      { provide: ToastService, useValue: toast }
+      { provide: ToastService, useValue: toast },
+      { provide: ConfirmService, useValue: { confirm: vi.fn(async () => true) } }
     ]
   });
   const component = runInInjectionContext(injector, () => new B2bUsersComponent());

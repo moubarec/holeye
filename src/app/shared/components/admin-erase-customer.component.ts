@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -36,6 +37,7 @@ export class AdminEraseCustomerComponent {
   readonly user = input.required<UserDto>();
   readonly erased = output<void>();
 
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   private readonly auth = inject(AuthService, { optional: true });
   private readonly toast = inject(ToastService);
@@ -59,10 +61,10 @@ export class AdminEraseCustomerComponent {
     });
   }
 
-  erase(): void {
+  async erase(): Promise<void> {
     const id = this.user().id;
     if (!id) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer définitivement ce compte client ? Cette action est irréversible."))) return;
+    if (!(await this.confirmDialog.confirm(tr("Supprimer définitivement ce compte client ? Cette action est irréversible.")))) return;
     this.admin.eraseCustomer(id, { confirmEmail: this.email().trim(), reason: this.reason().trim() }).subscribe({
       next: () => {
         this.toast.success(tr("Compte supprimé"), tr("Le compte a été anonymisé."));

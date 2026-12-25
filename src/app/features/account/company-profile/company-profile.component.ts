@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -310,6 +311,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 })
 export class CompanyProfileComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly company = inject(CompanyProfileService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -456,9 +458,9 @@ export class CompanyProfileComponent {
     });
   }
 
-  removeAddress(address: UserAddressDto): void {
+  async removeAddress(address: UserAddressDto): Promise<void> {
     if (!address.id) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Supprimer cette adresse ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Supprimer cette adresse ?")))) return;
     this.company.removeAddress(address.id).subscribe({
       next: () => this.toast.info(tr("Adresse supprimée"), address.addressName || address.line1),
       error: (error: unknown) => this.toast.error(tr("Suppression impossible"), apiErrorMessage(error))

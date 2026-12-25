@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
@@ -107,6 +108,7 @@ import { SupportTicketDto } from '../../../api/models';
 })
 export class B2bSupportComponent implements OnDestroy {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly support = inject(AdminSupportService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
@@ -171,8 +173,8 @@ export class B2bSupportComponent implements OnDestroy {
     });
   }
 
-  saveStatus(ticketId: string): void {
-    if (this.status() === 'CLOSED' && typeof window !== 'undefined' && !window.confirm(tr("Clôturer ce ticket ?"))) return;
+  async saveStatus(ticketId: string): Promise<void> {
+    if (this.status() === 'CLOSED' && !(await this.confirmDialog.confirm(tr("Clôturer ce ticket ?")))) return;
     this.support.setStatus(ticketId, this.status()).subscribe({
       next: () => this.toast.success(tr("Statut mis à jour.")),
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Statut non mis à jour.")))

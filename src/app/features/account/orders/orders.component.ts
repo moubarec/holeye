@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -242,6 +243,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 })
 export class OrdersComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);
   private readonly mediaApi = inject(MediaApiService);
@@ -357,9 +359,9 @@ export class OrdersComponent {
     });
   }
 
-  cancel(order: OrderDto): void {
+  async cancel(order: OrderDto): Promise<void> {
     if (!order.id) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’annulation de cette commande ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Confirmer l’annulation de cette commande ?")))) return;
     this.orders.cancelOrder(order.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);

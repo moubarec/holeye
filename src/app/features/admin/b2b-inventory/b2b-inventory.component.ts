@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -729,6 +730,7 @@ interface InventorySection {
 })
 export class B2bInventoryComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly inventory = inject(AdminInventoryService);
   private readonly catalog = inject(AdminCatalogService);
   private readonly toast = inject(ToastService);
@@ -1135,15 +1137,15 @@ export class B2bInventoryComponent {
     });
   }
 
-  cancelWave(wave: PickWaveDto): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Annuler cette vague de préparation ?"))) return;
+  async cancelWave(wave: PickWaveDto): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Annuler cette vague de préparation ?")))) return;
     this.inventory.cancelWave(wave.id).subscribe({
       next: () => this.toast.success(tr("Vague annulée.")),
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
     });
   }
 
-  submitAdjust(row: StockDto): void {
+  async submitAdjust(row: StockDto): Promise<void> {
     const quantity = this.adjustQuantity();
     if (quantity == null || !this.adjustReason().trim() || !this.isSuperAdmin()) return;
     if (!Number.isInteger(Number(quantity)) || Number(quantity) < 0) {
@@ -1151,7 +1153,7 @@ export class B2bInventoryComponent {
       return;
     }
     if (this.inventory.saving()) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’ajustement du stock ? Il sera tracé dans l’audit."))) return;
+    if (!(await this.confirmDialog.confirm(tr("Confirmer l’ajustement du stock ? Il sera tracé dans l’audit.")))) return;
     this.inventory
       .adjustStock({
         stockId: row.id,

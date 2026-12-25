@@ -2,6 +2,13 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Confirmer cette action": {
+    "en": "Confirm this action",
+    "de": "Diese Aktion bestätigen",
+    "es": "Confirmar esta acción",
+    "it": "Conferma questa azione",
+    "nl": "Deze actie bevestigen"
+  },
   "Paiement sécurisé": {
     "en": "Secure payment",
     "de": "Sichere Zahlung",

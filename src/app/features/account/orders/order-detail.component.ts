@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, viewChild } from '@angular/core';
@@ -291,6 +292,7 @@ import { finalize } from "rxjs";
 })
 export class OrderDetailComponent implements OnDestroy {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly orders = inject(OrderService);
   private readonly mediaApi = inject(MediaApiService);
   private readonly toast = inject(ToastService);
@@ -391,8 +393,8 @@ export class OrderDetailComponent implements OnDestroy {
     });
   }
 
-  cancel(id: string): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer l’annulation de cette commande ?"))) return;
+  async cancel(id: string): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Confirmer l’annulation de cette commande ?")))) return;
     this.orders.cancelOrder(id).subscribe({
       next: () => this.toast.success(tr("Commande annulée.")),
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error, tr("Cette commande ne peut pas être annulée.")))

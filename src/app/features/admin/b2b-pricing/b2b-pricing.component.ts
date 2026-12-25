@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -383,6 +384,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
 })
 export class B2bPricingComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
@@ -738,10 +740,10 @@ export class B2bPricingComponent {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  remove(row: { id?: string; kind: PriceMode; productId?: string }): void {
+  async remove(row: { id?: string; kind: PriceMode; productId?: string }): Promise<void> {
     if (!row.id) return;
     const label = `${row.kind === 'NEGOTIATED' ? tr("ce tarif négocié") : tr("ce prix de groupe")} (${this.productLabel(row.productId)})`;
-    if (!window.confirm(`${tr("Retirer")} ${label} ?`)) {
+    if (!(await this.confirmDialog.confirm(`${tr("Retirer")} ${label} ?`))) {
       return;
     }
     const id = row.id;

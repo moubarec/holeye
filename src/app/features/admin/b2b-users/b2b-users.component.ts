@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -165,6 +166,7 @@ type AdminRole = UserDto["role"];
 })
 export class B2bUsersComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService, { optional: true });
@@ -266,9 +268,9 @@ export class B2bUsersComponent {
     });
   }
 
-  changeRole(user: UserDto, role: AdminRole): void {
+  async changeRole(user: UserDto, role: AdminRole): Promise<void> {
     if (!user.id || user.role === role || !this.isSuperAdmin()) return;
-    if (typeof window !== 'undefined' && !window.confirm(tr("Confirmer le changement de rôle ?"))) return;
+    if (!(await this.confirmDialog.confirm(tr("Confirmer le changement de rôle ?")))) return;
     this.admin.changeUserRole(user.id, role).subscribe({
       next: (updated) => {
         this.users.update((items) => items.map((u) => (u.id === updated.id ? updated : u)));
@@ -279,9 +281,9 @@ export class B2bUsersComponent {
     });
   }
 
-  toggle(user: UserDto): void {
+  async toggle(user: UserDto): Promise<void> {
     if (!user.id) return;
-    if (user.enabled && typeof window !== 'undefined' && !window.confirm(tr("Suspendre ce compte ? L’utilisateur ne pourra plus se connecter."))) return;
+    if (user.enabled && !(await this.confirmDialog.confirm(tr("Suspendre ce compte ? L’utilisateur ne pourra plus se connecter.")))) return;
     this.admin.toggleUserEnabled(user.id).subscribe({
       next: (updated) => {
         this.users.update((items) => items.map((u) => (u.id === updated.id ? { ...u, enabled: updated.enabled } : u)));

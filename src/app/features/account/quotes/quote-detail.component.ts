@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
@@ -80,6 +81,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 })
 export class QuoteDetailComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly quotes = inject(QuoteService);
   private readonly cart = inject(CartService);
   private readonly toast = inject(ToastService);
@@ -98,9 +100,9 @@ export class QuoteDetailComponent {
     return status === 'CONVERTED' || status === 'CANCELLED' || status === 'DECLINED';
   }
 
-  respond(id: string, decision: 'accept' | 'decline'): void {
+  async respond(id: string, decision: 'accept' | 'decline'): Promise<void> {
     const question = decision === 'accept' ? tr("Accepter ce devis ?") : tr("Refuser ce devis ?");
-    if (typeof window !== 'undefined' && !window.confirm(question)) return;
+    if (!(await this.confirmDialog.confirm(question))) return;
     this.quotes.respond(id, decision).subscribe({
       next: () => this.toast.success(decision === 'accept' ? tr("Devis accepté.") : tr("Devis refusé.")),
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Action impossible.")))
@@ -114,8 +116,8 @@ export class QuoteDetailComponent {
     });
   }
 
-  convertToOrder(id: string): void {
-    if (typeof window !== 'undefined' && !window.confirm(tr("Convertir ce devis en commande (paiement par virement) ?"))) return;
+  async convertToOrder(id: string): Promise<void> {
+    if (!(await this.confirmDialog.confirm(tr("Convertir ce devis en commande (paiement par virement) ?")))) return;
     // Contract requires a CheckoutRequest body; use the same server-shipping defaults
     // as the cart/checkout flow (no real address/payment capture on this screen).
     this.quotes.convertToOrder(id, {

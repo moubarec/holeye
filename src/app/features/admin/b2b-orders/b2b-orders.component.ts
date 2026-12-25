@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -441,6 +442,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
 })
 export class B2bOrdersComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   readonly orders = inject(OrderService);
   private readonly toast = inject(ToastService);
@@ -629,13 +631,13 @@ export class B2bOrdersComponent {
     return allowed === null || targets[action].some((target) => allowed.includes(target as any));
   }
 
-  private confirmAction(message: string): boolean {
-    return typeof window === 'undefined' || window.confirm(message);
+  private confirmAction(message: string): Promise<boolean> {
+    return this.confirmDialog.confirm(message);
   }
 
-  cancelOrder(order: OrderDto): void {
+  async cancelOrder(order: OrderDto): Promise<void> {
     if (!order.id) return;
-    if (!this.confirmAction(tr("Confirmer l’annulation de cette commande ?"))) return;
+    if (!(await this.confirmAction(tr("Confirmer l’annulation de cette commande ?")))) return;
     this.admin.cancelOrder(order.id, this.holdReason()).subscribe({
       next: () => {
         this.toast.success(tr("Commande annulée."));
@@ -705,8 +707,8 @@ export class B2bOrdersComponent {
     });
   }
 
-  voidShipment(shipmentId: string, order: OrderDto): void {
-    if (!this.confirmAction(tr("Annuler cette expédition ?"))) return;
+  async voidShipment(shipmentId: string, order: OrderDto): Promise<void> {
+    if (!(await this.confirmAction(tr("Annuler cette expédition ?")))) return;
     this.admin.voidShipment(shipmentId).subscribe({
       next: () => { this.toast.success(tr("Expédition annulée.")); this.loadAdminDetails(order); },
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
@@ -724,13 +726,13 @@ export class B2bOrdersComponent {
     });
   }
 
-  partialRefund(order: OrderDto): void {
+  async partialRefund(order: OrderDto): Promise<void> {
     if (!order.id) return;
     const major = Number(String(this.partialRefundAmount()).replace(',', '.'));
     const amountMinor = majorToMinor(major, order.currency ?? 'EUR') ?? 0;
     if (!Number.isFinite(major) || amountMinor <= 0) { this.toast.warning(tr("Indiquez un montant valide.")); return; }
     if (order.totalMinor != null && amountMinor > order.totalMinor) { this.toast.warning(tr("Le montant dépasse le total de la commande.")); return; }
-    if (!this.confirmAction(tr("Confirmer le remboursement partiel ?"))) return;
+    if (!(await this.confirmAction(tr("Confirmer le remboursement partiel ?")))) return;
     this.admin.partialRefund(order.id, {
       amountMinor,
       currency: order.currency ?? 'EUR',
@@ -754,10 +756,10 @@ export class B2bOrdersComponent {
     return (order.status ?? '').toUpperCase() === 'FRAUD_REVIEW';
   }
 
-  resolveFraud(order: OrderDto, decision: "approve" | "reject" | "cancel"): void {
+  async resolveFraud(order: OrderDto, decision: "approve" | "reject" | "cancel"): Promise<void> {
     if (!order.id) return;
     const reason = this.fraudReason().trim() || undefined;
-    if (decision !== 'approve' && !this.confirmAction(tr("Confirmer cette décision ?"))) return;
+    if (decision !== 'approve' && !(await this.confirmAction(tr("Confirmer cette décision ?")))) return;
     this.admin.resolveFraudReview(order.id, decision, reason).subscribe({
       next: (updated) => {
         const labels: Record<typeof decision, string> = {
@@ -817,9 +819,9 @@ export class B2bOrdersComponent {
     });
   }
 
-  refund(order: OrderDto): void {
+  async refund(order: OrderDto): Promise<void> {
     if (!order.id) return;
-    if (!this.confirmAction(tr("Confirmer le remboursement intégral de cette commande ?"))) return;
+    if (!(await this.confirmAction(tr("Confirmer le remboursement intégral de cette commande ?")))) return;
     this.admin.refundOrder(order.id, {
       amountMinor: order.totalMinor ?? undefined,
       currency: order.currency ?? 'EUR',

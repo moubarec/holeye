@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -142,6 +143,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
 })
 export class ProfileSettingsComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(ToastService);
@@ -248,10 +250,10 @@ export class ProfileSettingsComponent {
     });
   }
 
-  eraseAccount(event: Event): void {
+  async eraseAccount(event: Event): Promise<void> {
     event.preventDefault();
     if (this.erasing() || !this.eraseEmail().trim()) return;
-    if (!window.confirm(tr("Supprimer définitivement votre compte ? Cette action est irréversible."))) return;
+    if (!(await this.confirmDialog.confirm(tr("Supprimer définitivement votre compte ? Cette action est irréversible.")))) return;
     this.erasing.set(true);
     this.auth.eraseAccount({ confirmEmail: this.eraseEmail().trim(), password: this.erasePassword() || undefined }).subscribe({
       next: () => {

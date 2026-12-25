@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -295,6 +296,7 @@ interface CustomerRow {
 })
 export class B2bCustomersComponent {
   readonly t = tr;
+  private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService, { optional: true });
@@ -422,14 +424,14 @@ export class B2bCustomersComponent {
     this.selected.set(null);
   }
 
-  setKyb(user: UserDto, status: KybStatus): void {
+  async setKyb(user: UserDto, status: KybStatus): Promise<void> {
     if (!user.id) return;
     const id = user.id;
     if (status === 'REJECTED' && !this.kybReason().trim()) {
       this.toast.warning(tr("Motif requis"), tr("Indiquez un motif pour rejeter la vérification KYB."));
       return;
     }
-    if (typeof window !== 'undefined' && !window.confirm(`${tr("Changer le statut KYB en")} ${status} ?`)) return;
+    if (!(await this.confirmDialog.confirm(`${tr("Changer le statut KYB en")} ${status} ?`))) return;
     this.admin.updateKyb(id, status, {
       reason: this.kybReason().trim() || undefined,
       notes: this.kybNotes().trim() || undefined
@@ -458,10 +460,10 @@ export class B2bCustomersComponent {
     });
   }
 
-  toggleAccess(user: UserDto): void {
+  async toggleAccess(user: UserDto): Promise<void> {
     if (!user.id) return;
     const msg = user.enabled === false ? tr("Réactiver ce compte ?") : tr("Suspendre ce compte ? L’utilisateur ne pourra plus se connecter.");
-    if (typeof window !== 'undefined' && !window.confirm(msg)) return;
+    if (!(await this.confirmDialog.confirm(msg))) return;
     this.admin.toggleUserEnabled(user.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);
