@@ -89,9 +89,19 @@ export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est su
   if (!error) return fallback;
 
   if (error instanceof HttpErrorResponse) {
-    const payload = error.error as SpringErrorPayload | string | null;
+    let payload = error.error as SpringErrorPayload | string | null;
 
-    if (typeof payload === "string" && payload.trim().length > 0 && payload.length < 500) {
+    // Certains appels du client généré lisent la réponse en texte : l’enveloppe JSON arrive alors
+    // sous forme de chaîne. On la décode pour n’afficher que le message, jamais le JSON brut.
+    if (typeof payload === "string" && /^\s*[{[]/.test(payload)) {
+      try {
+        payload = JSON.parse(payload) as SpringErrorPayload;
+      } catch {
+        // Pas du JSON valide : traité comme du texte ci-dessous.
+      }
+    }
+
+    if (typeof payload === "string" && payload.trim().length > 0 && payload.length < 500 && !/^\s*[{[<]/.test(payload)) {
       return payload;
     }
 

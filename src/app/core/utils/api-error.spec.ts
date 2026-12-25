@@ -73,3 +73,15 @@ describe('apiErrorMessage — messages parlants', () => {
     expect(apiErrorMessage(new Error('Texte lisible'), 'Message clair')).toBe('Texte lisible');
   });
 });
+
+describe('apiErrorMessage — corps JSON reçu en texte', () => {
+  it('decodes a JSON envelope delivered as a string', () => {
+    const body = JSON.stringify({ code: 'CONFLICT', message: 'Cette catégorie contient des sous-catégories.', timestamp: 'x' });
+    expect(apiErrorMessage(new HttpErrorResponse({ status: 409, error: body }))).toBe('Cette catégorie contient des sous-catégories.');
+  });
+
+  it('never prints raw JSON or HTML', () => {
+    expect(apiErrorMessage(new HttpErrorResponse({ status: 500, error: '{broken json' }))).toContain('erreur');
+    expect(apiErrorMessage(new HttpErrorResponse({ status: 502, error: '<html>Bad gateway</html>' }))).toContain('indisponible');
+  });
+});
