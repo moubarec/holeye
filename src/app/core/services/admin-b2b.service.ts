@@ -532,7 +532,7 @@ export class AdminB2bService {
   resendRefundNotification(orderId: string) { return this.api.invoke(resendRefundNotification, { orderId }); }
   loadPromotions(page = this.promotionPage()) {
     this.promotionPage.set(Math.max(0, page));
-    this.api.invoke(listPromotionsPage, { page: this.promotionPage(), size: 20, sort: ["createdAt,desc"] }).subscribe({
+    this.api.invoke(listPromotionsPage, { page: this.promotionPage(), size: 20, sort: ["startsAt,desc"] }).subscribe({
       next: (res) => {
         this.promotions.set(res.content ?? []);
         this.promotionTotalPages.set(res.page?.totalPages ?? 1);
