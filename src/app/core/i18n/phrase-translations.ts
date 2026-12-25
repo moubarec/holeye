@@ -1,7 +1,52 @@
 // Auto-generated UI phrase translations (source: French).
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
-export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Ancien mot de passe": {
+export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Numéro de registre du commerce allemand : HRA, HRB, GnR, VR ou PR suivi du numéro.": {
+    "en": "German commercial register number: HRA, HRB, GnR, VR or PR followed by the number."
+  },
+  "Code fiscal (11 chiffres ou 16 caractères) ou numéro REA (ex. MI1234567).": {
+    "en": "Tax code (11 digits or 16 characters) or REA number (e.g. MI1234567)."
+  },
+  "CIF : une lettre, 7 chiffres, puis un chiffre ou une lettre.": {
+    "en": "CIF: one letter, 7 digits, then a digit or a letter."
+  },
+  "Numéro KvK : 8 chiffres.": {
+    "en": "KvK number: 8 digits."
+  },
+  "Numéro d’entreprise : 10 chiffres (points tolérés).": {
+    "en": "Company number: 10 digits (dots allowed)."
+  },
+  "Numéro RCS : une lettre suivie de chiffres (ex. B123456).": {
+    "en": "RCS number: a letter followed by digits (e.g. B123456)."
+  },
+  "Numéro du Firmenbuch : chiffres suivis d’une lettre (ex. FN 123456a).": {
+    "en": "Firmenbuch number: digits followed by a letter (e.g. FN 123456a)."
+  },
+  "NIPC : 9 chiffres.": {
+    "en": "NIPC: 9 digits."
+  },
+  "KRS ou NIP : 10 chiffres.": {
+    "en": "KRS or NIP: 10 digits."
+  },
+  "Numéro Companies House : 8 caractères (ex. 01234567 ou SC123456).": {
+    "en": "Companies House number: 8 characters (e.g. 01234567 or SC123456)."
+  },
+  "Numéro IDE : CHE suivi de 9 chiffres.": {
+    "en": "UID number: CHE followed by 9 digits."
+  },
+  "Numéro d’immatriculation de l’entreprise (4 à 20 caractères, espaces tolérés).": {
+    "en": "Company registration number (4 to 20 characters, spaces allowed)."
+  },
+  "N° d’immatriculation": {
+    "en": "Registration no."
+  },
+  "Numéro d’immatriculation valide": {
+    "en": "Valid registration number"
+  },
+  "Numéro d’immatriculation invalide pour ce pays. Exemple : {{example}}": {
+    "en": "Invalid registration number for this country. Example: {{example}}"
+  },
+  "Ancien mot de passe": {
     "en": "Old password",
     "de": "Altes Passwort",
     "es": "Contraseña anterior",

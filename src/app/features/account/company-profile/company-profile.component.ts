@@ -15,6 +15,7 @@ import { CompanyDraft } from '../../../core/models/ui.models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId } from '../../../core/utils/company-id';
 
 @Component({
   selector: "app-company-profile",
@@ -70,12 +71,12 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label class="label" for="siret">SIRET</label>
-                    <input id="siret" class="input font-mono tabular-nums read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" maxlength="17" placeholder="842 519 663 00027" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
+                    <label class="label" for="siret">{{ companyIdFormat().name | translate }}</label>
+                    <input id="siret" class="input font-mono tabular-nums read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" maxlength="24" [placeholder]="companyIdFormat().example" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
                     @if (errors().siret) {
                       <p class="hint text-red-600">{{ errors().siret }}</p>
                     } @else {
-                      <p class="hint">{{ '14 chiffres — espaces tolérés.' | translate }}</p>
+                      <p class="hint">{{ companyIdFormat().hint | translate }}</p>
                     }
                   </div>
                   <div>
@@ -295,7 +296,7 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
                 <p class="flex items-center gap-1.5">
                   <app-icon [name]="draft().companyName ? 'check' : 'clock'" [size]="12" [class]="draft().companyName ? 'text-emerald-600' : 'text-ink-400'" />{{ 'Raison sociale renseignée' | translate }}</p>
                 <p class="flex items-center gap-1.5">
-                  <app-icon [name]="hasSiret() ? 'check' : 'clock'" [size]="12" [class]="hasSiret() ? 'text-emerald-600' : 'text-ink-400'" />{{ 'SIRET à 14 chiffres' | translate }}</p>
+                  <app-icon [name]="hasSiret() ? 'check' : 'clock'" [size]="12" [class]="hasSiret() ? 'text-emerald-600' : 'text-ink-400'" />{{ 'Numéro d’immatriculation valide' | translate }}</p>
                 <p class="flex items-center gap-1.5">
                   <app-icon [name]="company.vatValidated() ? 'check' : 'clock'" [size]="12" [class]="company.vatValidated() ? 'text-emerald-600' : 'text-ink-400'" />{{ 'TVA contrôlée VIES' | translate }}</p>
               </div>
@@ -332,7 +333,12 @@ export class CompanyProfileComponent {
   private initialized = false;
   private savingAddress = false;
 
-  readonly hasSiret = computed(() => this.draft().siret.replace(/\s/g, '').length === 14);
+  readonly companyCountry = computed(() => countryFromVat(this.draft().vatNumber));
+  readonly companyIdFormat = computed(() => companyIdFormat(this.companyCountry()));
+  readonly hasSiret = computed(() => {
+    const value = this.draft().siret.trim();
+    return value.length > 0 && isValidCompanyId(value, this.companyCountry());
+  });
 
   constructor() {
     this.company.load();
@@ -368,8 +374,10 @@ export class CompanyProfileComponent {
     const draft = this.draft();
     const errors: Record<string, string> = {};
     if (!draft.companyName.trim()) errors["companyName"] = tr("La raison sociale est obligatoire.");
-    const siret = draft.siret.replace(/\s/g, '');
-    if (siret && !/^\d{14}$/.test(siret)) errors["siret"] = tr("Le SIRET doit contenir 14 chiffres.");
+    const siret = companyIdForStorage(draft.siret);
+    if (siret && !isValidCompanyId(siret, countryFromVat(draft.vatNumber))) {
+      errors["siret"] = tr("Numéro d’immatriculation invalide pour ce pays. Exemple : {{example}}", { example: companyIdFormat(countryFromVat(draft.vatNumber)).example || '—' });
+    }
     const vat = draft.vatNumber.replace(/\s/g, '').toUpperCase();
     if (vat && !/^[A-Z]{2}[A-Z0-9]{2,13}$/.test(vat)) errors["vatNumber"] = tr("Numéro de TVA intracommunautaire invalide.");
     this.errors.set(errors);
@@ -401,7 +409,7 @@ export class CompanyProfileComponent {
     const payload: B2BCompanyProfileDto = {
       ...profile,
       companyName: this.draft().companyName.trim(),
-      siret: this.draft().siret.replace(/\s/g, '') || undefined,
+      siret: companyIdForStorage(this.draft().siret) || undefined,
       vatNumber: this.draft().vatNumber.replace(/\s/g, '').toUpperCase() || undefined
     };
     if (!payload.companyName || !payload.vatNumber) {
