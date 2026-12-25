@@ -66,7 +66,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
     EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-page py-6">
+    <div class="container-page py-6 pb-28 lg:pb-6">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Commande' | translate }}</p>
@@ -99,6 +99,37 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
         }
       </ol>
 
+      <!-- Mobile: the main action of the step stays under the thumb, no scrolling to find it. -->
+      @if (!checkout.confirmedOrder() && checkout.step() <= 3 && !resumingSession()) {
+        <div class="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-ink-200 bg-white/95 px-4 py-3 shadow-lift backdrop-blur lg:hidden">
+          @if (checkout.step() > 1) {
+            <button type="button" class="btn-outline shrink-0 px-4 py-3" (click)="checkout.goTo(checkout.step() === 3 ? 2 : 1)" [attr.aria-label]="'Retour' | translate">
+              <app-icon name="arrow-right" [size]="16" class="rotate-180" />
+            </button>
+          }
+          @switch (checkout.step()) {
+            @case (1) {
+              <button type="button" class="btn-primary flex-1 py-3" [disabled]="checkout.busy() || !shippingValid()" (click)="submitShipping()">
+                @if (checkout.busy()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> }
+                {{ 'Continuer vers le paiement' | translate }} <app-icon name="arrow-right" [size]="15" />
+              </button>
+            }
+            @case (2) {
+              <button type="button" class="btn-primary flex-1 py-3" [disabled]="checkout.busy() || !paymentValid()" (click)="submitPayment()">
+                @if (checkout.busy()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> }
+                {{ 'Vérifier la commande' | translate }} <app-icon name="arrow-right" [size]="15" />
+              </button>
+            }
+            @case (3) {
+              <button type="button" class="btn-primary flex-1 py-3" [disabled]="checkout.busy()" (click)="confirmOrder()">
+                @if (checkout.busy()) { <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span> } @else { <app-icon name="lock" [size]="16" /> }
+                {{ 'Confirmer la commande' | translate }}
+              </button>
+            }
+          }
+        </div>
+      }
+
       @if (paymentFlow.status() || paymentIntentClientSecret() || paymentFlow.error()) {
         <div class="mt-4 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card">
           <div class="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-3">
@@ -123,16 +154,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
             @if (needsOnlinePayment()) {
               @if (paymentFlow.stripeConfigured()) {
                 <div>
-                  <label class="mb-1.5 block text-xs font-semibold text-ink-700">
+                  <p class="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-ink-500">
                     {{ paymentFlow.method() === 'SEPA_DEBIT' ? ('IBAN du compte à débiter' | translate) : ('Carte bancaire' | translate) }}
-                  </label>
-                  <div #stripeContainer class="stripe-field min-h-[3rem]"></div>
+                  </p>
+                  <div #stripeContainer class="min-h-[3rem]"></div>
                   @if (paymentFlow.stripeFieldError()) {
                     <p class="mt-1.5 text-xs font-medium text-red-700" role="alert">{{ paymentFlow.stripeFieldError() }}</p>
                   } @else if (paymentFlow.method() === 'SEPA_DEBIT') {
                     <p class="mt-1.5 text-[11px] leading-relaxed text-ink-500">{{ 'En validant, vous autorisez le prélèvement SEPA du montant de cette commande sur ce compte.' | translate }}</p>
-                  } @else {
-                    <p class="mt-1.5 text-[11px] text-ink-500">{{ 'Numéro, date d’expiration (MM/AA) et code de sécurité à 3 chiffres.' | translate }}</p>
                   }
                 </div>
                 <button
@@ -290,9 +319,15 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                         </button>
                       }
                     </div>
+                    @if (!shippingFieldsOpen()) {
+                      <button type="button" class="text-xs font-semibold text-brass-700 underline underline-offset-2" (click)="manualShipping.set(true)">
+                        {{ 'Modifier l’adresse ou en saisir une autre' | translate }}
+                      </button>
+                    }
                   }
 
                   <div class="grid gap-3 sm:grid-cols-2">
+                    @if (shippingFieldsOpen()) {
                     <div>
                       <label class="label" for="shipFirstName">{{ 'Prénom' | translate }}</label>
                       <input id="shipFirstName" class="input" [ngModel]="draft().shippingAddress.firstName" (ngModelChange)="patchAddress('shipping', { firstName: $event })" name="shipFirstName" />
@@ -325,6 +360,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                       <label class="label" for="shipCountryCode">{{ 'Code pays' | translate }}</label>
                       <input id="shipCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().shippingAddress.countryCode" (ngModelChange)="patchAddress('shipping', { countryCode: ($event || '').toUpperCase() })" name="shipCountryCode" />
                     </div>
+                    }
                     <div class="sm:col-span-2">
                       <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-700">
                         <input type="checkbox" class="h-4 w-4 rounded border-ink-300" [checked]="draft().sameBillingAddress" (change)="toggleSameBilling()" />{{ 'Utiliser la même adresse pour la facturation' | translate }}</label>
@@ -334,6 +370,14 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   @if (!draft().sameBillingAddress) {
                     <div class="border-t border-ink-100 pt-3">
                       <p class="label">{{ 'Adresse de facturation' | translate }}</p>
+                      @if (!manualBilling() && draft().billingAddress.line1) {
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50/60 px-3 py-2.5 text-xs">
+                          <span class="leading-relaxed text-ink-700">
+                            {{ draft().billingAddress.firstName }} {{ draft().billingAddress.lastName }} · {{ draft().billingAddress.line1 }}, {{ draft().billingAddress.postalCode }} {{ draft().billingAddress.city }}
+                          </span>
+                          <button type="button" class="font-semibold text-brass-700 underline underline-offset-2" (click)="manualBilling.set(true)">{{ 'Modifier' | translate }}</button>
+                        </div>
+                      } @else {
                       <div class="grid gap-3 sm:grid-cols-2">
                         <div>
                           <label class="label" for="billFirstName">{{ 'Prénom' | translate }}</label>
@@ -364,6 +408,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                           <input id="billCountryCode" class="input uppercase" maxlength="2" [ngModel]="draft().billingAddress.countryCode" (ngModelChange)="patchAddress('billing', { countryCode: ($event || '').toUpperCase() })" name="billCountryCode" />
                         </div>
                       </div>
+                      }
                     </div>
                   }
 
@@ -429,7 +474,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
                     <p class="text-[11px] text-ink-500">{{ 'Les frais de port sont recalculés dans le récapitulatif.' | translate }}</p>
-                    <button type="button" class="btn-primary" [disabled]="checkout.busy() || !shippingValid()" (click)="submitShipping()">
+                    <button type="button" class="btn-primary max-lg:hidden" [disabled]="checkout.busy() || !shippingValid()" (click)="submitShipping()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                       } @else {
@@ -508,8 +553,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
-                    <button type="button" class="btn-ghost" (click)="checkout.goTo(1)">{{ 'Retour livraison' | translate }}</button>
-                    <button type="button" class="btn-primary" [disabled]="checkout.busy() || !paymentValid()" (click)="submitPayment()">
+                    <button type="button" class="btn-ghost max-lg:hidden" (click)="checkout.goTo(1)">{{ 'Retour livraison' | translate }}</button>
+                    <button type="button" class="btn-primary max-lg:hidden" [disabled]="checkout.busy() || !paymentValid()" (click)="submitPayment()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                       } @else {
@@ -594,8 +639,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-3">
-                    <button type="button" class="btn-ghost" (click)="checkout.goTo(2)">{{ 'Retour paiement' | translate }}</button>
-                    <button type="button" class="btn-primary py-3" [disabled]="checkout.busy()" (click)="confirmOrder()">
+                    <button type="button" class="btn-ghost max-lg:hidden" (click)="checkout.goTo(2)">{{ 'Retour paiement' | translate }}</button>
+                    <button type="button" class="btn-primary py-3 max-lg:hidden" [disabled]="checkout.busy()" (click)="confirmOrder()">
                       @if (checkout.busy()) {
                         <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                         Validation…
@@ -673,6 +718,12 @@ export class CheckoutComponent {
   readonly relays = signal<PickupRelayDto[]>([]);
   readonly relaysLoading = signal(false);
   private readonly stripeContainer = viewChild<ElementRef<HTMLDivElement>>("stripeContainer");
+  /** Saved address chosen: its fields stay folded until the customer asks to edit them. */
+  readonly manualShipping = signal(false);
+  readonly manualBilling = signal(false);
+  readonly shippingFieldsOpen = computed(
+    () => this.manualShipping() || !this.company.addresses().some((address) => this.addressSelected(address))
+  );
   readonly paymentIntentClientSecret = computed(() => this.paymentFlow.clientSecret());
   readonly paymentIntentOrderId = computed(() => this.paymentFlow.orderId());
   readonly paymentStatus = computed(() => this.paymentFlow.status());
@@ -730,6 +781,11 @@ export class CheckoutComponent {
   private lastScrolledStep = this.checkout.step();
 
   constructor() {
+    // Paid: the header counter must not keep showing the old basket while the webhook is processed.
+    effect(() => {
+      if (this.paymentSucceeded()) this.cart.clearAfterPayment();
+    });
+
     // A new step renders below the previous one: bring the user back to its beginning.
     effect(() => {
       const step = this.checkout.step();
@@ -841,6 +897,7 @@ export class CheckoutComponent {
   }
 
   useAddress(address: UserAddressDto): void {
+    this.manualShipping.set(false);
     this.draft.update((draft) => ({
       ...draft,
       shippingAddress: { ...address },

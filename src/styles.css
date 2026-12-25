@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  /* The design is light only: opt out of browser auto-dark so text keeps its contrast. */
+  color-scheme: only light;
   --ink-950: #0a0f1a;
   --ink-900: #121826;
   --brass-500: #c0863f;

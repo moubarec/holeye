@@ -205,8 +205,19 @@ export class CartService {
    * Re-reads the cart without any loading flag or error banner. Used to pick up changes made
    * from another device or tab (payment, empty cart). Skipped while a local change is running.
    */
+  private ignoreRemoteUntil = 0;
+
+  /**
+   * The payment succeeded: the cart is emptied by the server when its webhook arrives, which
+   * can take a few seconds. Show it empty right away and ignore background refreshes meanwhile.
+   */
+  clearAfterPayment(): void {
+    this.ignoreRemoteUntil = Date.now() + 60_000;
+    this.cart.set(null);
+  }
+
   refreshQuietly(): void {
-    if (this.mutating() || this.loading()) return;
+    if (this.mutating() || this.loading() || Date.now() < this.ignoreRemoteUntil) return;
     const mode = this.isGuest() ? "guest" : "user";
     if (mode === "guest") return; // a guest session only lives in this browser
     this.api.invoke(getUserCart, { currency: this.currencyCode() }).subscribe({
@@ -220,6 +231,7 @@ export class CartService {
   load(force = false): void {
     const mode = this.isGuest() ? "guest" : "user";
     if (this.cart() && !force && this.cartMode() === mode) return;
+    if (!force && Date.now() < this.ignoreRemoteUntil) return;
     this.loading.set(true);
     this.error.set(null);
     const request$ = mode === "guest"
