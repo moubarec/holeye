@@ -525,7 +525,7 @@ export class B2bQuotesComponent {
   customerLabel(userId: string | undefined): string {
     if (!userId) return tr("Client non renseigné");
     const user = this.admin.users().find((item) => item.id === userId);
-    return user ? user.companyName || `${user.firstName} ${user.lastName}` : userId;
+    return user ? user.companyName || `${user.name}` : userId;
   }
 
   itemLabel(item: QuoteItemDto): string {

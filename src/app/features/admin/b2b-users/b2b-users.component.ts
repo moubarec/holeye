@@ -105,7 +105,7 @@ type AdminRole = UserDto["role"];
               <div>
                 <p class="label">{{ 'Identité' | translate }}</p>
                 <dl class="mt-2 space-y-1 text-xs">
-                  <div class="flex justify-between gap-3"><dt class="text-ink-500">{{ 'Nom' | translate }}</dt><dd class="font-semibold text-ink-900">{{ user.firstName }} {{ user.lastName }}</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-ink-500">{{ 'Nom' | translate }}</dt><dd class="font-semibold text-ink-900">{{ user.name }}</dd></div>
                   <div class="flex justify-between gap-3"><dt class="text-ink-500">{{ 'E-mail' | translate }}</dt><dd class="font-semibold text-ink-900">{{ user.email }}</dd></div>
                   <div class="flex justify-between gap-3"><dt class="text-ink-500">{{ 'Téléphone' | translate }}</dt><dd class="font-semibold text-ink-900">{{ user.phone || '—' }}</dd></div>
                   <div class="flex justify-between gap-3"><dt class="text-ink-500">{{ 'Créé le' | translate }}</dt><dd class="font-semibold text-ink-900">{{ formatDate(user.createdAt) }}</dd></div>

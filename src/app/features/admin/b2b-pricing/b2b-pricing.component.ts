@@ -103,7 +103,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
                 <select id="priceUser" class="input" [ngModel]="userId()" (ngModelChange)="userId.set($event)" name="priceUser">
                   <option value="">{{ 'Sélectionner un compte…' | translate }}</option>
                   @for (user of businessUsers(); track user.id) {
-                    <option [value]="user.id">{{ user.firstName }} {{ user.lastName }} — {{ user.email }}</option>
+                    <option [value]="user.id">{{ user.name }} — {{ user.email }}</option>
                   }
                 </select>
                 <p class="hint">{{ businessUsers().length }} {{ 'compte(s) B2B disponibles.' | translate }}</p>
@@ -636,7 +636,7 @@ export class B2bPricingComponent {
   userLabel(userId: string | undefined): string {
     if (!userId) return '—';
     const user = this.admin.users().find((item: UserDto) => item.id === userId);
-    return user ? `${user.firstName} ${user.lastName}` : userId;
+    return user ? `${user.name}` : userId;
   }
 
   variantLabelFor(productId: string | undefined, variantId: string | undefined): string {

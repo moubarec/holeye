@@ -118,7 +118,7 @@ interface CustomerRow {
                         <div class="flex items-center gap-2.5">
                           <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-black text-white">{{ row.initial }}</span>
                           <div class="min-w-0">
-                            <p class="truncate text-xs font-bold text-ink-900">{{ row.user.firstName }} {{ row.user.lastName }}</p>
+                            <p class="truncate text-xs font-bold text-ink-900">{{ row.user.name }}</p>
                             <p class="truncate text-[10px] text-ink-500">{{ row.user.email }}</p>
                             <p class="truncate text-[10px] text-ink-400">{{ row.companyName }}</p>
                             @if (row.user.siret || row.user.vatNumber) {
@@ -162,7 +162,7 @@ interface CustomerRow {
                     <div class="flex min-w-0 items-center gap-2.5">
                       <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[11px] font-black text-white">{{ initials(user.name) }}</span>
                       <div class="min-w-0">
-                        <p class="truncate font-display text-sm font-black text-ink-900">{{ user.firstName }} {{ user.lastName }}</p>
+                        <p class="truncate font-display text-sm font-black text-ink-900">{{ user.name }}</p>
                         <p class="truncate text-[10px] text-ink-500">{{ user.email }}</p>
                       </div>
                     </div>
@@ -343,7 +343,7 @@ export class B2bCustomersComponent {
       .map((user) => ({
         user,
         kybStatus: this.kybStatus(user),
-        initial: initials(`${user.firstName} ${user.lastName}`),
+        initial: initials(`${user.name}`),
         companyName:
           user.companyName || user.billingAddress?.addressName || tr("Société non renseignée")
       }))
@@ -352,7 +352,7 @@ export class B2bCustomersComponent {
         if (filter === 'PENDING' && (this.isVerified(row.kybStatus) || row.kybStatus === 'REJECTED')) return false;
         if (filter === 'DISABLED' && row.user.enabled !== false) return false;
         if (!search) return true;
-        const haystack = `${row.user.firstName} ${row.user.lastName} ${row.user.email} ${row.companyName} ${row.user.siret ?? ''} ${row.user.vatNumber ?? ''} ${row.user.phone ?? ''}`.toLowerCase();
+        const haystack = `${row.user.name} ${row.user.email} ${row.companyName} ${row.user.siret ?? ''} ${row.user.vatNumber ?? ''} ${row.user.phone ?? ''}`.toLowerCase();
         return haystack.includes(search);
       });
   });
@@ -413,7 +413,7 @@ export class B2bCustomersComponent {
         this.selected.set(updated);
         this.toast.success(
           tr("Groupe tarifaire mis à jour"),
-          `${updated.firstName} ${updated.lastName} — ${updated.customerGroup === 'WHOLESALE' ? tr("Grossiste") : tr("B2B standard")}`
+          `${updated.name} — ${updated.customerGroup === 'WHOLESALE' ? tr("Grossiste") : tr("B2B standard")}`
         );
       },
       error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
@@ -454,7 +454,7 @@ export class B2bCustomersComponent {
         );
         this.kybReason.set('');
         this.kybNotes.set('');
-        this.toast.success(tr("Statut KYB mis à jour"), `${user.firstName} ${user.lastName} — ${stored}`);
+        this.toast.success(tr("Statut KYB mis à jour"), `${user.name} — ${stored}`);
       },
       error: (error: unknown) => this.toast.error(tr("Mise à jour KYB impossible"), apiErrorMessage(error))
     });
@@ -469,7 +469,7 @@ export class B2bCustomersComponent {
         this.selected.set(updated);
         this.toast.info(
           updated.enabled === false ? tr("Compte suspendu") : tr("Compte réactivé"),
-          `${updated.firstName} ${updated.lastName}`
+          `${updated.name}`
         );
       },
       error: (error: unknown) => this.toast.error(tr("Action impossible"), apiErrorMessage(error))

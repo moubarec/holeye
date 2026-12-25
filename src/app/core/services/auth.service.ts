@@ -1,3 +1,4 @@
+import { fullName } from '../utils/full-name';
 import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, finalize, map, shareReplay, tap, throwError } from "rxjs";
@@ -103,7 +104,8 @@ export class AuthService {
   readonly displayName = computed(() => {
     const user = this.user();
     if (!user) return tr("Compte pro");
-    return user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+    // Always rebuilt from the two parts: a copy stored in the browser can never override it.
+    return fullName(user.firstName, user.lastName) ?? user.name ?? user.email;
   });
   readonly customerGroup = computed(() => this.user()?.customerGroup ?? 'B2B');
 
@@ -325,8 +327,8 @@ export class AuthService {
         firstName: payload.firstName ?? this.user()?.firstName ?? '',
         lastName: payload.lastName ?? this.user()?.lastName ?? '',
         name:
+          fullName(payload.firstName ?? this.user()?.firstName, payload.lastName ?? this.user()?.lastName) ??
           payload.name ??
-          [payload.firstName, payload.lastName].filter(Boolean).join(' ') ??
           payload.email ??
           '',
         role: (payload.role as UserDto["role"] | undefined) ?? this.user()?.role ?? 'ROLE_BUSINESS',

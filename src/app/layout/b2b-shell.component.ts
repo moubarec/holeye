@@ -398,12 +398,14 @@ export class B2bShellComponent {
       this.company.load();
       this.company.loadAddresses();
       this.quotes.load();
-      if (!this.auth.user()) {
-        this.auth.loadProfile().subscribe({
-          next: () => this.company.load(true),
-          error: () => this.toast.error(tr("Session expirée"), tr("Veuillez vous reconnecter."))
-        });
-      }
+      // The user kept in the browser (localStorage) is only a first paint: the server copy always wins.
+      const hadStoredUser = Boolean(this.auth.user());
+      this.auth.loadProfile().subscribe({
+        next: () => this.company.load(true),
+        error: () => {
+          if (!hadStoredUser) this.toast.error(tr("Session expirée"), tr("Veuillez vous reconnecter."));
+        }
+      });
     }
   }
 
