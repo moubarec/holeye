@@ -6,7 +6,11 @@ export interface InvoiceDto {
   buyerCompanyName?: (string | null);
   buyerSiret?: (string | null);
   buyerVatNumber?: (string | null);
-  currency?: (string | null);
+
+  /**
+   * ISO 4217 currency of every amount of this invoice (the order currency).
+   */
+  currency: string;
   customerPoNumber?: (string | null);
   dueDate?: (string | null);
   id: string;
@@ -18,11 +22,20 @@ export interface InvoiceDto {
   sellerCompanyName?: (string | null);
   sellerSiret?: (string | null);
   sellerVatNumber?: (string | null);
-  subtotal?: (number | null);
-  subtotalMinor?: (number | null);
-  taxAmount?: (number | null);
-  taxAmountMinor?: (number | null);
-  total?: (number | null);
-  totalMinor?: (number | null);
+
+  /**
+   * Subtotal in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  subtotalMinor: number;
+
+  /**
+   * Tax amount in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
+   */
+  taxAmountMinor: number;
+
+  /**
+   * Total in the ISO currency's minor unit. subtotalMinor + taxAmountMinor = totalMinor. Amount in the ISO 4217 currency's minor unit.
+   */
+  totalMinor: number;
   userId?: (string | null);
 }

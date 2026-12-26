@@ -8,8 +8,16 @@ export interface UserAddressDto {
   countryCode: string;
   firstName: string;
   id?: (string | null);
-  isDefaultBilling?: (boolean | null);
-  isDefaultShipping?: (boolean | null);
+
+  /**
+   * Whether this is the default billing address. Optional in requests (default false), always present in responses.
+   */
+  isDefaultBilling: boolean;
+
+  /**
+   * Whether this is the default shipping address. Optional in requests (default false), always present in responses.
+   */
+  isDefaultShipping: boolean;
   lastName: string;
   line1: string;
   line2?: (string | null);

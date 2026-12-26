@@ -3,7 +3,7 @@
 
 
 /**
- * Promotion creation. Rules by type: PERCENTAGE requires value (0-100) and must not set valueMinor; FIXED_AMOUNT requires valueMinor and currency and must not set value; FREE_SHIPPING accepts neither value nor valueMinor (currency is ignored). Violations return 422.
+ * Promotion creation. Rules by type: PERCENTAGE requires value (0-100) and must not set valueMinor; FIXED_AMOUNT requires valueMinor and currency and must not set value; FREE_SHIPPING accepts neither value nor valueMinor (currency is ignored). Stacking: a typed coupon combines with the highest-priority eligible auto-apply promotion only when both have allowStacking=true (coupon first, then the auto promotion); otherwise only one promotion applies. maxUsesPerCustomer counts non-cancelled orders only. Violations return 422.
  */
 export interface CreatePromotionRequest {
   active?: boolean;

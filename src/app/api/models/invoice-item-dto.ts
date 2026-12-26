@@ -6,8 +6,14 @@ export interface InvoiceItemDto {
   id: string;
   name?: (string | null);
   quantity?: (number | null);
-  total?: (number | null);
-  totalMinor?: (number | null);
-  unitPrice?: (number | null);
-  unitPriceMinor?: (number | null);
+
+  /**
+   * Line total in the ISO currency's minor unit (currency of the invoice). Amount in the ISO 4217 currency's minor unit.
+   */
+  totalMinor: number;
+
+  /**
+   * Unit price in the ISO currency's minor unit (currency of the invoice). Amount in the ISO 4217 currency's minor unit.
+   */
+  unitPriceMinor: number;
 }

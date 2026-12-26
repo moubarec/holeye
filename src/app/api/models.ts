@@ -81,6 +81,7 @@ export type { InvoiceItemDto } from './models/invoice-item-dto';
 export type { JvmMetrics } from './models/jvm-metrics';
 export type { KybStatusUpdateRequest } from './models/kyb-status-update-request';
 export type { LocaleInfo } from './models/locale-info';
+export type { LoginHistoryExportDto } from './models/login-history-export-dto';
 export type { ManualPaymentRequest } from './models/manual-payment-request';
 export type { MediaAltTextRequest } from './models/media-alt-text-request';
 export type { MediaAssetDto } from './models/media-asset-dto';
@@ -231,6 +232,7 @@ export type { StockPolicyUpdateRequest } from './models/stock-policy-update-requ
 export type { StockReservationDto } from './models/stock-reservation-dto';
 export type { SupportTicketCreateRequest } from './models/support-ticket-create-request';
 export type { SupportTicketDto } from './models/support-ticket-dto';
+export type { SupportTicketExportDto } from './models/support-ticket-export-dto';
 export type { SystemHealthDto } from './models/system-health-dto';
 export type { TagDto } from './models/tag-dto';
 export type { TagDtoRequest } from './models/tag-dto-request';

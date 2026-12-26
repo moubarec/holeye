@@ -13,7 +13,6 @@ export interface ProfileUpdateRequest {
   firstName?: string;
   language?: string;
   lastName?: string;
-  name?: string;
   phone?: string;
   shippingAddress?: UserAddressDto;
 }

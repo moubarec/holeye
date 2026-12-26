@@ -2,49 +2,109 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Numéro de registre du commerce allemand : HRA, HRB, GnR, VR ou PR suivi du numéro.": {
-    "en": "German commercial register number: HRA, HRB, GnR, VR or PR followed by the number."
+    "en": "German commercial register number: HRA, HRB, GnR, VR or PR followed by the number.",
+    "de": "Deutsche Handelsregisternummer: HRA, HRB, GnR, VR oder PR gefolgt von der Nummer.",
+    "es": "Número de registro mercantil alemán: HRA, HRB, GnR, VR o PR seguido del número.",
+    "it": "Numero del registro delle imprese tedesco: HRA, HRB, GnR, VR o PR seguito dal numero.",
+    "nl": "Duits handelsregisternummer: HRA, HRB, GnR, VR of PR gevolgd door het nummer."
   },
   "Code fiscal (11 chiffres ou 16 caractères) ou numéro REA (ex. MI1234567).": {
-    "en": "Tax code (11 digits or 16 characters) or REA number (e.g. MI1234567)."
+    "en": "Tax code (11 digits or 16 characters) or REA number (e.g. MI1234567).",
+    "de": "Steuercode (11 Ziffern oder 16 Zeichen) oder REA-Nummer (z. B. MI1234567).",
+    "es": "Código fiscal (11 dígitos o 16 caracteres) o número REA (por ejemplo, MI1234567).",
+    "it": "Codice fiscale (11 cifre o 16 caratteri) o numero REA (es. MI1234567).",
+    "nl": "Belastingcode (11 cijfers of 16 tekens) of REA-nummer (bijvoorbeeld MI1234567)."
   },
   "CIF : une lettre, 7 chiffres, puis un chiffre ou une lettre.": {
-    "en": "CIF: one letter, 7 digits, then a digit or a letter."
+    "en": "CIF: one letter, 7 digits, then a digit or a letter.",
+    "de": "CIF: ein Buchstabe, 7 Ziffern, dann eine Ziffer oder ein Buchstabe.",
+    "es": "CIF: una letra, 7 dígitos, luego un dígito o una letra.",
+    "it": "CIF: una lettera, 7 cifre, poi una cifra o una lettera.",
+    "nl": "CIF: één letter, 7 cijfers, daarna een cijfer of een letter."
   },
   "Numéro KvK : 8 chiffres.": {
-    "en": "KvK number: 8 digits."
+    "en": "KvK number: 8 digits.",
+    "de": "KvK-Nummer: 8-stellig.",
+    "es": "Número KvK: 8 dígitos.",
+    "it": "Numero KvK: 8 cifre.",
+    "nl": "KvK-nummer: 8 cijfers."
   },
   "Numéro d’entreprise : 10 chiffres (points tolérés).": {
-    "en": "Company number: 10 digits (dots allowed)."
+    "en": "Company number: 10 digits (dots allowed).",
+    "de": "Firmennummer: 10 Ziffern (Punkte erlaubt).",
+    "es": "Número de empresa: 10 dígitos (se permiten puntos).",
+    "it": "Numero azienda: 10 cifre (punti consentiti).",
+    "nl": "Bedrijfsnummer: 10 cijfers (punten toegestaan)."
   },
   "Numéro RCS : une lettre suivie de chiffres (ex. B123456).": {
-    "en": "RCS number: a letter followed by digits (e.g. B123456)."
+    "en": "RCS number: a letter followed by digits (e.g. B123456).",
+    "de": "RCS-Nummer: ein Buchstabe gefolgt von Ziffern (z. B. B123456).",
+    "es": "Número RCS: una letra seguida de dígitos (por ejemplo, B123456).",
+    "it": "Numero RCS: una lettera seguita da cifre (es. B123456).",
+    "nl": "RCS-nummer: een letter gevolgd door cijfers (bijvoorbeeld B123456)."
   },
   "Numéro du Firmenbuch : chiffres suivis d’une lettre (ex. FN 123456a).": {
-    "en": "Firmenbuch number: digits followed by a letter (e.g. FN 123456a)."
+    "en": "Firmenbuch number: digits followed by a letter (e.g. FN 123456a).",
+    "de": "Firmenbuchnummer: Ziffern gefolgt von einem Buchstaben (z. B. FN 123456a).",
+    "es": "Número de Firmenbuch: dígitos seguidos de una letra (p. ej. FN 123456a).",
+    "it": "Numero Firmenbuch: cifre seguite da una lettera (ad esempio FN 123456a).",
+    "nl": "Firmenbuchnummer: cijfers gevolgd door een letter (bijvoorbeeld FN 123456a)."
   },
   "NIPC : 9 chiffres.": {
-    "en": "NIPC: 9 digits."
+    "en": "NIPC: 9 digits.",
+    "de": "NIPC: 9 Ziffern.",
+    "es": "NIPC: 9 dígitos.",
+    "it": "NIPC: 9 cifre.",
+    "nl": "NIPC: 9 cijfers."
   },
   "KRS ou NIP : 10 chiffres.": {
-    "en": "KRS or NIP: 10 digits."
+    "en": "KRS or NIP: 10 digits.",
+    "de": "KRS oder NIP: 10 Ziffern.",
+    "es": "KRS o NIP: 10 dígitos.",
+    "it": "KRS o NIP: 10 cifre.",
+    "nl": "KRS of NIP: 10 cijfers."
   },
   "Numéro Companies House : 8 caractères (ex. 01234567 ou SC123456).": {
-    "en": "Companies House number: 8 characters (e.g. 01234567 or SC123456)."
+    "en": "Companies House number: 8 characters (e.g. 01234567 or SC123456).",
+    "de": "Hausnummer des Unternehmens: 8 Zeichen (z. B. 01234567 oder SC123456).",
+    "es": "Número de registro de empresas: 8 caracteres (por ejemplo, 01234567 o SC123456).",
+    "it": "Numero civico aziende: 8 caratteri (es. 01234567 o SC123456).",
+    "nl": "Bedrijven Huisnummer: 8 tekens (bijvoorbeeld 01234567 of SC123456)."
   },
   "Numéro IDE : CHE suivi de 9 chiffres.": {
-    "en": "UID number: CHE followed by 9 digits."
+    "en": "UID number: CHE followed by 9 digits.",
+    "de": "UID-Nummer: CHE gefolgt von 9 Ziffern.",
+    "es": "Número UID: CHE seguido de 9 dígitos.",
+    "it": "Numero UID: CHE seguito da 9 cifre.",
+    "nl": "UID-nummer: CHE gevolgd door 9 cijfers."
   },
   "Numéro d’immatriculation de l’entreprise (4 à 20 caractères, espaces tolérés).": {
-    "en": "Company registration number (4 to 20 characters, spaces allowed)."
+    "en": "Company registration number (4 to 20 characters, spaces allowed).",
+    "de": "Firmenregistrierungsnummer (4 bis 20 Zeichen, Leerzeichen erlaubt).",
+    "es": "Número de registro de la empresa (de 4 a 20 caracteres, se permiten espacios).",
+    "it": "Numero di registrazione dell'azienda (da 4 a 20 caratteri, spazi consentiti).",
+    "nl": "Bedrijfsregistratienummer (4 tot 20 tekens, spaties toegestaan)."
   },
   "N° d’immatriculation": {
-    "en": "Registration no."
+    "en": "Registration no.",
+    "de": "Registrierungsnr.",
+    "es": "Número de registro.",
+    "it": "Registrazione n.",
+    "nl": "Registratienr."
   },
   "Numéro d’immatriculation valide": {
-    "en": "Valid registration number"
+    "en": "Valid registration number",
+    "de": "Gültige Registrierungsnummer",
+    "es": "Número de registro válido",
+    "it": "Numero di registrazione valido",
+    "nl": "Geldig registratienummer"
   },
   "Numéro d’immatriculation invalide pour ce pays. Exemple : {{example}}": {
-    "en": "Invalid registration number for this country. Example: {{example}}"
+    "en": "Invalid registration number for this country. Example: {{example}}",
+    "de": "Ungültige Registrierungsnummer für dieses Land. Beispiel: {{example}}",
+    "es": "Invalid registration number for this country. Example: {{example}}",
+    "it": "Invalid registration number for this country. Example: {{example}}",
+    "nl": "Invalid registration number for this country. Example: {{example}}"
   },
   "Ancien mot de passe": {
     "en": "Old password",
