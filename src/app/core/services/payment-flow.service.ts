@@ -66,6 +66,8 @@ export class PaymentFlowService {
   readonly stripeConfigured = signal(this.stripe.isConfigured());
   readonly stripeMounted = signal(false);
   readonly stripeConfirming = signal(false);
+  /** Payment was accepted by Stripe and awaits asynchronous settlement (SEPA, pending webhook). */
+  readonly awaitingConfirmation = signal(false);
   /** Live validation message from the Stripe field (invalid number, expired card...). */
   readonly stripeFieldError = signal<string | null>(null);
   /** True once the Stripe field reports a complete and valid input. */
@@ -89,6 +91,7 @@ export class PaymentFlowService {
     this.billing = billing ?? {};
     this.returnReconciled.set(false);
     this.error.set(null);
+    this.awaitingConfirmation.set(false);
     this.status.set('PENDING');
     this.clientSecret.set(null);
     this.busy.set(true);
@@ -126,6 +129,7 @@ export class PaymentFlowService {
     this.billing = billing ?? {};
     this.busy.set(true);
     this.error.set(null);
+    this.awaitingConfirmation.set(false);
     this.status.set('PENDING');
 
     this.fetchOrder(orderId).subscribe({
@@ -193,7 +197,18 @@ export class PaymentFlowService {
     const result = await this.stripe.confirm(context, secret, this.billing, this.orderId() ?? undefined);
     this.stripeConfirming.set(false);
 
-    if (result.error) this.error.set(result.error);
+    if (result.error) {
+      this.error.set(result.error);
+      this.awaitingConfirmation.set(false);
+    } else if (result.succeeded) {
+      this.error.set(null);
+      this.awaitingConfirmation.set(false);
+    } else {
+      // Accepted by Stripe but settled asynchronously (for example SEPA Direct Debit):
+      // this is a normal processing state, not an error message.
+      this.error.set(null);
+      this.awaitingConfirmation.set(true);
+    }
     if (result.status) this.status.set(result.status.toUpperCase());
     if (result.succeeded) {
       // Refresh immediately; if the webhook is late, polling keeps reconciling.
@@ -229,6 +244,8 @@ export class PaymentFlowService {
     this.status.set(status);
     this.orderId.set(order.id ?? this.orderId());
     if (isSettledPaymentStatus(status)) {
+      this.awaitingConfirmation.set(false);
+      if (isSuccessfulPaymentStatus(status)) this.error.set(null);
       this.stopPolling();
       this.clientSecret.set(null);
       this.destroyStripeElement();

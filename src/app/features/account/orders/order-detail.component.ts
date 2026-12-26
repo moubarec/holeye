@@ -103,7 +103,13 @@ import { finalize } from "rxjs";
                 }
                 @if (paymentFlow.clientSecret() && !paymentSucceeded()) {
                   <div class="rounded-lg border border-brass-200 bg-brass-50 p-2 text-[11px]">
-                    @if (paymentFlow.stripeConfigured()) {
+                    @if (paymentFlow.awaitingConfirmation()) {
+                      <p class="font-medium text-brass-900" role="status">
+                        {{ (paymentFlow.method() === 'SEPA_DEBIT'
+                          ? 'Votre prélèvement SEPA est en cours de traitement. La confirmation peut prendre quelques jours ; le statut se mettra à jour automatiquement.'
+                          : 'Votre paiement est en cours de traitement. Le statut se mettra à jour automatiquement.') | translate }}
+                      </p>
+                    } @else if (paymentFlow.stripeConfigured()) {
                       <div #orderStripeContainer class="min-h-[2.5rem] bg-white"></div>
                       <button
                         type="button"

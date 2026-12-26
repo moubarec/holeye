@@ -75,6 +75,8 @@ export interface StripeBillingDetails {
 export interface StripeConfirmationResult {
   succeeded: boolean;
   status?: string;
+  /** Confirmation reached Stripe but the final outcome arrives asynchronously (e.g. SEPA). */
+  pending?: boolean;
   error?: string;
 }
 
@@ -236,13 +238,13 @@ export class StripeService {
         return { succeeded: false, error: result.error.message || tr("Paiement refusé.") };
       }
       const status = result.paymentIntent?.status;
+      const succeeded = status === "succeeded";
+      // Asynchronous outcomes (SEPA processing, pending 3DS, etc.) are not errors: the
+      // PaymentFlowService keeps a friendly "processing" notice and polls until settlement.
       return {
-        succeeded: status === "succeeded",
+        succeeded,
         status,
-        error:
-          status && status !== "succeeded"
-            ? `${tr("Paiement en cours (")}${status}${tr("). Le statut sera confirmé par le webhook.")}`
-            : undefined
+        pending: !succeeded
       };
     } catch (error) {
       return {

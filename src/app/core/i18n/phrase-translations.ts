@@ -1,7 +1,21 @@
 // Auto-generated UI phrase translations (source: French).
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
-export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {  "Numéro de registre du commerce allemand : HRA, HRB, GnR, VR ou PR suivi du numéro.": {
+export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Votre prélèvement SEPA est en cours de traitement. La confirmation peut prendre quelques jours ; le statut se mettra à jour automatiquement.": {
+    "en": "Your SEPA Direct Debit is being processed. Confirmation may take a few days; the status will update automatically.",
+    "de": "Ihre SEPA-Lastschrift wird bearbeitet. Die Bestätigung kann einige Tage dauern; der Status wird automatisch aktualisiert.",
+    "es": "Su adeudo SEPA se está procesando. La confirmación puede tardar unos días; el estado se actualizará automáticamente.",
+    "it": "Il tuo addebito SEPA è in elaborazione. La conferma può richiedere alcuni giorni; lo stato si aggiornerà automaticamente.",
+    "nl": "Uw SEPA-incasso wordt verwerkt. De bevestiging kan enkele dagen duren; de status wordt automatisch bijgewerkt."
+  },
+  "Votre paiement est en cours de traitement. Le statut se mettra à jour automatiquement.": {
+    "en": "Your payment is being processed. The status will update automatically.",
+    "de": "Ihre Zahlung wird bearbeitet. Der Status wird automatisch aktualisiert.",
+    "es": "Su pago se está procesando. El estado se actualizará automáticamente.",
+    "it": "Il tuo pagamento è in elaborazione. Lo stato si aggiornerà automaticamente.",
+    "nl": "Uw betaling wordt verwerkt. De status wordt automatisch bijgewerkt."
+  },  "Numéro de registre du commerce allemand : HRA, HRB, GnR, VR ou PR suivi du numéro.": {
     "en": "German commercial register number: HRA, HRB, GnR, VR or PR followed by the number.",
     "de": "Deutsche Handelsregisternummer: HRA, HRB, GnR, VR oder PR gefolgt von der Nummer.",
     "es": "Número de registro mercantil alemán: HRA, HRB, GnR, VR o PR seguido del número.",

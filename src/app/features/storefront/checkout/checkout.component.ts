@@ -147,11 +147,17 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           @if (paymentIntentOrderId()) {
             <p class="text-xs text-ink-500">{{ 'Commande' | translate }} <span class="font-mono text-ink-700">{{ paymentIntentOrderId() }}</span></p>
           }
-          @if (paymentFlow.error()) {
+          @if (paymentFlow.error() && !paymentSucceeded()) {
             <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700" role="alert">{{ paymentFlow.error() }}</p>
           }
           @if (paymentIntentClientSecret() && !paymentSucceeded()) {
-            @if (needsOnlinePayment()) {
+            @if (paymentFlow.awaitingConfirmation()) {
+              <p class="rounded-lg border border-brass-200 bg-brass-50 px-3 py-2 text-xs font-medium text-brass-900" role="status">
+                {{ (paymentFlow.method() === 'SEPA_DEBIT'
+                  ? 'Votre prélèvement SEPA est en cours de traitement. La confirmation peut prendre quelques jours ; le statut se mettra à jour automatiquement.'
+                  : 'Votre paiement est en cours de traitement. Le statut se mettra à jour automatiquement.') | translate }}
+              </p>
+            } @else if (needsOnlinePayment()) {
               @if (paymentFlow.stripeConfigured()) {
                 <div>
                   <p class="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-ink-500">

@@ -113,6 +113,35 @@ describe('PaymentFlowService', () => {
     expect(service.error()).toContain('SEPA_DEBIT');
   });
 
+  it('shows a pending state without an error for asynchronous SEPA confirmation and clears it on success', async () => {
+    const { service, stripe } = setup();
+    const context = {
+      elements: {} as any,
+      element: {} as any,
+      method: 'SEPA_DEBIT' as const,
+      destroy: vi.fn()
+    };
+    stripe.isConfigured.mockReturnValue(true);
+    stripe.mount.mockResolvedValue(context as any);
+    stripe.confirm.mockResolvedValue({ succeeded: false, status: 'processing', pending: true } as any);
+
+    service.start('order-1', 'SEPA_DEBIT', { name: 'Atelier Lumiere', email: 'pro@example.fr' });
+    await service.mountStripeElement(document.createElement('div'));
+    await service.confirmStripePayment();
+
+    expect(service.status()).toBe('PROCESSING');
+    expect(service.awaitingConfirmation()).toBe(true);
+    expect(service.error()).toBeNull();
+
+    (service as unknown as { applyOrder: (order: OrderDto) => void }).applyOrder({
+      id: 'order-1', paymentStatus: 'SUCCEEDED', status: 'PAID', currency: 'EUR'
+    } as OrderDto);
+    expect(service.status()).toBe('SUCCEEDED');
+    expect(service.awaitingConfirmation()).toBe(false);
+    expect(service.error()).toBeNull();
+    service.stop();
+  });
+
   it('mounts Stripe Elements and forwards billing details on confirmation', async () => {
     const { service, stripe } = setup();
     const context = {

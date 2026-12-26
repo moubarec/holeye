@@ -56,7 +56,7 @@ describe('StripeService', () => {
       'order-1'
     );
 
-    expect(result).toEqual({ succeeded: true, status: 'succeeded', error: undefined });
+    expect(result).toEqual({ succeeded: true, status: 'succeeded', pending: false });
     expect(confirmSepaDebitPayment).not.toHaveBeenCalled();
     expect(confirmCardPayment).toHaveBeenCalledWith('pi_test_secret', {
       payment_method: {
@@ -123,7 +123,9 @@ describe('StripeService', () => {
     const result = await service.confirm(context!, 'pi_test_secret', {});
 
     expect(result.succeeded).toBe(false);
+    expect(result.pending).toBe(true);
     expect(result.status).toBe('processing');
+    expect(result.error).toBeUndefined();
     expect(confirmCardPayment.mock.calls[0][1].payment_method.billing_details).toBeUndefined();
   });
 });
