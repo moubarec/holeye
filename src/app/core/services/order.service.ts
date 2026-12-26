@@ -61,6 +61,7 @@ export class OrderService {
   readonly hasMore = signal(false);
   readonly filterByStatus = signal<string | null>(null);
   readonly filterSearch = signal('');
+  private ordersLoaded = false;
 
   /** Return the status filter as an array for the API, or undefined. */
   private getStatusParam(): (string | undefined)[] | undefined {
@@ -109,12 +110,39 @@ export class OrderService {
       .subscribe({
         next: (result) => {
           const content = result.content ?? [];
+          this.ordersLoaded = true;
           this.orders.update((curr) => (reset ? content : [...curr, ...content]));
           this.page.set(result.page?.number ?? pageIndex);
           const totalPages = result.page?.totalPages ?? 1;
           this.hasMore.set((result.page?.number ?? pageIndex) + 1 < totalPages);
         },
         error: (error: unknown) => this.error.set(apiErrorMessage(error, tr("Vos commandes sont indisponibles.")))
+      });
+  }
+
+  /** Background refresh of the first page, preserving the active filters without loading flicker. */
+  refreshQuietly(): void {
+    if (!this.ordersLoaded || this.loading() || this.busy()) return;
+    const statusFilter = this.filterByStatus() != null
+      ? [this.filterByStatus() as 'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED']
+      : undefined;
+    this.api
+      .invoke(myOrders, {
+        page: 0,
+        size: 20,
+        sort: ["createdAt,desc"],
+        status: statusFilter,
+        createdAfter: undefined,
+        createdBefore: undefined,
+        search: this.filterSearch() || undefined,
+      })
+      .subscribe({
+        next: (result) => {
+          this.orders.set(result.content ?? []);
+          this.page.set(result.page?.number ?? 0);
+          this.hasMore.set((result.page?.number ?? 0) + 1 < (result.page?.totalPages ?? 1));
+        },
+        error: () => undefined
       });
   }
 

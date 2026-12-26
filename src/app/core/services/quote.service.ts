@@ -29,6 +29,7 @@ export class QuoteService {
   readonly sortedQuotes = computed(
     () => [...this.quotes()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
   );
+  private loaded = false;
 
   load(page = this.page()): void {
     this.page.set(Math.max(0, page));
@@ -38,11 +39,27 @@ export class QuoteService {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (result: any) => {
+          this.loaded = true;
           this.quotes.set(result.content ?? result);
           this.totalPages.set(result.totalPages ?? 1);
           this.totalElements.set(result.totalElements ?? 0);
         },
         error: (err: unknown) => console.error("Failed to load quotes:", err),
+      });
+  }
+
+  /** Background refresh of the current quote page without loading flicker. */
+  refreshQuietly(): void {
+    if (!this.loaded || this.loading() || this.saving()) return;
+    this.api
+      .invoke(listQuotes, { page: this.page(), size: 20 })
+      .subscribe({
+        next: (result: any) => {
+          this.quotes.set(result.content ?? result);
+          this.totalPages.set(result.totalPages ?? 1);
+          this.totalElements.set(result.totalElements ?? 0);
+        },
+        error: () => undefined
       });
   }
 

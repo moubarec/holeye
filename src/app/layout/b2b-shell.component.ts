@@ -9,6 +9,7 @@ import { UniverseService } from '../core/services/universe.service';
 import { ToastService } from '../core/services/toast.service';
 import { CatalogService } from '../core/services/catalog.service';
 import { QuoteService } from '../core/services/quote.service';
+import { OrderService } from '../core/services/order.service';
 import { LocaleService } from '../core/services/locale.service';
 import { TranslationService } from '../core/i18n/translation.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
@@ -382,6 +383,7 @@ export class B2bShellComponent {
   readonly site = inject(SiteSettingsService);
   readonly universe = inject(UniverseService);
   readonly quotes = inject(QuoteService);
+  private readonly orders = inject(OrderService);
   readonly locale = inject(LocaleService);
   readonly translation = inject(TranslationService);
   private readonly catalog = inject(CatalogService);
@@ -403,6 +405,8 @@ export class B2bShellComponent {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible' && this.auth.isAuthenticated()) {
       this.cart.refreshQuietly();
       this.company.refreshQuietly();
+      this.orders.refreshQuietly();
+      this.quotes.refreshQuietly();
     }
   }
 
