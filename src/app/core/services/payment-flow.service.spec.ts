@@ -142,6 +142,32 @@ describe('PaymentFlowService', () => {
     service.stop();
   });
 
+  it('clears the Stripe tunnel and marks the attempt failed when confirmation is refused', async () => {
+    const { service, stripe } = setup();
+    const context = {
+      elements: {} as any,
+      element: {} as any,
+      method: 'CREDIT_CARD' as const,
+      destroy: vi.fn()
+    };
+    stripe.isConfigured.mockReturnValue(true);
+    stripe.mount.mockResolvedValue(context as any);
+    stripe.confirm.mockResolvedValue({ succeeded: false, error: 'Paiement refusé. Essayez une autre carte.' } as any);
+
+    service.start('order-1', 'CREDIT_CARD');
+    await service.mountStripeElement(document.createElement('div'));
+    await service.confirmStripePayment();
+
+    expect(service.status()).toBe('FAILED');
+    expect(service.error()).toContain('Paiement refusé');
+    expect(service.clientSecret()).toBeNull();
+    expect(service.awaitingConfirmation()).toBe(false);
+    expect(service.polling()).toBe(false);
+    expect(context.destroy).toHaveBeenCalled();
+    expect(service.orderId()).toBe('order-1');
+    service.stop();
+  });
+
   it('mounts Stripe Elements and forwards billing details on confirmation', async () => {
     const { service, stripe } = setup();
     const context = {

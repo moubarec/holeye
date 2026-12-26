@@ -111,6 +111,22 @@ describe('StripeService', () => {
     expect(confirmSepaDebitPayment).not.toHaveBeenCalled();
   });
 
+  it('maps a Stripe Radar/risk block to a friendly declined message', async () => {
+    const confirmCardPayment = vi.fn(async (_secret: string, _data: ConfirmData) => ({
+      error: { message: 'Stripe blocked this payment as too risky.', code: 'card_declined', decline_code: 'fraudulent' }
+    }));
+    const confirmSepaDebitPayment = vi.fn(async (_secret: string, _data: ConfirmData) => succeeded);
+    installStripe(confirmCardPayment, confirmSepaDebitPayment);
+
+    const service = new StripeService();
+    const context = await service.mount(document.createElement('div'), 'CREDIT_CARD');
+    const result = await service.confirm(context!, 'pi_test_secret', {});
+
+    expect(result.succeeded).toBe(false);
+    expect(result.error).toContain('Paiement refusé');
+    expect(result.error).not.toContain('too risky');
+  });
+
   it('omits billing details for cards when no customer details are available', async () => {
     const confirmCardPayment = vi.fn(async (_secret: string, _data: ConfirmData) => ({
       paymentIntent: { id: 'pi_2', status: 'processing' }

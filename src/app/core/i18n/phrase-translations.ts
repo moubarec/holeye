@@ -2,6 +2,20 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Paiement refusé. Essayez une autre carte ou un autre moyen de paiement.": {
+    "en": "Payment declined. Try another card or another payment method.",
+    "de": "Zahlung abgelehnt. Versuchen Sie eine andere Karte oder eine andere Zahlungsart.",
+    "es": "Pago rechazado. Pruebe con otra tarjeta u otro método de pago.",
+    "it": "Pagamento rifiutato. Prova un’altra carta o un altro metodo di pagamento.",
+    "nl": "Betaling geweigerd. Probeer een andere kaart of een andere betaalmethode."
+  },
+  "Le paiement a échoué. Vous pouvez réessayer avec un autre moyen de paiement.": {
+    "en": "The payment failed. You can try again with another payment method.",
+    "de": "Die Zahlung ist fehlgeschlagen. Sie können es mit einer anderen Zahlungsart erneut versuchen.",
+    "es": "El pago ha fallado. Puede intentarlo de nuevo con otro método de pago.",
+    "it": "Il pagamento non è riuscito. Puoi riprovare con un altro metodo di pagamento.",
+    "nl": "De betaling is mislukt. U kunt het opnieuw proberen met een andere betaalmethode."
+  },
   "Votre prélèvement SEPA est en cours de traitement. La confirmation peut prendre quelques jours ; le statut se mettra à jour automatiquement.": {
     "en": "Your SEPA Direct Debit is being processed. Confirmation may take a few days; the status will update automatically.",
     "de": "Ihre SEPA-Lastschrift wird bearbeitet. Die Bestätigung kann einige Tage dauern; der Status wird automatisch aktualisiert.",

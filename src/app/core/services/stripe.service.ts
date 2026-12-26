@@ -19,7 +19,7 @@ interface StripeElements {
 
 interface StripeConfirmResult {
   paymentIntent?: { id?: string; status?: string };
-  error?: { message?: string };
+  error?: { message?: string; code?: string; decline_code?: string };
 }
 
 /**
@@ -235,7 +235,17 @@ export class StripeService {
         });
       }
       if (result.error) {
-        return { succeeded: false, error: result.error.message || tr("Paiement refusé.") };
+        const declined =
+          result.error.code === "card_declined" ||
+          result.error.decline_code === "fraudulent" ||
+          result.error.decline_code === "transaction_not_allowed" ||
+          /too risky|blocked this payment/i.test(result.error.message ?? "");
+        return {
+          succeeded: false,
+          error: declined
+            ? tr("Paiement refusé. Essayez une autre carte ou un autre moyen de paiement.")
+            : (result.error.message || tr("Paiement refusé."))
+        };
       }
       const status = result.paymentIntent?.status;
       const succeeded = status === "succeeded";

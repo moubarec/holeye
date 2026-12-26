@@ -101,6 +101,9 @@ import { finalize } from "rxjs";
                 } @else if (isPayableStatus(order.status)) {
                   <p class="rounded-lg bg-ink-50 p-2 text-[11px] text-ink-600">{{ 'Paiement différé : le règlement sera validé par l’administration. Aucun encaissement en ligne pour cette commande.' | translate }}</p>
                 }
+                @if (paymentFlow.error() && !paymentSucceeded()) {
+                  <p class="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] font-medium text-red-700" role="alert">{{ paymentFlow.error() }}</p>
+                }
                 @if (paymentFlow.clientSecret() && !paymentSucceeded()) {
                   <div class="rounded-lg border border-brass-200 bg-brass-50 p-2 text-[11px]">
                     @if (paymentFlow.awaitingConfirmation()) {
@@ -119,9 +122,6 @@ import { finalize } from "rxjs";
                       >{{ 'Confirmer le paiement' | translate }}</button>
                     } @else {
                       <p>{{ 'Clé publique Stripe non configurée : finalisez le paiement depuis le lien envoyé par le prestataire.' | translate }}</p>
-                    }
-                    @if (paymentFlow.error()) {
-                      <p class="mt-1 font-semibold text-red-700">{{ paymentFlow.error() }}</p>
                     }
                   </div>
                 }

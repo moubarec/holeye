@@ -198,8 +198,13 @@ export class PaymentFlowService {
     this.stripeConfirming.set(false);
 
     if (result.error) {
+      // Failed attempt: clear the Stripe tunnel/session so the next retry starts clean.
       this.error.set(result.error);
+      this.status.set('FAILED');
       this.awaitingConfirmation.set(false);
+      this.stopPolling();
+      this.clientSecret.set(null);
+      this.destroyStripeElement();
     } else if (result.succeeded) {
       this.error.set(null);
       this.awaitingConfirmation.set(false);
@@ -245,7 +250,11 @@ export class PaymentFlowService {
     this.orderId.set(order.id ?? this.orderId());
     if (isSettledPaymentStatus(status)) {
       this.awaitingConfirmation.set(false);
-      if (isSuccessfulPaymentStatus(status)) this.error.set(null);
+      if (isSuccessfulPaymentStatus(status)) {
+        this.error.set(null);
+      } else if (!this.error() && ['FAILED', 'CANCELLED'].includes(status)) {
+        this.error.set(tr("Le paiement a échoué. Vous pouvez réessayer avec un autre moyen de paiement."));
+      }
       this.stopPolling();
       this.clientSecret.set(null);
       this.destroyStripeElement();
