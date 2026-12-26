@@ -1,7 +1,7 @@
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminB2bService, CustomerGroup, KybStatus } from '../../../core/services/admin-b2b.service';
@@ -358,7 +358,48 @@ export class B2bCustomersComponent {
   });
 
   constructor() {
-    if (this.admin.users().length === 0) this.admin.loadAll();
+    this.refreshCustomers();
+  }
+
+  /** Customer VAT/KYB validations can happen in the customer portal while this tab stays open. */
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    this.refreshCustomers();
+  }
+
+  refreshCustomers(): void {
+    this.admin.loadAll();
+    const selected = this.selected();
+    if (selected?.id) this.loadCompanyProfile(selected.id);
+  }
+
+  private loadCompanyProfile(userId: string): void {
+    this.companyLoading.set(true);
+    this.admin.loadCompanyProfile(userId).subscribe({
+      next: (profile) => {
+        if (this.selected()?.id !== userId) return;
+        this.companyProfile.set(profile);
+        this.syncUserFromProfile(userId, profile);
+        this.companyLoading.set(false);
+      },
+      error: () => { if (this.selected()?.id === userId) this.companyLoading.set(false); }
+    });
+  }
+
+  private syncUserFromProfile(userId: string, profile: B2BCompanyProfileDto): void {
+    const patch = (item: UserDto): UserDto =>
+      item.id === userId
+        ? {
+            ...item,
+            companyName: profile.companyName ?? item.companyName,
+            siret: profile.siret ?? item.siret,
+            vatNumber: profile.vatNumber ?? item.vatNumber,
+            vatValidated: profile.vatValidated ?? item.vatValidated,
+            kybStatus: (profile.kybStatus as KybStatus | undefined) ?? item.kybStatus
+          }
+        : item;
+    this.selected.update((current) => (current ? patch(current) : current));
+    this.admin.users.update((users) => users.map(patch));
   }
 
   countFor(filter: CustomerFilter): number {
@@ -391,15 +432,7 @@ export class B2bCustomersComponent {
     this.selected.set(user);
     this.companyProfile.set(null);
     if (!user.id) return;
-    this.companyLoading.set(true);
-    this.admin.loadCompanyProfile(user.id).subscribe({
-      next: (profile) => {
-        if (this.selected()?.id !== user.id) return;
-        this.companyProfile.set(profile);
-        this.companyLoading.set(false);
-      },
-      error: () => { if (this.selected()?.id === user.id) this.companyLoading.set(false); }
-    });
+    this.loadCompanyProfile(user.id);
   }
 
   companyName(user: UserDto): string {

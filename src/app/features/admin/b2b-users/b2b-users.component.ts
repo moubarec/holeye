@@ -1,7 +1,7 @@
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminB2bService, CustomerGroup, KybStatus } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -193,6 +193,18 @@ export class B2bUsersComponent {
   });
 
   constructor() {
+    this.refreshUsers();
+  }
+
+  /** VAT/KYB validations made by the customer in another tab should appear when returning here. */
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    this.refreshUsers();
+    const detail = this.detailUser();
+    if (detail?.id) this.openDetail(detail);
+  }
+
+  refreshUsers(): void {
     this.admin.listUsersForRoles().subscribe({
       next: (res) => this.users.set(res.content ?? []),
       error: (error: unknown) => this.toast.error(tr("Chargement impossible"), apiErrorMessage(error))
@@ -206,7 +218,10 @@ export class B2bUsersComponent {
     this.detailError.set(null);
     this.companyProfile.set(null);
     this.admin.loadUser(user.id).subscribe({
-      next: (full) => this.detailUser.set(full),
+      next: (full) => {
+        this.detailUser.set(full);
+        this.users.update((items) => items.map((item) => (item.id === full.id ? full : item)));
+      },
       error: (error: unknown) => {
         this.detailLoading.set(false);
         this.detailError.set(apiErrorMessage(error, tr("Fiche utilisateur indisponible.")));
@@ -215,9 +230,28 @@ export class B2bUsersComponent {
       complete: () => this.detailLoading.set(false)
     });
     this.admin.loadCompanyProfile(user.id).subscribe({
-      next: (company) => this.companyProfile.set(company),
+      next: (company) => {
+        this.companyProfile.set(company);
+        this.syncDetailFromCompany(user.id, company);
+      },
       error: () => this.companyProfile.set(null)
     });
+  }
+
+  private syncDetailFromCompany(userId: string, company: B2BCompanyProfileDto): void {
+    const patch = (item: UserDto): UserDto =>
+      item.id === userId
+        ? {
+            ...item,
+            companyName: company.companyName ?? item.companyName,
+            siret: company.siret ?? item.siret,
+            vatNumber: company.vatNumber ?? item.vatNumber,
+            vatValidated: company.vatValidated,
+            kybStatus: company.kybStatus ?? item.kybStatus
+          }
+        : item;
+    this.detailUser.update((current) => (current ? patch(current) : current));
+    this.users.update((items) => items.map(patch));
   }
 
   onCustomerErased(user: UserDto): void {
@@ -262,6 +296,7 @@ export class B2bUsersComponent {
     this.admin.updateKyb(user.id, status).subscribe({
       next: (company) => {
         this.companyProfile.set(company);
+        this.syncDetailFromCompany(user.id, company);
         this.toast.success(tr("Statut KYB mis à jour (action auditable)."));
       },
       error: (error: unknown) => this.toast.error(tr("Statut KYB non mis à jour"), apiErrorMessage(error))
