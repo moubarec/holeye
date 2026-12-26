@@ -57,6 +57,8 @@ function setup() {
     error: signal<string | null>(null),
     status: signal<string | null>(null),
     stop: vi.fn(),
+    start: vi.fn(),
+    retry: vi.fn(),
     mountStripeElement: vi.fn(async () => undefined),
     confirmStripePayment: vi.fn(async () => undefined)
   };

@@ -404,10 +404,18 @@ export class OrderDetailComponent implements OnDestroy {
   pay(order: OrderDto): void {
     if (!order.id || !this.canPay(order)) return;
     const method = order.paymentMethod as CheckoutPaymentMethod;
-    this.paymentFlow.start(order.id, method, {
+    const billing = {
       name: this.auth.displayName(),
       email: this.auth.user()?.email ?? undefined
-    });
+    };
+    // Retrying from an existing/failed attempt must request a fresh intent (e.g. after
+    // SEPA Direct Debit was enabled in Stripe): the stored idempotency key would otherwise
+    // replay the previous PaymentIntent whose allowed methods did not include sepa_debit.
+    if (this.paymentFlow.clientSecret() || this.paymentFlow.error()) {
+      this.paymentFlow.retry(order.id, method, billing);
+    } else {
+      this.paymentFlow.start(order.id, method, billing);
+    }
   }
 
   confirmOnlinePayment(): void {

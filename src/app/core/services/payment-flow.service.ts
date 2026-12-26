@@ -96,11 +96,15 @@ export class PaymentFlowService {
   }
 
   /** A retry is a new logical attempt: force a fresh idempotency key. */
-  retry(orderId: string | undefined, method?: CheckoutPaymentMethod): void {
+  retry(
+    orderId: string | undefined,
+    method?: CheckoutPaymentMethod,
+    billing?: StripeBillingDetails
+  ): void {
     if (!orderId) return;
-    const billing = this.billing;
+    const effectiveBilling = billing ?? this.billing;
     this.payments.clearIntentKey(orderId);
-    this.start(orderId, method ?? this.method() ?? undefined, billing);
+    this.start(orderId, method ?? this.method() ?? undefined, effectiveBilling);
   }
 
   /** Reconcile a provider redirect (`/checkout/payment-return?orderId=…`). */
