@@ -6,8 +6,10 @@ export const environment: AppEnvironment = {
   apiUrl: 'https://tooraan.ddns.net',
   defaultCurrency: 'EUR',
   siteName: 'Holyeye Pro',
-  // Set to a pk_live_… key for production Stripe Elements confirmation.
-  stripePublishableKey: '',
+  // Must belong to the same Stripe account as the backend secret key.
+  // Test key matching the default backend test secret; replace with a pk_live_… key
+  // when the backend is configured with a live Stripe secret key.
+  stripePublishableKey: 'pk_test_PKlAw0MJmeF0w1CCi7dMCep400W3grdByk',
   demoMode: false,
   demoEmail: 'contact@atelier-lumiere.fr',
   demoPassword: 'Demo1234!',
