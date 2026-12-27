@@ -12,7 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
-import { orderRef } from '../../../core/utils/order-ref';
+import { orderLabel } from '../../../core/utils/order-ref';
 import { carrierLabel } from '../../../core/utils/carrier';
 import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
@@ -34,7 +34,7 @@ import { finalize } from "rxjs";
           <p class="eyebrow mt-2">{{ 'Mon compte' | translate }}</p>
           <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Détail commande' | translate }}</h1>
           @if (orders.current(); as order) {
-            <p class="mt-1 text-sm text-ink-500"><span class="font-mono font-semibold text-ink-700" [title]="order.id">{{ orderRef(order.id) }}</span> · {{ formatDate(order.createdAt) }}</p>
+            <p class="mt-1 text-sm text-ink-500"><span class="font-mono font-semibold text-ink-700" [title]="order.id">{{ orderLabel(order) }}</span> · {{ formatDate(order.createdAt) }}</p>
           }
         </div>
         @if (orders.current(); as order) {
@@ -326,7 +326,7 @@ export class OrderDetailComponent implements OnDestroy {
   readonly exchangeQuantities = signal<Record<string, number | undefined>>({});
   readonly exchangeReplacements = signal<Record<string, string | undefined>>({});
   readonly formatDate = formatDate;
-  readonly orderRef = orderRef;
+  readonly orderLabel = orderLabel;
   readonly carrierLabel = carrierLabel;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;

@@ -21,6 +21,11 @@ export interface OrderFilterRequest {
    */
   minTotalMinor?: number;
   orderId?: string;
+
+  /**
+   * Order number or part of it (for example KABO-4821, kabo4821 or 4821). Case and dash are ignored.
+   */
+  orderNumber?: string;
   statuses?: Array<'CREATED' | 'PENDING_PAYMENT' | 'MANUAL_REVIEW' | 'FRAUD_REVIEW' | 'ON_HOLD' | 'PAID' | 'VALIDATED' | 'PICKING' | 'PACKED' | 'PARTIALLY_SHIPPED' | 'SHIPPED' | 'DELIVERED' | 'PARTIALLY_REFUNDED' | 'CLOSED' | 'RETURN_REQUESTED' | 'RETURNED' | 'EXCHANGE_PENDING' | 'EXCHANGED' | 'CANCELLED' | 'REFUNDED'>;
   trackingNumber?: string;
 }

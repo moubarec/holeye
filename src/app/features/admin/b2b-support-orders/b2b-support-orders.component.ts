@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminSupportService } from '../../../core/services/admin-support.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { matchesOrderNumber, orderLabel } from '../../../core/utils/order-ref';
 import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { majorToMinor, formatDate, moneyMinor, paymentStatusLabel } from '../../../core/utils/format';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
@@ -28,7 +29,7 @@ import { OrderDto } from '../../../api/models';
         <section class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3 space-y-2">
             <p class="section-title text-sm">{{ 'Toutes les commandes' | translate }}</p>
-            <input class="input input-sm" [placeholder]="t('Filtrer cette page (ID, société…)')" [ngModel]="search()" (ngModelChange)="search.set($event)" name="search" />
+            <input class="input input-sm" [placeholder]="t('Filtrer (n° de commande, société…)')" [ngModel]="search()" (ngModelChange)="search.set($event)" name="search" />
             <div class="flex flex-wrap items-center gap-1.5">
               <select class="input input-sm w-auto" name="supportOrderSort" [ngModel]="support.orderSort()" (ngModelChange)="support.setOrderSort($event)">
                 <option value="createdAt,desc">{{ 'Plus récentes' | translate }}</option>
@@ -51,7 +52,7 @@ import { OrderDto } from '../../../api/models';
             @for (order of filteredOrders(); track order.id) {
               <button class="block w-full px-4 py-3 text-left hover:bg-ink-50" type="button" (click)="select(order)">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="truncate text-sm font-semibold text-ink-900">{{ order.id }}</span>
+                  <span class="truncate text-sm font-semibold text-ink-900">{{ orderLabel(order) }}</span>
                   <span class="shrink-0 text-xs font-bold tabular-nums text-ink-800">{{ moneyMinor(order.totalMinor, order.currency) }}</span>
                 </div>
                 <div class="mt-1 flex items-center justify-between gap-2">
@@ -75,7 +76,8 @@ import { OrderDto } from '../../../api/models';
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3 space-y-2">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p class="section-title text-sm">{{ 'Commande' | translate }} {{ order.id }}</p>
+                  <p class="section-title text-sm">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
+                  <p class="font-mono text-[10px] text-ink-400">{{ order.id }}</p>
                   <p class="mt-1 text-[11px] text-ink-500">{{ 'Créée le' | translate }} {{ formatDate(order.createdAt, true) }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -196,6 +198,7 @@ export class B2bSupportOrdersComponent implements OnDestroy {
   readonly support = inject(AdminSupportService);
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
+  readonly orderLabel = orderLabel;
   private readonly messagePanel = viewChild<ElementRef<HTMLDivElement>>("orderMessages");
   private readonly autoRefresh = createAutoRefresh(() => this.refreshPreservingSelection());
   readonly autoRefreshEnabled = this.autoRefresh.enabled;
@@ -225,7 +228,7 @@ export class B2bSupportOrdersComponent implements OnDestroy {
     if (!term) return orders;
     return orders.filter((order) =>
       [order.id, order.buyerCompanyName, order.buyerVatNumber, order.customerPoNumber]
-        .some((value) => (value ?? '').toLowerCase().includes(term))
+        .some((value) => (value ?? '').toLowerCase().includes(term)) || matchesOrderNumber(order.orderNumber, term)
     );
   });
 

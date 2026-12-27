@@ -7,6 +7,7 @@ import { AdminB2bService } from '../../../core/services/admin-b2b.service';
 import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { matchesOrderNumber, orderLabel } from '../../../core/utils/order-ref';
 import { OrderDto, RefundHistoryDto } from '../../../api/models';
 import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr, orderStatusLabel, paymentMethodLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -82,7 +83,8 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                   @for (order of filteredOrders(); track order.id) {
                     <tr class="cursor-pointer" [class.bg-ink-50]="selected()?.id === order.id" (click)="select(order)">
                       <td>
-                        <p class="font-mono text-xs font-bold text-ink-900">{{ order.id }}</p>
+                        <p class="font-mono text-xs font-bold text-ink-900">{{ orderLabel(order) }}</p>
+                        <p class="font-mono text-[9px] text-ink-400">{{ order.id }}</p>
                         <p class="mt-0.5 text-[10px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                         @if (order.customerPoNumber) {
                           <p class="text-[10px] text-ink-400">PO {{ order.customerPoNumber }}</p>
@@ -118,7 +120,8 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <p class="section-title truncate text-sm">{{ 'Commande' | translate }} {{ order.id }}</p>
+                      <p class="section-title truncate text-sm">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
+                      <p class="font-mono text-[10px] text-ink-400">{{ order.id }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt, true) }}</p>
                     </div>
                     <app-status-badge kind="order" [status]="order.status" />
@@ -448,6 +451,7 @@ export class B2bOrdersComponent {
   private readonly toast = inject(ToastService);
 
   readonly formatDate = formatDate;
+  readonly orderLabel = orderLabel;
   readonly money = money;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
@@ -519,7 +523,7 @@ export class B2bOrdersComponent {
         if (!this.matchesFilter(order, filter)) return false;
         if (!search) return true;
         const haystack = `${order.id ?? ''} ${order.buyerCompanyName ?? ''} ${order.buyerSiret ?? ''} ${order.customerPoNumber ?? ''} ${order.trackingNumber ?? ''}`.toLowerCase();
-        return haystack.includes(search);
+        return haystack.includes(search) || matchesOrderNumber(order.orderNumber, search);
       });
   });
 

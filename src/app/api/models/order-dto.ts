@@ -25,6 +25,11 @@ export interface OrderDto {
   id: string;
   items?: (Array<OrderItemDto> | null);
   manualPaymentMethod?: ('WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER' | null);
+
+  /**
+   * Human-friendly order number, for example KABO-4821: two pronounceable syllables, a dash and four digits (digits 2 to 9). Quote it to support; the order search accepts it with or without the dash. The UUID id stays the technical identifier.
+   */
+  orderNumber: string;
   paymentMethod?: ('CREDIT_CARD' | 'MANUAL' | 'SEPA_DEBIT' | null);
   paymentStatus?: ('PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'DISPUTED' | 'CHARGEBACK_LOST' | 'CHARGEBACK_WON' | null);
   pickupRelay?: (PickupRelayDto | null);

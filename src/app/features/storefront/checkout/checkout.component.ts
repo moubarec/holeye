@@ -15,7 +15,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { money, moneyMinor, numberFr } from '../../../core/utils/format';
-import { orderRef } from '../../../core/utils/order-ref';
+import { orderLabel } from '../../../core/utils/order-ref';
 import {
   CheckoutDraft,
   ManualPaymentOption,
@@ -216,7 +216,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 <app-icon name="check" [size]="26" />
               </span>
               <h2 class="mt-4 font-display text-2xl font-black tracking-tight">{{ 'Commande confirmée' | translate }}</h2>
-              <p class="mt-1.5 text-sm text-ink-300">{{ 'Merci ! Votre commande' | translate }} <span class="font-mono font-semibold text-white" [title]="order.id">{{ orderRef(order.id) }}</span> {{ 'a été enregistrée.' | translate }}</p>
+              <p class="mt-1.5 text-sm text-ink-300">{{ 'Merci ! Votre commande' | translate }} <span class="font-mono font-semibold text-white" [title]="order.id">{{ orderLabel(order) }}</span> {{ 'a été enregistrée.' | translate }}</p>
               <div class="mt-4 flex flex-wrap gap-2">
                 <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                 <app-status-badge kind="order" [status]="order.status" />
@@ -721,7 +721,7 @@ export class CheckoutComponent {
   /** Amounts of the cart are already converted by the back: show them in the cart currency, not always EUR. */
   readonly money = (value: number | null | undefined): string => money(value, this.cart.cart()?.currency ?? this.locale.currency());
   readonly moneyMinor = moneyMinor;
-  readonly orderRef = orderRef;
+  readonly orderLabel = orderLabel;
   readonly numberFr = numberFr;
 
   readonly draft = signal<CheckoutDraft>(this.initialDraft());

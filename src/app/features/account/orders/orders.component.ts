@@ -11,7 +11,7 @@ import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr, orderStatusLabel } from '../../../core/utils/format';
-import { orderRef } from '../../../core/utils/order-ref';
+import { orderLabel } from '../../../core/utils/order-ref';
 import { carrierLabel, shippingMethodLabel } from '../../../core/utils/carrier';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
@@ -67,7 +67,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
           <input
             id="orderSearch"
             class="input input-sm pl-8"
-            [placeholder]="t('ID, PO, suivi, entreprise')"
+            [placeholder]="t('N° de commande, PO, suivi, société')"
             [ngModel]="search()"
             (ngModelChange)="search.set($event)"
             name="search"
@@ -122,7 +122,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     </span>
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
-                        <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" [title]="order.id" (click)="$event.stopPropagation()">{{ orderRef(order.id) }}</a>
+                        <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" [title]="order.id" (click)="$event.stopPropagation()">{{ orderLabel(order) }}</a>
                         <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
@@ -165,7 +165,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="section-title text-sm" [title]="order.id">{{ 'Commande' | translate }} {{ orderRef(order.id) }}</p>
+                      <p class="section-title text-sm" [title]="order.id">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
                     <app-status-badge kind="order" [status]="order.status" />
@@ -256,7 +256,7 @@ export class OrdersComponent {
   private readonly router = inject(Router);
 
   readonly formatDate = formatDate;
-  readonly orderRef = orderRef;
+  readonly orderLabel = orderLabel;
   readonly carrierLabel = carrierLabel;
   readonly shippingMethodLabel = shippingMethodLabel;
   readonly moneyMinor = moneyMinor;
