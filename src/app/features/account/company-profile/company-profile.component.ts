@@ -44,13 +44,13 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
       }
 
       @if (company.loading() && !company.profile()) {
-        <div class="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <div class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <div class="skeleton h-64 rounded-2xl"></div>
           <div class="skeleton h-64 rounded-2xl"></div>
         </div>
       } @else {
-        <div class="mt-6 grid items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
-          <div class="space-y-5">
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[1.45fr_1fr]">
+          <div class="space-y-4">
             <!-- Identité société -->
             <section class="card overflow-hidden">
               <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
@@ -231,7 +231,7 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
           </div>
 
           <!-- Colonne conformité -->
-          <aside class="space-y-5">
+          <aside class="space-y-4">
             <section class="card overflow-hidden">
               <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                 <p class="section-title text-sm">{{ 'TVA intracommunautaire' | translate }}</p>

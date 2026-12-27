@@ -104,7 +104,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
           />
         </div>
       } @else {
-        <div class="mt-5 grid items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
+        <div class="mt-5 grid items-start gap-4 lg:grid-cols-[1.45fr_1fr]">
           <div class="space-y-3">
             @for (order of filteredOrders(); track order.id) {
               <article

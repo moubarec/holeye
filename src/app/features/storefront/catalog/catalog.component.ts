@@ -65,7 +65,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           <p class="mt-3 max-w-xl text-sm leading-relaxed text-ink-300">
             {{ 'universe.' + universe.universe() + '.description' | translate }} {{ 'catalog.hero_tagline' | translate }}
           </p>
-          <div class="mt-6 flex flex-wrap gap-2.5">
+          <div class="mt-4 flex flex-wrap gap-2.5">
             <a routerLink="/quick-order" class="btn-accent">
               <app-icon name="clipboard" [size]="16" /> {{ 'catalog.order_by_sku' | translate }}
             </a>
@@ -96,7 +96,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
     </section>
 
     <div class="container-page py-6">
-      <div class="grid gap-5 lg:grid-cols-[15rem_1fr] xl:grid-cols-[17rem_1fr]">
+      <div class="grid gap-4 lg:grid-cols-[15rem_1fr] xl:grid-cols-[17rem_1fr]">
         <!-- Filtres -->
         <aside class="lg:sticky lg:top-20 lg:self-start">
           <button
@@ -426,7 +426,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             </div>
 
             @if (catalog.pageInfo().page + 1 < catalog.pageInfo().totalPages) {
-              <div class="mt-6 flex justify-center">
+              <div class="mt-4 flex justify-center">
                 <button type="button" class="btn-outline" [disabled]="catalog.loadingMore()" (click)="catalog.loadMore()">
                   @if (catalog.loadingMore()) {
                     <span class="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>

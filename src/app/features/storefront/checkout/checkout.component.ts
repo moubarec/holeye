@@ -208,7 +208,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
       @if (checkout.confirmedOrder(); as order) {
         <!-- Confirmation -->
-        <div class="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <div class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <div class="card overflow-hidden">
             <div class="bg-ink-950 px-6 py-8 text-white">
               <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
@@ -272,7 +272,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           </aside>
         </div>
       } @else if (cart.isEmpty() && !checkout.busy()) {
-        <div class="mt-6">
+        <div class="mt-4">
           <app-empty-state
             icon="cart"
             [title]="t('Votre panier est vide')"
@@ -282,7 +282,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           />
         </div>
       } @else {
-        <div class="mt-5 grid items-start gap-5 lg:grid-cols-[1.55fr_1fr]">
+        <div class="mt-5 grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
           <div class="space-y-4">
             @if (checkout.error()) {
               <div class="flex flex-wrap items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">

@@ -71,7 +71,7 @@ import {
       </nav>
 
       @if (catalog.productLoading()) {
-        <div class="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
+        <div class="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
           <div class="skeleton aspect-[4/3] w-full rounded-2xl"></div>
           <div class="space-y-3">
             <div class="skeleton h-4 w-1/4"></div>
@@ -91,7 +91,7 @@ import {
         />
       } @else {
         @if (catalog.product(); as product) {
-          <div class="grid gap-6 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
+          <div class="grid gap-4 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
             <!-- Visuel + conformité -->
             <div>
               <div class="overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-2 shadow-card ring-1 ring-ink-950/[0.02]">
@@ -373,7 +373,7 @@ import {
           </div>
 
           @if (catalog.related().length > 0) {
-            <section class="mt-10 lg:col-span-2">
+            <section class="mt-7 lg:col-span-2">
               <div class="flex items-end justify-between gap-3">
                 <div>
                   <p class="eyebrow">{{ 'Catalogue' | translate }}</p>

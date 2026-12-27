@@ -16,7 +16,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
   imports: [TranslatePipe, FormsModule, JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div>
         <p class="eyebrow">{{ 'Administration' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Expéditions & suivi' | translate }}</h1>
@@ -85,7 +85,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
         <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : t('Simuler les tarifs d’expédition') }}</button>
       }
 
-      <div class="grid items-start gap-5 xl:grid-cols-[1fr_1.3fr]">
+      <div class="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
         <div class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3"><p class="section-title text-sm">{{ 'Expéditions' | translate }}</p></div>
           <div class="divide-y divide-ink-100">
@@ -148,7 +148,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
         </div>
       </div>
 
-      <div class="mt-6 space-y-3">
+      <div class="mt-4 space-y-3">
         <div>
           <p class="eyebrow">{{ 'Paramètres transporteurs' | translate }}</p>
           <h2 class="mt-1 font-display text-xl font-black text-ink-900">{{ 'Configuration expédition' | translate }}</h2>

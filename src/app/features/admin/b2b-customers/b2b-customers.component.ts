@@ -30,7 +30,7 @@ interface CustomerRow {
   imports: [TranslatePipe, FormsModule, RouterLink, IconComponent, StatusBadgeComponent, EmptyStateComponent, AdminEraseCustomerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Comptes professionnels' | translate }}</p>
@@ -98,7 +98,7 @@ interface CustomerRow {
           [message]="'Ajustez la recherche ou le filtre pour retrouver un compte professionnel.' | translate"
         />
       } @else {
-        <div class="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
+        <div class="grid items-start gap-4 xl:grid-cols-[1fr_22rem]">
           <section class="card overflow-hidden">
             <div class="overflow-x-auto">
               <table class="table-dense min-w-[720px]">

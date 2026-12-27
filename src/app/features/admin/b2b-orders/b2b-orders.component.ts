@@ -23,7 +23,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
   imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Commandes B2B' | translate }}</p>
@@ -52,7 +52,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
       </div>
 
       @if (admin.loading() && admin.orders().length === 0) {
-        <div class="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <div class="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
           <div class="skeleton h-80 rounded-2xl"></div>
           <div class="skeleton h-80 rounded-2xl"></div>
         </div>
@@ -63,7 +63,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
           [message]="'Les commandes validées par vos clients professionnels apparaîtront ici.' | translate"
         />
       } @else {
-        <div class="grid items-start gap-5 xl:grid-cols-[1.35fr_1fr]">
+        <div class="grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
           <section class="card overflow-hidden">
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500">
               {{ filteredOrders().length }} {{ 'commande(s) —' | translate }} {{ money(filteredValue()) }} {{ 'TTC' | translate }}</div>

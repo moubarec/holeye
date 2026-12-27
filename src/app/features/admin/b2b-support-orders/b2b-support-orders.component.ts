@@ -17,14 +17,14 @@ import { OrderDto } from '../../../api/models';
   imports: [TranslatePipe, FormsModule, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div>
         <p class="eyebrow">{{ 'Support' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Commandes support' | translate }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ 'Consultez le dossier complet d’une commande, répondez au client et enregistrez un remboursement.' | translate }}</p>
       </div>
 
-      <div class="grid items-start gap-5 xl:grid-cols-[0.9fr_1.6fr]">
+      <div class="grid items-start gap-4 xl:grid-cols-[0.9fr_1.6fr]">
         <section class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3 space-y-2">
             <p class="section-title text-sm">{{ 'Toutes les commandes' | translate }}</p>

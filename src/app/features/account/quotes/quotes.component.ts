@@ -22,7 +22,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
         <p class="eyebrow">{{ 'Mes devis' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Devis' | translate }}</h1>
       </div>
-      <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         @for (quote of displayedQuotes(); track quote.id) {
           <div class="card hover:bg-ink-50 transition">
             <div class="p-3">
@@ -38,7 +38,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
             </div>
           </div>
         } @empty {
-          <p class="mt-6 text-center text-ink-400">{{ 'Aucun devis trouvé.' | translate }}</p>
+          <p class="mt-4 text-center text-ink-400">{{ 'Aucun devis trouvé.' | translate }}</p>
         }
       </div>
     </div>

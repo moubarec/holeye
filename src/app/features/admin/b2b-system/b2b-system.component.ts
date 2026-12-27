@@ -16,7 +16,7 @@ import { SlaBreachDto, SlaConfigDto, SlaConfigRequest } from '../../../api/model
   imports: [TranslatePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Administration' | translate }}</p>

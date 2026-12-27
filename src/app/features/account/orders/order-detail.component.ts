@@ -46,13 +46,13 @@ import { finalize } from "rxjs";
       </div>
 
       @if (orders.loading() && !orders.current()) {
-        <div class="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <div class="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
           <div class="skeleton h-64 rounded-2xl"></div>
           <div class="skeleton h-64 rounded-2xl"></div>
         </div>
       } @else {
         @if (orders.current(); as order) {
-        <div class="mt-6 grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
           <section class="card overflow-hidden">
             <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
               <p class="section-title text-sm">{{ 'Articles' | translate }}</p>
@@ -83,7 +83,7 @@ import { finalize } from "rxjs";
             }
           </section>
 
-          <aside class="space-y-5">
+          <aside class="space-y-4">
             <section class="card p-4">
               <p class="section-title text-sm">{{ 'Statuts' | translate }}</p>
               <div class="mt-3 space-y-2 text-xs">
@@ -290,7 +290,7 @@ import { finalize } from "rxjs";
           </aside>
         </div>
         } @else {
-          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'Commande introuvable.' | translate }}</div>
+          <div class="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'Commande introuvable.' | translate }}</div>
         }
       }
     </div>

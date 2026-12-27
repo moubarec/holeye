@@ -17,124 +17,127 @@ import { NotificationPreferenceDto } from '../../../api/models';
   imports: [TranslatePipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-page space-y-6 py-6">
+    <div class="container-page space-y-4 py-4">
       <div>
         <p class="eyebrow">{{ 'Compte' | translate }}</p>
-        <h1 class="mt-2 font-display text-2xl font-black text-ink-900">{{ 'Profil et sécurité' | translate }}</h1>
-        <p class="mt-1 text-sm text-ink-500">{{ 'Gérez vos informations personnelles, mot de passe, MFA et notifications.' | translate }}</p>
+        <h1 class="mt-1 font-display text-2xl font-black text-ink-900">{{ 'Profil et sécurité' | translate }}</h1>
+        <p class="mt-0.5 text-sm text-ink-500">{{ 'Gérez vos informations personnelles, mot de passe, MFA et notifications.' | translate }}</p>
       </div>
 
-      <div class="grid items-start gap-6 xl:grid-cols-2">
-        <section class="rounded-2xl border border-ink-200 bg-white p-5">
-          <h2 class="text-sm font-bold text-ink-900">{{ 'Informations personnelles' | translate }}</h2>
-          <form class="mt-4 grid gap-3 sm:grid-cols-2" (submit)="saveProfile($event)">
-            <div><label class="label" for="ps-firstName">{{ 'Prénom' | translate }}</label><input id="ps-firstName" class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
-            <div><label class="label" for="ps-lastName">{{ 'Nom' | translate }}</label><input id="ps-lastName" class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
-            <div class="sm:col-span-2"><label class="label" for="ps-phone">{{ 'Téléphone' | translate }}</label><input id="ps-phone" class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
-            <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><select id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language"><option value="fr" [selected]="language() === 'fr'">Français</option><option value="en" [selected]="language() === 'en'">English</option><option value="de" [selected]="language() === 'de'">Deutsch</option><option value="es" [selected]="language() === 'es'">Español</option><option value="it" [selected]="language() === 'it'">Italiano</option><option value="nl" [selected]="language() === 'nl'">Nederlands</option></select></div>
-            <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><select id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency"><option value="EUR" [selected]="currency() === 'EUR'">EUR €</option><option value="USD" [selected]="currency() === 'USD'">USD $</option><option value="GBP" [selected]="currency() === 'GBP'">GBP £</option><option value="CHF" [selected]="currency() === 'CHF'">CHF</option></select></div>
-            <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
-          </form>
-        </section>
-
-        <section class="rounded-2xl border border-ink-200 bg-white p-5">
-          <h2 class="text-sm font-bold text-ink-900">{{ 'Changer le mot de passe' | translate }}</h2>
-          <form class="mt-4 space-y-3" (submit)="savePassword($event)">
-            <div><label class="label" for="ps-currentPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-currentPassword" class="input" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" name="currentPassword" required /></div>
-            <div><label class="label" for="ps-newPassword">{{ 'Nouveau mot de passe' | translate }}</label><input id="ps-newPassword" class="input" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" name="newPassword" required /></div>
-            <div><label class="label" for="ps-confirmationPassword">{{ 'Confirmation' | translate }}</label><input id="ps-confirmationPassword" class="input" type="password" [ngModel]="confirmationPassword()" (ngModelChange)="confirmationPassword.set($event)" name="confirmationPassword" required /></div>
-            <button class="btn-primary" type="submit" [disabled]="savingPassword()">{{ savingPassword() ? t('Mise à jour…') : t('Mettre à jour le mot de passe') }}</button>
-          </form>
-
-          <div class="mt-6 border-t border-ink-100 pt-5">
-            <h3 class="text-sm font-bold text-ink-900">{{ 'Changer l’e-mail' | translate }}</h3>
-            <form class="mt-3 space-y-3" (submit)="saveEmail($event)">
-              <div><label class="label" for="ps-newEmail">{{ 'Nouvel e-mail' | translate }}</label><input id="ps-newEmail" class="input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" name="newEmail" required /></div>
-              <div><label class="label" for="ps-emailPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-emailPassword" class="input" type="password" [ngModel]="emailPassword()" (ngModelChange)="emailPassword.set($event)" name="emailPassword" required /></div>
-              <button class="btn-secondary" type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Envoi…' : t('Demander le changement') }}</button>
+      <div class="grid items-start gap-4 xl:grid-cols-2">
+        <div class="flex flex-col gap-4">
+          <section class="card p-4">
+            <h2 class="text-sm font-bold text-ink-900">{{ 'Informations personnelles' | translate }}</h2>
+            <form class="mt-3 grid gap-2.5 sm:grid-cols-2" (submit)="saveProfile($event)">
+              <div><label class="label" for="ps-firstName">{{ 'Prénom' | translate }}</label><input id="ps-firstName" class="input" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" name="firstName" /></div>
+              <div><label class="label" for="ps-lastName">{{ 'Nom' | translate }}</label><input id="ps-lastName" class="input" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" name="lastName" /></div>
+              <div class="sm:col-span-2"><label class="label" for="ps-phone">{{ 'Téléphone' | translate }}</label><input id="ps-phone" class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
+              <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><select id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language"><option value="fr" [selected]="language() === 'fr'">Français</option><option value="en" [selected]="language() === 'en'">English</option><option value="de" [selected]="language() === 'de'">Deutsch</option><option value="es" [selected]="language() === 'es'">Español</option><option value="it" [selected]="language() === 'it'">Italiano</option><option value="nl" [selected]="language() === 'nl'">Nederlands</option></select></div>
+              <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><select id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency"><option value="EUR" [selected]="currency() === 'EUR'">EUR €</option><option value="USD" [selected]="currency() === 'USD'">USD $</option><option value="GBP" [selected]="currency() === 'GBP'">GBP £</option><option value="CHF" [selected]="currency() === 'CHF'">CHF</option></select></div>
+              <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
             </form>
-          </div>
-        </section>
+          </section>
 
-        <section class="rounded-2xl border border-ink-200 bg-white p-5">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <h2 class="text-sm font-bold text-ink-900">{{ 'Double authentification (MFA)' | translate }}</h2>
-              <p class="mt-1 text-xs text-ink-500">{{ 'Protégez votre compte avec une application TOTP.' | translate }}</p>
+          <section class="card p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-sm font-bold text-ink-900">{{ 'Préférences de notification' | translate }}</h2>
+              <button class="btn-ghost text-xs" type="button" (click)="loadPreferences()">{{ 'Actualiser' | translate }}</button>
             </div>
-            @if (auth.user()?.isMfaEnabled) {
-              <span class="rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-700">{{ 'Activée' | translate }}</span>
-            } @else {
-              <span class="rounded-full bg-ink-100 px-2.5 py-1 text-[11px] font-bold text-ink-600">{{ 'Désactivée' | translate }}</span>
-            }
-          </div>
-
-          @if (!auth.user()?.isMfaEnabled) {
-            <div class="mt-4 space-y-3">
-              <button class="btn-secondary" type="button" (click)="setupMfa()" [disabled]="mfaBusy()">{{ mfaBusy() ? 'Préparation…' : t('Configurer la MFA') }}</button>
-              @if (mfaSecret()) {
-                <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs">
-                  <p class="font-semibold text-ink-800">{{ 'Ajoutez ce compte dans votre application d’authentification' | translate }}</p>
-                  @if (mfaQrImage(); as qrImage) {
-                    <img class="mx-auto mt-3 h-48 w-48 rounded-lg border border-ink-200 bg-white p-2" [src]="qrImage" width="192" height="192" [alt]="t('QR code de configuration de la MFA')" />
-                    <p class="mt-2 text-center text-ink-600">{{ 'Scannez ce QR code avec votre application d’authentification' | translate }}</p>
-                  }
-                  <p class="mt-3 font-semibold text-ink-800">{{ 'Ou saisissez le secret manuellement' | translate }}</p>
-                  <div class="mt-1 flex items-center gap-2">
-                    <p class="break-all font-mono text-ink-700">{{ mfaSecret() }}</p>
-                    <button type="button" class="btn-ghost text-[10px]" (click)="copySecret()">{{ 'Copier' | translate }}</button>
-                  </div>
-                </div>
-                <form class="flex gap-2" (submit)="enableMfa($event)">
-                  <input class="input" name="mfaCode" inputmode="numeric" autocomplete="one-time-code" [attr.aria-label]="t('Code à 6 chiffres')" [placeholder]="t('Code à 6 chiffres')" [ngModel]="mfaCode()" (ngModelChange)="mfaCode.set($event)" />
-                  <button class="btn-primary shrink-0" type="submit" [disabled]="mfaBusy()">{{ 'Activer' | translate }}</button>
-                </form>
+            <div class="mt-3 space-y-2.5">
+              @for (pref of preferences(); track pref.type ?? pref.id) {
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2">
+                  <span class="text-sm text-ink-800">{{ preferenceLabel(pref.type) }}</span>
+                  <input type="checkbox" [checked]="pref.enabled" [attr.aria-label]="preferenceLabel(pref.type)" (change)="togglePreference(pref, $any($event.target).checked)" />
+                </label>
+              } @empty {
+                <p class="text-sm text-ink-500">{{ 'Aucune préférence chargée.' | translate }}<button type="button" class="link" (click)="loadPreferences()">{{ 'Charger' | translate }}</button></p>
               }
             </div>
-          } @else {
-            <form class="mt-4 space-y-3" (submit)="disableMfa($event)">
-              <p class="text-xs text-ink-500">{{ 'Pour désactiver/réinitialiser, confirmez avec votre mot de passe actuel.' | translate }}</p>
-              <input class="input" type="password" name="mfaPassword" autocomplete="current-password" [attr.aria-label]="t('Mot de passe actuel')" [placeholder]="t('Mot de passe actuel')" [ngModel]="mfaPassword()" (ngModelChange)="mfaPassword.set($event)" />
-              <button class="btn-secondary" type="submit" [disabled]="mfaBusy()">{{ 'Réinitialiser la MFA' | translate }}</button>
+          </section>
+
+          <section class="card p-4">
+            <h2 class="text-sm font-bold text-ink-900">{{ 'Mes données personnelles' | translate }}</h2>
+            <p class="mt-2 text-sm text-ink-600">{{ 'Téléchargez une copie de vos données : profil, commandes, factures, adresses et préférences.' | translate }}</p>
+            <button class="btn-secondary mt-3" type="button" [disabled]="exporting()" (click)="downloadMyData()">{{ exporting() ? t('Préparation…') : t('Télécharger mes données') }}</button>
+          </section>
+        </div>
+        <div class="flex flex-col gap-4">
+          <section class="card p-4">
+            <h2 class="text-sm font-bold text-ink-900">{{ 'Changer le mot de passe' | translate }}</h2>
+            <form class="mt-3 space-y-2.5" (submit)="savePassword($event)">
+              <div><label class="label" for="ps-currentPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-currentPassword" class="input" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" name="currentPassword" required /></div>
+              <div><label class="label" for="ps-newPassword">{{ 'Nouveau mot de passe' | translate }}</label><input id="ps-newPassword" class="input" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" name="newPassword" required /></div>
+              <div><label class="label" for="ps-confirmationPassword">{{ 'Confirmation' | translate }}</label><input id="ps-confirmationPassword" class="input" type="password" [ngModel]="confirmationPassword()" (ngModelChange)="confirmationPassword.set($event)" name="confirmationPassword" required /></div>
+              <button class="btn-primary" type="submit" [disabled]="savingPassword()">{{ savingPassword() ? t('Mise à jour…') : t('Mettre à jour le mot de passe') }}</button>
             </form>
-          }
-        </section>
 
-        <section class="rounded-2xl border border-ink-200 bg-white p-5">
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="text-sm font-bold text-ink-900">{{ 'Préférences de notification' | translate }}</h2>
-            <button class="btn-ghost text-xs" type="button" (click)="loadPreferences()">{{ 'Actualiser' | translate }}</button>
-          </div>
-          <div class="mt-4 space-y-3">
-            @for (pref of preferences(); track pref.type ?? pref.id) {
-              <label class="flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2">
-                <span class="text-sm text-ink-800">{{ preferenceLabel(pref.type) }}</span>
-                <input type="checkbox" [checked]="pref.enabled" [attr.aria-label]="preferenceLabel(pref.type)" (change)="togglePreference(pref, $any($event.target).checked)" />
-              </label>
-            } @empty {
-              <p class="text-sm text-ink-500">{{ 'Aucune préférence chargée.' | translate }}<button type="button" class="link" (click)="loadPreferences()">{{ 'Charger' | translate }}</button></p>
+            <div class="mt-4 border-t border-ink-100 pt-4">
+              <h3 class="text-sm font-bold text-ink-900">{{ 'Changer l’e-mail' | translate }}</h3>
+              <form class="mt-3 space-y-3" (submit)="saveEmail($event)">
+                <div><label class="label" for="ps-newEmail">{{ 'Nouvel e-mail' | translate }}</label><input id="ps-newEmail" class="input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" name="newEmail" required /></div>
+                <div><label class="label" for="ps-emailPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-emailPassword" class="input" type="password" [ngModel]="emailPassword()" (ngModelChange)="emailPassword.set($event)" name="emailPassword" required /></div>
+                <button class="btn-secondary" type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Envoi…' : t('Demander le changement') }}</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="card p-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-ink-900">{{ 'Double authentification (MFA)' | translate }}</h2>
+                <p class="mt-1 text-xs text-ink-500">{{ 'Protégez votre compte avec une application TOTP.' | translate }}</p>
+              </div>
+              @if (auth.user()?.isMfaEnabled) {
+                <span class="rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-700">{{ 'Activée' | translate }}</span>
+              } @else {
+                <span class="rounded-full bg-ink-100 px-2.5 py-1 text-[11px] font-bold text-ink-600">{{ 'Désactivée' | translate }}</span>
+              }
+            </div>
+
+            @if (!auth.user()?.isMfaEnabled) {
+              <div class="mt-3 space-y-2.5">
+                <button class="btn-secondary" type="button" (click)="setupMfa()" [disabled]="mfaBusy()">{{ mfaBusy() ? 'Préparation…' : t('Configurer la MFA') }}</button>
+                @if (mfaSecret()) {
+                  <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs">
+                    <p class="font-semibold text-ink-800">{{ 'Ajoutez ce compte dans votre application d’authentification' | translate }}</p>
+                    @if (mfaQrImage(); as qrImage) {
+                      <img class="mx-auto mt-3 h-48 w-48 rounded-lg border border-ink-200 bg-white p-2" [src]="qrImage" width="192" height="192" [alt]="t('QR code de configuration de la MFA')" />
+                      <p class="mt-2 text-center text-ink-600">{{ 'Scannez ce QR code avec votre application d’authentification' | translate }}</p>
+                    }
+                    <p class="mt-3 font-semibold text-ink-800">{{ 'Ou saisissez le secret manuellement' | translate }}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <p class="break-all font-mono text-ink-700">{{ mfaSecret() }}</p>
+                      <button type="button" class="btn-ghost text-[10px]" (click)="copySecret()">{{ 'Copier' | translate }}</button>
+                    </div>
+                  </div>
+                  <form class="flex gap-2" (submit)="enableMfa($event)">
+                    <input class="input" name="mfaCode" inputmode="numeric" autocomplete="one-time-code" [attr.aria-label]="t('Code à 6 chiffres')" [placeholder]="t('Code à 6 chiffres')" [ngModel]="mfaCode()" (ngModelChange)="mfaCode.set($event)" />
+                    <button class="btn-primary shrink-0" type="submit" [disabled]="mfaBusy()">{{ 'Activer' | translate }}</button>
+                  </form>
+                }
+              </div>
+            } @else {
+              <form class="mt-4 space-y-3" (submit)="disableMfa($event)">
+                <p class="text-xs text-ink-500">{{ 'Pour désactiver/réinitialiser, confirmez avec votre mot de passe actuel.' | translate }}</p>
+                <input class="input" type="password" name="mfaPassword" autocomplete="current-password" [attr.aria-label]="t('Mot de passe actuel')" [placeholder]="t('Mot de passe actuel')" [ngModel]="mfaPassword()" (ngModelChange)="mfaPassword.set($event)" />
+                <button class="btn-secondary" type="submit" [disabled]="mfaBusy()">{{ 'Réinitialiser la MFA' | translate }}</button>
+              </form>
             }
-          </div>
-        </section>
+          </section>
 
-        <section class="rounded-2xl border border-ink-200 bg-white p-5">
-          <h2 class="text-sm font-bold text-ink-900">{{ 'Mes données personnelles' | translate }}</h2>
-          <p class="mt-2 text-sm text-ink-600">{{ 'Téléchargez une copie de vos données : profil, commandes, factures, adresses et préférences.' | translate }}</p>
-          <button class="btn-secondary mt-3" type="button" [disabled]="exporting()" (click)="downloadMyData()">{{ exporting() ? t('Préparation…') : t('Télécharger mes données') }}</button>
-        </section>
-
-        <section class="rounded-2xl border border-red-200 bg-white p-5">
-          <h2 class="text-sm font-bold text-red-700">{{ 'Supprimer mon compte' | translate }}</h2>
-          <p class="mt-2 text-sm text-ink-600">{{ 'Votre identité, vos adresses et votre historique de connexion sont effacés. Les commandes et factures sont conservées sans lien avec votre identité, comme l’exige la loi comptable. Cette action est définitive.' | translate }}</p>
-          <form class="mt-3 space-y-3" (submit)="eraseAccount($event)">
-            <div><label class="label" for="ps-eraseEmail">{{ 'Retapez votre e-mail pour confirmer' | translate }}</label><input id="ps-eraseEmail" class="input" type="email" autocomplete="off" [ngModel]="eraseEmail()" (ngModelChange)="eraseEmail.set($event)" name="eraseEmail" required /></div>
-            <div><label class="label" for="ps-erasePassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-erasePassword" class="input" type="password" autocomplete="current-password" [ngModel]="erasePassword()" (ngModelChange)="erasePassword.set($event)" name="erasePassword" /></div>
-            <button class="btn-primary !bg-red-600 hover:!bg-red-700" type="submit" [disabled]="erasing() || !eraseEmail().trim()">{{ erasing() ? t('Suppression…') : t('Supprimer définitivement mon compte') }}</button>
-          </form>
-        </section>
+          <section class="card border-red-200 p-4">
+            <h2 class="text-sm font-bold text-red-700">{{ 'Supprimer mon compte' | translate }}</h2>
+            <p class="mt-2 text-sm text-ink-600">{{ 'Votre identité, vos adresses et votre historique de connexion sont effacés. Les commandes et factures sont conservées sans lien avec votre identité, comme l’exige la loi comptable. Cette action est définitive.' | translate }}</p>
+            <form class="mt-3 space-y-3" (submit)="eraseAccount($event)">
+              <div><label class="label" for="ps-eraseEmail">{{ 'Retapez votre e-mail pour confirmer' | translate }}</label><input id="ps-eraseEmail" class="input" type="email" autocomplete="off" [ngModel]="eraseEmail()" (ngModelChange)="eraseEmail.set($event)" name="eraseEmail" required /></div>
+              <div><label class="label" for="ps-erasePassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-erasePassword" class="input" type="password" autocomplete="current-password" [ngModel]="erasePassword()" (ngModelChange)="erasePassword.set($event)" name="erasePassword" /></div>
+              <button class="btn-primary !bg-red-600 hover:!bg-red-700" type="submit" [disabled]="erasing() || !eraseEmail().trim()">{{ erasing() ? t('Suppression…') : t('Supprimer définitivement mon compte') }}</button>
+            </form>
+          </section>
+        </div>
       </div>
 
-      <div class="rounded-2xl border border-ink-200 bg-ink-50 p-4 text-sm text-ink-700">
+      <div class="card-flat p-3 text-sm text-ink-700">
         <p class="font-semibold text-ink-900">{{ 'Profil société / adresses' | translate }}</p>
         <p class="mt-1">{{ 'La gestion société, TVA et adresses est disponible sur' | translate }}<a routerLink="/account/company" class="link">{{ 'Profil société' | translate }}</a>.</p>
       </div>

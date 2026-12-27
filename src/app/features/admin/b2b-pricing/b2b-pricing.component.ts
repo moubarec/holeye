@@ -31,7 +31,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
   imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Tarification B2B' | translate }}</p>
@@ -44,7 +44,7 @@ type PriceTab = 'ALL' | 'NEGOTIATED' | 'GROUP';
         </div>
       </div>
 
-      <div class="grid items-start gap-5 xl:grid-cols-[24rem_1fr]">
+      <div class="grid items-start gap-4 xl:grid-cols-[24rem_1fr]">
         <!-- Formulaire -->
         <section class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">

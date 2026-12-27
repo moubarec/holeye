@@ -67,7 +67,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
             </div>
           </div>
 
-          <h2 class="mt-6 font-display text-lg font-black tracking-tight text-ink-900">{{ 'brand.products_heading' | translate }}</h2>
+          <h2 class="mt-4 font-display text-lg font-black tracking-tight text-ink-900">{{ 'brand.products_heading' | translate }}</h2>
           @if (catalog.brandProducts().length > 0) {
             <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               @for (product of catalog.brandProducts(); track product.id) {

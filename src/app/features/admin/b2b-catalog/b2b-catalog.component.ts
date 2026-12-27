@@ -38,7 +38,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
   imports: [TranslatePipe, FormsModule, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div>
         <p class="eyebrow">{{ 'Administration' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Catalogue — publication' | translate }}</h1>

@@ -43,7 +43,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
       </div>
 
       @if (cart.loading()) {
-        <div class="mt-6 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div class="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
           <div class="space-y-3">
             @for (i of [1, 2, 3]; track i) {
               <div class="card flex gap-4 p-4">
@@ -59,7 +59,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           <div class="skeleton h-80 rounded-2xl"></div>
         </div>
       } @else if (cart.isEmpty()) {
-        <div class="mt-6">
+        <div class="mt-4">
           <app-empty-state
             icon="cart"
             [title]="t('Votre panier est vide')"
@@ -72,7 +72,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           </div>
         </div>
       } @else {
-        <div class="mt-6 grid items-start gap-5 pb-20 lg:grid-cols-[1.6fr_1fr] lg:pb-0">
+        <div class="mt-4 grid items-start gap-4 pb-20 lg:grid-cols-[1.6fr_1fr] lg:pb-0">
           <!-- Lignes -->
           <div class="space-y-4">
             @if (cart.reverseCharge()) {

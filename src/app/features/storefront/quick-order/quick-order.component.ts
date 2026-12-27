@@ -31,7 +31,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
         </div>
       </div>
 
-      <div class="mt-5 grid gap-5 lg:grid-cols-[1.55fr_1fr]">
+      <div class="mt-5 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <!-- Saisie -->
         <section class="card overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-3">

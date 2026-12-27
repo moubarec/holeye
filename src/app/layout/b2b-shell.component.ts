@@ -336,12 +336,12 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
         }
       </header>
 
-      <main id="main-content" class="flex-1 pb-16">
+      <main id="main-content" class="flex-1 pb-8">
         <router-outlet />
       </main>
 
       <footer class="border-t border-ink-200 bg-gradient-to-b from-white to-ink-50/70">
-        <div class="container-page grid gap-8 py-10 md:grid-cols-4">
+        <div class="container-page grid gap-6 py-8 md:grid-cols-4">
           <div class="md:col-span-2">
             <div class="flex items-center gap-2">
               <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-950 text-brass-300"><app-icon name="sparkles" [size]="16" /></span>

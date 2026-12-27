@@ -19,7 +19,7 @@ type AdminRole = UserDto["role"];
   imports: [TranslatePipe, FormsModule, AdminEraseCustomerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div>
         <p class="eyebrow">{{ 'Administration' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Utilisateurs &amp; rôles' | translate }}</h1>
@@ -101,7 +101,7 @@ type AdminRole = UserDto["role"];
               <button class="btn-outline btn-sm mt-2" type="button" (click)="openDetail(user)">{{ 'Réessayer' | translate }}</button>
             </div>
           } @else {
-            <div class="grid gap-5 p-4 md:grid-cols-2">
+            <div class="grid gap-4 p-4 md:grid-cols-2">
               <div>
                 <p class="label">{{ 'Identité' | translate }}</p>
                 <dl class="mt-2 space-y-1 text-xs">

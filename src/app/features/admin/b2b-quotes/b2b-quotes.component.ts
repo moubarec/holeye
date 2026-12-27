@@ -47,7 +47,7 @@ interface QuoteDraftItem {
   imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow">{{ 'Devis clients' | translate }}</p>
@@ -155,7 +155,7 @@ interface QuoteDraftItem {
       </div>
 
       @if (admin.loading() && admin.quotes().length === 0) {
-        <div class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div class="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
           <div class="skeleton h-72 rounded-2xl"></div>
           <div class="skeleton h-72 rounded-2xl"></div>
         </div>
@@ -166,7 +166,7 @@ interface QuoteDraftItem {
           [message]="'Les demandes de chiffrage envoyées depuis le panier et les fiches produit apparaîtront ici.' | translate"
         />
       } @else {
-        <div class="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div class="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
           <section class="card overflow-hidden">
             <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500">
               {{ filteredQuotes().length }} {{ 'demande(s) —' | translate }} {{ money(filteredValue()) }} {{ 'HT cumulés' | translate }} </div>

@@ -16,14 +16,14 @@ import { SupportTicketDto } from '../../../api/models';
   imports: [TranslatePipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-5">
+    <div class="space-y-4">
       <div>
         <p class="eyebrow">{{ 'Support' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Tickets clients' | translate }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ 'Consultez, assignez et répondez aux demandes support.' | translate }}</p>
       </div>
 
-      <div class="grid items-start gap-5 xl:grid-cols-[1fr_1.4fr]">
+      <div class="grid items-start gap-4 xl:grid-cols-[1fr_1.4fr]">
         <section class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3 space-y-2">
             <p class="section-title text-sm">{{ 'Tous les tickets' | translate }}</p>

@@ -39,10 +39,10 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       </div>
 
       @if (quotes.loading() && !quotes.current()) {
-        <div class="mt-6 skeleton h-64 rounded-2xl"></div>
+        <div class="mt-4 skeleton h-64 rounded-2xl"></div>
       } @else {
         @if (quotes.current(); as quote) {
-          <div class="mt-6 card overflow-hidden">
+          <div class="mt-4 card overflow-hidden">
             <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
               <p class="section-title text-sm">{{ 'Lignes' | translate }}</p>
               <app-status-badge kind="quote" [status]=\"quote.status\" />
@@ -73,7 +73,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
             }
           </div>
         } @else {
-          <div class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'Devis introuvable.' | translate }}</div>
+          <div class="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'Devis introuvable.' | translate }}</div>
         }
       }
     </div>
