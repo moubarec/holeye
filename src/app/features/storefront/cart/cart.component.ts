@@ -99,7 +99,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                 @for (line of cart.lines(); track line.id) {
                   <div class="relative grid grid-cols-2 items-center gap-x-3 gap-y-2.5 p-3.5 sm:grid-cols-[1fr_9rem_7rem_2rem]">
                     <div class="col-span-2 flex min-w-0 gap-3 pr-7 sm:col-span-1 sm:pr-0">
-                      <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ink-100 to-ink-50 text-[10px] font-black uppercase text-ink-400">
+                      <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-ink-200/70 bg-gradient-to-br from-ink-100 to-white text-[11px] font-black uppercase tracking-wider text-ink-400 shadow-sm">
                         {{ line.imageTag.slice(0, 2) }}
                       </div>
                       <div class="min-w-0">
@@ -198,8 +198,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
           <!-- Récapitulatif -->
           <aside class="lg:sticky lg:top-20">
             <div class="card overflow-hidden">
-              <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                <p class="section-title text-sm">{{ 'Récapitulatif' | translate }}</p>
+              <div class="border-b border-ink-200 bg-gradient-to-r from-ink-950 to-ink-900 px-4 py-3.5">
+                <p class="font-display text-sm font-bold tracking-tight text-white">{{ 'Récapitulatif' | translate }}</p>
               </div>
               <div class="space-y-2.5 p-4 text-sm">
                 <div class="flex items-center justify-between">
@@ -238,7 +238,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                   <p class="mt-0.5 text-right text-[10px] text-ink-400">{{ 'Hors frais de port · TVA' | translate }} {{ cart.reverseCharge() ? t('0 % (autoliquidation)') : '20 %' }}</p>
                 </div>
 
-                <a routerLink="/checkout" class="btn-primary mt-1 w-full py-3">{{ 'Passer commande' | translate }}<app-icon name="arrow-right" [size]="16" />
+                <a routerLink="/checkout" class="btn-accent mt-1 w-full py-3">{{ 'Passer commande' | translate }}<app-icon name="arrow-right" [size]="16" />
                 </a>
                 <p class="text-center text-[10px] text-ink-400">{{ 'Paiement carte, virement ou conditions NET 30/60 selon votre compte.' | translate }}</p>
               </div>

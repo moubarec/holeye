@@ -44,9 +44,11 @@ import { CatalogFilters } from '../../../core/models/ui.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Hero -->
-    <section class="relative overflow-hidden bg-ink-950 text-white">
+    <section class="relative overflow-hidden bg-gradient-to-br from-[#080d17] via-ink-950 to-[#162238] text-white">
       <div class="absolute inset-0 opacity-[0.08] bg-grid-fade [background-size:28px_28px]"></div>
-      <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brass-500/20 blur-3xl"></div>
+      <div class="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-brass-500/20 blur-3xl"></div>
+      <div class="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-steel-500/15 blur-3xl"></div>
+      <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brass-400/35 to-transparent"></div>
       <div class="container-page relative grid gap-8 py-10 lg:grid-cols-[1.35fr_1fr] lg:items-center lg:py-14">
         <div>
           <div class="flex flex-wrap items-center gap-2">
@@ -67,7 +69,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             <a routerLink="/quick-order" class="btn-accent">
               <app-icon name="clipboard" [size]="16" /> {{ 'catalog.order_by_sku' | translate }}
             </a>
-            <a routerLink="/cart" class="btn inline-flex border border-white/15 bg-white/5 text-white hover:bg-white/10">
+            <a routerLink="/cart" class="btn inline-flex border border-white/15 bg-white/5 text-white backdrop-blur-sm hover:border-white/25 hover:bg-white/10">
               <app-icon name="cart" [size]="16" /> {{ 'catalog.view_cart' | translate }}
             </a>
           </div>
@@ -112,6 +114,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           </button>
 
           <div id="catalog-filters" class="card hidden p-4 lg:block" [style.display]="filtersOpen() ? 'block' : null">
+            <div class="mb-4 h-1 w-10 rounded-full bg-gradient-to-r from-brass-400 to-brass-200"></div>
             <div class="flex items-center justify-between">
               <p class="section-title text-sm">{{ 'catalog.filters' | translate }}</p>
               @if (catalog.activeFilterCount() > 0) {

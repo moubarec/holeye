@@ -663,8 +663,8 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
           <!-- Récapitulatif latéral -->
           <aside class="lg:sticky lg:top-20">
             <div class="card overflow-hidden">
-              <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-                <p class="section-title text-sm">{{ 'Votre commande' | translate }}</p>
+              <div class="border-b border-ink-200 bg-gradient-to-r from-ink-950 to-ink-900 px-4 py-3.5">
+                <p class="font-display text-sm font-bold tracking-tight text-white">{{ 'Votre commande' | translate }}</p>
               </div>
               <div class="space-y-2.5 p-4 text-sm">
                 @for (line of cart.lines(); track line.id) {
@@ -680,7 +680,10 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   <div class="flex justify-between"><span class="text-ink-500">{{ 'Sous-total HT' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalHt()) }}</span></div>
                   <div class="flex justify-between"><span class="text-ink-500">{{ 'TVA' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(cart.totalTax()) }}</span></div>
                   <div class="flex justify-between"><span class="text-ink-500">{{ 'Livraison estimée' | translate }}</span><span class="font-semibold tabular-nums text-ink-900">{{ money(selectedShipping().price) }}</span></div>
-                  <div class="flex justify-between border-t border-ink-200 pt-2 text-base"><span class="font-bold text-ink-900">{{ 'Total TTC' | translate }}</span><span class="font-display font-black tabular-nums text-ink-900">{{ money(estimatedTotalTtc()) }}</span></div>
+                  <div class="mt-1 flex justify-between rounded-xl border border-brass-200/70 bg-brass-50/60 px-3 py-2.5 text-base">
+                    <span class="font-bold text-brass-900">{{ 'Total TTC' | translate }}</span>
+                    <span class="font-display font-black tabular-nums text-ink-950">{{ money(estimatedTotalTtc()) }}</span>
+                  </div>
                 </div>
 
                 <div class="rounded-xl bg-ink-50 p-3 text-[11px] leading-relaxed text-ink-500">
@@ -1106,15 +1109,15 @@ export class CheckoutComponent {
   }
 
   stepClasses(index: number): string {
-    if (this.checkout.step() === index) return "border-ink-900 bg-ink-900 text-white";
-    if (this.checkout.step() > index) return "border-emerald-200 bg-emerald-50 text-emerald-900";
-    return "border-ink-200 bg-white text-ink-500";
+    if (this.checkout.step() === index) return "border-ink-900 bg-ink-950 text-white shadow-md shadow-ink-900/10";
+    if (this.checkout.step() > index) return "border-emerald-200 bg-emerald-50/80 text-emerald-900";
+    return "border-ink-200 bg-white/90 text-ink-500";
   }
 
   stepCircleClasses(index: number): string {
-    if (this.checkout.step() === index) return "bg-brass-400 text-ink-950";
+    if (this.checkout.step() === index) return "bg-brass-400 text-ink-950 shadow-sm";
     if (this.checkout.step() > index) return "bg-emerald-500 text-white";
-    return "bg-ink-100 text-ink-500";
+    return "bg-ink-100 text-ink-500 ring-1 ring-ink-200";
   }
 
   goCatalog(): void {

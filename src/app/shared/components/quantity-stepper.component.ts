@@ -15,10 +15,10 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       @if (label()) {
         <span class="label mb-0">{{ label() }}</span>
       }
-      <div class="flex items-stretch" [class.opacity-60]="disabled()">
+      <div class="flex items-stretch overflow-hidden rounded-xl border border-ink-300 bg-white shadow-sm transition focus-within:border-ink-900 focus-within:ring-2 focus-within:ring-brass-400/20" [class.opacity-60]="disabled()">
         <button
           type="button"
-          class="flex w-9 items-center justify-center rounded-l-xl border border-r-0 border-ink-300 bg-white text-ink-700 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
+          class="flex w-9 items-center justify-center border-r border-ink-200 text-ink-700 transition hover:bg-ink-50 active:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
           [disabled]="disabled() || !canDecrease()"
           (click)="stepBy(-1)"
           aria-label="{{ 'qty.decrease_aria' | translate }}"
@@ -28,7 +28,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
         <input
           type="text"
           inputmode="numeric"
-          class="w-16 border-y border-ink-300 bg-white px-1 py-2 text-center text-sm font-semibold tabular-nums text-ink-900 focus:border-ink-900 focus:outline-none"
+          class="w-16 bg-white px-1 py-2 text-center text-sm font-semibold tabular-nums text-ink-900 focus:outline-none"
           [value]="display()"
           [disabled]="disabled()"
           (change)="onChange($event)"
@@ -37,7 +37,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
         />
         <button
           type="button"
-          class="flex w-9 items-center justify-center rounded-r-xl border border-l-0 border-ink-300 bg-white text-ink-700 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40"
+          class="flex w-9 items-center justify-center border-l border-ink-200 text-ink-700 transition hover:bg-ink-50 active:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
           [disabled]="disabled() || !canIncrease()"
           (click)="stepBy(1)"
           aria-label="{{ 'qty.increase_aria' | translate }}"

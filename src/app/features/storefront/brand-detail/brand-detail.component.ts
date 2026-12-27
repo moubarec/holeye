@@ -69,16 +69,18 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 
           <h2 class="mt-6 font-display text-lg font-black tracking-tight text-ink-900">{{ 'brand.products_heading' | translate }}</h2>
           @if (catalog.brandProducts().length > 0) {
-            <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               @for (product of catalog.brandProducts(); track product.id) {
-                <a [routerLink]="['/product', product.id]" class="card group block overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-lift">
-                  @if (catalog.primaryMediaUrl(product); as imageUrl) {
-                    <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-                  } @else {
-                    <app-product-visual [product]="product" ratio="4 / 3" />
-                  }
+                <a [routerLink]="['/product', product.id]" class="product-card group">
+                  <div class="product-card-media">
+                    @if (catalog.primaryMediaUrl(product); as imageUrl) {
+                      <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full rounded-xl object-cover" />
+                    } @else {
+                      <app-product-visual [product]="product" ratio="4 / 3" />
+                    }
+                  </div>
                   <div class="p-3">
-                    <p class="mt-0.5 line-clamp-2 min-h-[2.2rem] text-sm font-bold leading-snug text-ink-900">{{ product.name }}</p>
+                    <p class="mt-0.5 line-clamp-2 min-h-[2.2rem] text-sm font-bold leading-snug text-ink-900 transition group-hover:text-brass-700">{{ product.name }}</p>
                     <p class="mt-0.5 font-mono text-[10px] text-ink-400">{{ product.sku }}</p>
                     <app-price-display
                       class="mt-2 block"

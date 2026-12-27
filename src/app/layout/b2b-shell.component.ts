@@ -167,11 +167,11 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex" [title]="'Commande rapide par SKU' | translate">
               <app-icon name="clipboard" [size]="18" />
             </a>
-            <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-800 transition hover:border-ink-400">
+            <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-800 shadow-sm transition hover:-translate-y-px hover:border-brass-300 hover:shadow-md">
               <app-icon name="cart" [size]="18" />
               <span class="hidden sm:inline">{{ 'shell.cart' | translate }}</span>
               @if (cart.itemCount() > 0) {
-                <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-black text-ink-950">
+                <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-black text-ink-950 shadow-sm ring-2 ring-white">
                   {{ cart.itemCount() }}
                 </span>
               }
@@ -198,10 +198,11 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                 </button>
                 @if (accountOpen()) {
                   <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>
-                  <div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift animate-rise">
+                  <div class="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-ink-200/80 bg-white/95 p-1.5 shadow-lift ring-1 ring-ink-950/[0.03] backdrop-blur-xl animate-rise">
                     <div class="border-b border-ink-100 px-3 py-2">
                       <p class="truncate text-sm font-bold text-ink-900">{{ auth.displayName() }}</p>
                       <p class="truncate text-xs text-ink-500">{{ auth.user()?.email }}</p>
+                      <p class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-brass-700">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</p>
                     </div>
                     <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
                       <app-icon name="user" [size]="16" /> {{ 'shell.my_profile' | translate }}

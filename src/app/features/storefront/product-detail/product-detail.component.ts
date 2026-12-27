@@ -94,22 +94,24 @@ import {
           <div class="grid gap-6 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
             <!-- Visuel + conformité -->
             <div>
-              @if (selectedMediaImage(); as image) {
-                <img
-                  [src]="image.url"
-                  [alt]="image.altText || product.name"
-                  class="aspect-[4/3] w-full rounded-2xl border border-ink-200 object-cover"
-                />
-              } @else {
-                <app-product-visual [product]="product" ratio="4 / 3" rounded="2xl" [showLabel]="true" />
-              }
+              <div class="overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-2 shadow-card ring-1 ring-ink-950/[0.02]">
+                @if (selectedMediaImage(); as image) {
+                  <img
+                    [src]="image.url"
+                    [alt]="image.altText || product.name"
+                    class="aspect-[4/3] w-full rounded-xl object-cover"
+                  />
+                } @else {
+                  <app-product-visual [product]="product" ratio="4 / 3" rounded="xl" [showLabel]="true" />
+                }
+              </div>
               @if (galleryMedia().length > 1) {
                 <div class="mt-2 flex flex-wrap gap-2">
                   @for (item of galleryMedia(); track item.id; let index = $index) {
                     <button
                       type="button"
-                      class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition"
-                      [class]="selectedMediaIndex() === index ? 'border-ink-900' : 'border-ink-200 hover:border-ink-400'"
+                      class="h-16 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-0.5 transition"
+                      [class]="selectedMediaIndex() === index ? 'border-ink-900 shadow-sm ring-2 ring-ink-900/10' : 'border-ink-200 hover:border-ink-400 hover:shadow-sm'"
                       [attr.aria-label]="t('media.aria_label', { index: index + 1 })"
                       [attr.aria-pressed]="selectedMediaIndex() === index"
                       (click)="selectMedia(index)"
@@ -137,15 +139,15 @@ import {
               }
 
               <div class="mt-3 grid grid-cols-3 gap-2">
-                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'specs.moq' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(minimumQuantity()) }}</p>
                 </div>
-                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.stock' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(selectedVariant()?.stock ?? product.stock) }} {{ 'spec.units' | translate }}</p>
                 </div>
-                <div class="rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.vat' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? 20 }} %</p>
                 </div>
@@ -372,19 +374,26 @@ import {
 
           @if (catalog.related().length > 0) {
             <section class="mt-10 lg:col-span-2">
-              <h2 class="font-display text-lg font-black tracking-tight text-ink-900">{{ 'related.title' | translate }}</h2>
-              <p class="mt-0.5 text-xs text-ink-500">{{ 'related.desc' | translate }}</p>
-              <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div class="flex items-end justify-between gap-3">
+                <div>
+                  <p class="eyebrow">{{ 'Catalogue' | translate }}</p>
+                  <h2 class="mt-1 font-display text-xl font-black tracking-tight text-ink-900">{{ 'related.title' | translate }}</h2>
+                  <p class="mt-1 text-xs text-ink-500">{{ 'related.desc' | translate }}</p>
+                </div>
+              </div>
+              <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 @for (related of catalog.related(); track related.id) {
-                  <a [routerLink]="['/product', related.id]" class="card block overflow-hidden transition hover:border-ink-400">
-                    @if (primaryMediaUrl(related); as imageUrl) {
-                      <img [src]="imageUrl" [alt]="related.name" class="aspect-[4/3] w-full object-cover" />
-                    } @else {
-                      <app-product-visual [product]="related" ratio="4 / 3" />
-                    }
+                  <a [routerLink]="['/product', related.id]" class="product-card group">
+                    <div class="product-card-media">
+                      @if (primaryMediaUrl(related); as imageUrl) {
+                        <img [src]="imageUrl" [alt]="related.name" class="aspect-[4/3] w-full rounded-xl object-cover" />
+                      } @else {
+                        <app-product-visual [product]="related" ratio="4 / 3" />
+                      }
+                    </div>
                     <div class="p-3">
                       <p class="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-ink-500">{{ related.brandName }}</p>
-                      <p class="mt-0.5 line-clamp-2 min-h-[2.2rem] text-sm font-bold leading-snug text-ink-900">{{ related.name }}</p>
+                      <p class="mt-0.5 line-clamp-2 min-h-[2.2rem] text-sm font-bold leading-snug text-ink-900 transition group-hover:text-brass-700">{{ related.name }}</p>
                       <p class="mt-0.5 font-mono text-[10px] text-ink-400">{{ related.sku }}</p>
                       <app-price-display
                         class="mt-2 block"

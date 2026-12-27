@@ -39,7 +39,7 @@ import { IconComponent } from '../../shared/components/icon.component';
           <p class="mt-4 text-sm leading-relaxed text-ink-300">{{ 'Prix négociés, TVA intracommunautaire, autoliquidation et conformité documentaire — dans un espace unique pour vos équipes achats et vos ateliers.' | translate }}</p>
 
           <div class="mt-8 grid grid-cols-3 gap-3">
-            <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+            <div class="stat-card">
               <p class="font-display text-xl font-black text-brass-300">316L</p>
               <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'Acier certifié' | translate }}</p>
             </div>

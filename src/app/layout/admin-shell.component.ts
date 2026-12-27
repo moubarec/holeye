@@ -26,7 +26,7 @@ interface AdminNavItem {
     <div class="min-h-screen bg-ink-50 lg:grid lg:grid-cols-[16rem_1fr]">
       <!-- Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gradient-to-b from-ink-950 via-ink-950 to-ink-900 text-ink-200 shadow-2xl transition-transform lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gradient-to-b from-ink-950 via-ink-950 to-[#131d2f] text-ink-200 shadow-2xl transition-transform lg:static lg:translate-x-0"
         [class.-translate-x-full]="!sidebarOpen()"
       >
         <div class="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
@@ -47,7 +47,7 @@ interface AdminNavItem {
           @for (item of visibleNavItems(); track item.path) {
             <a
               [routerLink]="item.path"
-              routerLinkActive="bg-white/10 text-white ring-1 ring-white/10 shadow-sm"
+              routerLinkActive="bg-white/10 text-white ring-1 ring-brass-300/20 shadow-sm"
               class="group flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-300 transition hover:bg-white/5 hover:text-white"
               (click)="sidebarOpen.set(false)"
             >
@@ -86,7 +86,7 @@ interface AdminNavItem {
 
       <!-- Contenu -->
       <div class="flex min-w-0 flex-col">
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 shadow-sm backdrop-blur-xl sm:px-6">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200/80 bg-white/90 px-4 shadow-sm backdrop-blur-xl sm:px-6">
           <button type="button" class="btn-ghost p-2 lg:hidden" (click)="sidebarOpen.set(true)" [attr.aria-label]="t('Ouvrir la navigation')">
             <app-icon name="menu" [size]="20" />
           </button>

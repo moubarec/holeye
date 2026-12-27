@@ -17,22 +17,25 @@ const PALETTES: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="relative flex items-center justify-center overflow-hidden bg-gradient-to-br"
+      class="relative flex items-center justify-center overflow-hidden bg-gradient-to-br ring-1 ring-ink-900/[0.04]"
       [class]="palette()"
       [class.rounded-xl]="rounded() === 'xl'"
       [class.rounded-2xl]="rounded() === '2xl'"
       [style.aspect-ratio]="ratio()"
     >
-      <div class="absolute inset-0 opacity-[0.18] bg-grid-fade [background-size:18px_18px]"></div>
-      <div class="absolute -right-6 -top-8 h-24 w-24 rounded-full border border-white/50"></div>
-      <div class="absolute -bottom-10 -left-8 h-28 w-28 rounded-full border border-white/40"></div>
-      <div class="relative flex flex-col items-center gap-1.5 px-3 text-center">
-        <span class="font-display text-2xl font-black tracking-tight text-ink-900/70">{{ monogram() }}</span>
+      <div class="absolute inset-0 opacity-[0.16] bg-grid-fade [background-size:20px_20px]"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.75),transparent_45%)]"></div>
+      <div class="absolute -right-8 -top-10 h-28 w-28 rounded-full border border-white/60 bg-white/10"></div>
+      <div class="absolute -bottom-12 -left-10 h-32 w-32 rounded-full border border-white/50 bg-white/10"></div>
+      <div class="relative flex flex-col items-center gap-2 px-4 text-center">
+        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/55 font-display text-2xl font-black tracking-tight text-ink-900/70 shadow-sm ring-1 ring-white/70 backdrop-blur-sm">
+          {{ monogram() }}
+        </span>
         @if (showLabel()) {
-          <span class="max-w-[11rem] text-[10px] font-bold uppercase tracking-[0.14em] text-ink-900/50">{{ label() }}</span>
+          <span class="max-w-[11rem] text-[10px] font-bold uppercase tracking-[0.16em] text-ink-900/50">{{ label() }}</span>
         }
       </div>
-      <span class="absolute bottom-2 left-2 rounded-full bg-white/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-ink-700 backdrop-blur">
+      <span class="absolute bottom-2.5 left-2.5 rounded-full bg-white/80 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.1em] text-ink-700 shadow-sm ring-1 ring-white/70 backdrop-blur">
         {{ product()?.brandName || 'Holyeye' }}
       </span>
     </div>
