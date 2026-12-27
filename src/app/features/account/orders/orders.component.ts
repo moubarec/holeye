@@ -11,6 +11,8 @@ import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr, orderStatusLabel } from '../../../core/utils/format';
+import { orderRef } from '../../../core/utils/order-ref';
+import { carrierLabel, shippingMethodLabel } from '../../../core/utils/carrier';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -120,7 +122,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     </span>
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
-                        <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" (click)="$event.stopPropagation()">{{ order.id }}</a>
+                        <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" [title]="order.id" (click)="$event.stopPropagation()">{{ orderRef(order.id) }}</a>
                         <app-status-badge kind="order" [status]="order.status" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
@@ -135,12 +137,14 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/50 px-4 py-2 text-[10px] text-ink-500">
-                  <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ order.shippingMethod || t('Livraison') }}</span>
-                  <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
+                  <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ shippingMethodLabel(order.shippingMethod) || t('Livraison') }}</span>
+                  @if (order.paymentStatus) {
+                    <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                  }
                   @if (order.reverseChargeApplied) {
                     <span class="flex items-center gap-1 text-steel-700"><app-icon name="shield" [size]="11" />{{ 'Autoliquidation' | translate }}</span>
                   }
-                  <span class="ml-auto font-semibold text-ink-600">{{ 'Détail' | translate }}<app-icon name="chevron-right" [size]="10" class="inline" /></span>
+                  <span class="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-ink-600">{{ 'Détail' | translate }}<app-icon name="chevron-right" [size]="10" /></span>
                 </div>
               </article>
             } @empty {
@@ -161,7 +165,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="section-title text-sm">{{ 'Commande' | translate }} {{ order.id }}</p>
+                      <p class="section-title text-sm" [title]="order.id">{{ 'Commande' | translate }} {{ orderRef(order.id) }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
                     <app-status-badge kind="order" [status]="order.status" />
@@ -175,7 +179,8 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
                     </div>
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
-                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-900">{{ order.shippingCarrier || '—' }}</p>
+                      <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'Transporteur' | translate }}</p>
+                      <p class="mt-1 text-xs font-semibold text-ink-900">{{ carrierLabel(order.shippingCarrier, order.shippingMethod) }}</p>
                     </div>
                   </div>
 
@@ -204,7 +209,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <app-vat-notice [applied]="true" [notice]="order.reverseChargeNotice ?? undefined" />
                     }
 
-                    <a class="btn-outline btn-sm col-span-2" [routerLink]="['/account/orders', order.id]">{{ 'Ouvrir la page détail' | translate }}</a>
+                    <a class="btn-outline btn-sm mt-3 w-full justify-center" [routerLink]="['/account/orders', order.id]">{{ 'Ouvrir la page détail' | translate }}</a>
                     <div class="grid grid-cols-2 gap-1.5">
                       <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
                         @if (orders.downloadingInvoiceId() === order.id) {
@@ -251,6 +256,9 @@ export class OrdersComponent {
   private readonly router = inject(Router);
 
   readonly formatDate = formatDate;
+  readonly orderRef = orderRef;
+  readonly carrierLabel = carrierLabel;
+  readonly shippingMethodLabel = shippingMethodLabel;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 

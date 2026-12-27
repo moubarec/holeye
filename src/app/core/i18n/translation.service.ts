@@ -160,6 +160,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'TTC',
     'variant.label': 'Variant / finish',
     'variant.selected': 'Selection: {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Selection: {{sku}}',
     'variant.out_of_stock': '(out of stock)',
     'qty.label': 'Quantity',
     'qty.line_total': 'Line total',
@@ -358,6 +360,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'TTC',
     'variant.label': 'Variante / finition',
     'variant.selected': 'Sélection : {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Sélection : {{sku}}',
     'variant.out_of_stock': '(rupture)',
     'qty.label': 'Quantité',
     'qty.line_total': 'Total ligne',
@@ -544,6 +548,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'Brutto',
     'variant.label': 'Variante / Ausführung',
     'variant.selected': 'Auswahl: {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Auswahl: {{sku}}',
     'variant.out_of_stock': '(nicht verfügbar)',
     'qty.label': 'Menge',
     'qty.line_total': 'Zeilengesamt',
@@ -727,6 +733,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'Con IVA',
     'variant.label': 'Variante / acabado',
     'variant.selected': 'Selección: {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Selección: {{sku}}',
     'variant.out_of_stock': '(agotado)',
     'qty.label': 'Cantidad',
     'qty.line_total': 'Total de línea',
@@ -910,6 +918,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'Lordi',
     'variant.label': 'Variante / finitura',
     'variant.selected': 'Selezione: {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Selezione: {{sku}}',
     'variant.out_of_stock': '(non disponibile)',
     'qty.label': 'Quantità',
     'qty.line_total': 'Totale riga',
@@ -1093,6 +1103,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price.ttc': 'Brutto',
     'variant.label': 'Variant / afwerking',
     'variant.selected': 'Selectie: {{label}} · {{sku}}',
+
+    'variant.selected_sku': 'Selectie: {{sku}}',
     'variant.out_of_stock': '(niet op voorraad)',
     'qty.label': 'Hoeveelheid',
     'qty.line_total': 'Regeltotaal',

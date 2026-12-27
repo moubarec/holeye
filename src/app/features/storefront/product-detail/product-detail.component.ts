@@ -93,7 +93,7 @@ import {
         @if (catalog.product(); as product) {
           <div class="grid gap-4 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
             <!-- Visuel + conformité -->
-            <div>
+            <div class="lg:sticky lg:top-24 lg:self-start">
               <div class="overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-2 shadow-card ring-1 ring-ink-950/[0.02]">
                 @if (selectedMediaImage(); as image) {
                   <img
@@ -284,7 +284,7 @@ import {
                         </div>
                       }
                       @if (selectedVariant(); as variant) {
-                        <p class="mt-2 text-[11px] text-ink-500">{{ t('variant.selected', { label: variantLabel(variant), sku: variant.sku }) }}</p>
+                        <p class="mt-2 text-[11px] text-ink-500">{{ variantLabel(variant) === variant.sku ? t('variant.selected_sku', { sku: variant.sku }) : t('variant.selected', { label: variantLabel(variant), sku: variant.sku }) }}</p>
                       }
                     </div>
                   }
@@ -363,10 +363,12 @@ import {
                     <dt class="text-ink-500">{{ 'specs.packaging' | translate }}</dt>
                     <dd class="font-semibold text-ink-900">{{ product.packagingLabel }}</dd>
                   </div>
-                  <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
-                    <dt class="text-ink-500">{{ 'specs.weight' | translate }}</dt>
-                    <dd class="font-semibold text-ink-900">{{ product.weightKg ? product.weightKg + ' ' + ('specs.kg' | translate) : '—' }}</dd>
-                  </div>
+                  @if (product.weightKg) {
+                    <div class="flex justify-between gap-2 border-b border-ink-100 pb-1.5">
+                      <dt class="text-ink-500">{{ 'specs.weight' | translate }}</dt>
+                      <dd class="font-semibold text-ink-900">{{ product.weightKg + ' ' + ('specs.kg' | translate) }}</dd>
+                    </div>
+                  }
                 </dl>
               </div>
             </div>

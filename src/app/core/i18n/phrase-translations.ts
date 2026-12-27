@@ -2,6 +2,9 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Retrait en point relais. Tarif calculé selon le colis.": { "en": "Pick-up at a relay point. Price calculated from the parcel.", "de": "Abholung im Paketshop. Preis nach Paket berechnet.", "es": "Recogida en punto de recogida. Precio calculado según el paquete.", "it": "Ritiro presso un punto di ritiro. Prezzo calcolato in base al collo.", "nl": "Ophalen bij een afhaalpunt. Prijs berekend op basis van het pakket." },
+  "Livraison prioritaire à l’adresse indiquée. Tarif calculé selon le colis.": { "en": "Priority delivery to the address given. Price calculated from the parcel.", "de": "Prioritätslieferung an die angegebene Adresse. Preis nach Paket berechnet.", "es": "Entrega prioritaria en la dirección indicada. Precio calculado según el paquete.", "it": "Consegna prioritaria all’indirizzo indicato. Prezzo calcolato in base al collo.", "nl": "Prioriteitslevering op het opgegeven adres. Prijs berekend op basis van het pakket." },
+  "Livraison à l’adresse indiquée. Tarif calculé selon le colis.": { "en": "Delivery to the address given. Price calculated from the parcel.", "de": "Lieferung an die angegebene Adresse. Preis nach Paket berechnet.", "es": "Entrega en la dirección indicada. Precio calculado según el paquete.", "it": "Consegna all’indirizzo indicato. Prezzo calcolato in base al collo.", "nl": "Levering op het opgegeven adres. Prijs berekend op basis van het pakket." },
   "Aller au contenu": {
     "en": "Skip to content",
     "de": "Zum Inhalt springen",

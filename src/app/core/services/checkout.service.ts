@@ -236,7 +236,11 @@ export class CheckoutService {
             method: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Express") : tr("Standard"),
             serviceCode: body.shippingServiceCode ?? 'STANDARD',
             label: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Livraison express") : tr("Livraison standard"),
-            description: tr("Offre tarifaire calculée côté serveur selon l’adresse et le colis."),
+            description: relay
+              ? tr("Retrait en point relais. Tarif calculé selon le colis.")
+              : body.shippingMethod === "express"
+                ? tr("Livraison prioritaire à l’adresse indiquée. Tarif calculé selon le colis.")
+                : tr("Livraison à l’adresse indiquée. Tarif calculé selon le colis."),
             estimated: relay ? tr("Selon le point relais") : body.shippingMethod === "express" ? tr("24 à 48 h") : tr("2 à 5 jours"),
             price: minorToMajor(preview.shippingCostMinor, preview.currency ?? undefined) ?? 0,
             relay

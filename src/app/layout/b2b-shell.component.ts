@@ -133,7 +133,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             </select>
           </div>
 
-          <form class="ml-auto hidden min-w-[9rem] flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
+          <form class="ml-auto hidden min-w-[11rem] flex-1 max-w-md items-center lg:flex" (submit)="submitSearch($event)">
             <div class="relative w-full">
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">
                 <app-icon name="search" [size]="16" />
@@ -141,12 +141,12 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <input
                 type="search"
                 class="input h-10 bg-ink-50/70 pl-9 pr-9 focus:bg-white"
-                [placeholder]="'Rechercher un produit, un SKU…' | translate"
+                [placeholder]="'Rechercher…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 name="globalSearch"
               />
-              <kbd class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-ink-200 bg-ink-50 px-1.5 py-0.5 text-[10px] font-bold text-ink-400 xl:block">↵</kbd>
+              <kbd class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-ink-200 bg-ink-50 px-1.5 py-0.5 text-[10px] font-bold text-ink-400 2xl:block">↵</kbd>
             </div>
           </form>
 
@@ -164,7 +164,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
           </nav>
 
           <div class="ml-auto flex items-center gap-1.5 xl:ml-0">
-            <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex" [title]="'Commande rapide par SKU' | translate">
+            <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex xl:hidden" [title]="'Commande rapide par SKU' | translate">
               <app-icon name="clipboard" [size]="18" />
             </a>
             <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-800 shadow-sm transition hover:-translate-y-px hover:border-brass-300 hover:shadow-md">
