@@ -27,8 +27,11 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-screen flex-col bg-ink-50">
+      <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-ink-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+        {{ 'Aller au contenu' | translate }}
+      </a>
       <!-- Bandeau légal / statut compte -->
-      <div class="border-b border-white/5 bg-gradient-to-r from-ink-950 via-ink-900 to-ink-950 text-ink-100">
+      <div class="topbar border-b border-white/5 text-ink-100">
         <div class="container-page flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-1 py-1.5 text-[11px]">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span class="flex items-center gap-1.5 font-semibold text-brass-300">
@@ -147,14 +150,14 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             </div>
           </form>
 
-          <nav class="hidden items-center gap-0.5 xl:flex">
-            <a routerLink="/catalog" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">{{ 'shell.catalogue' | translate }}</a>
-            <a routerLink="/quick-order" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">{{ 'shell.quick_order' | translate }}</a>
+          <nav class="hidden items-center gap-1 xl:flex">
+            <a routerLink="/catalog" routerLinkActive="nav-link-active" class="nav-link">{{ 'shell.catalogue' | translate }}</a>
+            <a routerLink="/quick-order" routerLinkActive="nav-link-active" class="nav-link">{{ 'shell.quick_order' | translate }}</a>
             @if (auth.isAuthenticated()) {
-              <a routerLink="/account/quotes" routerLinkActive="bg-ink-100 text-ink-900" class="btn-ghost">
+              <a routerLink="/account/quotes" routerLinkActive="nav-link-active" class="nav-link">
                 {{ 'shell.quotes' | translate }}
                 @if (quotes.pendingCount() > 0) {
-                  <span class="rounded-full bg-brass-500 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">{{ quotes.pendingCount() }}</span>
+                  <span class="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brass-500 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">{{ quotes.pendingCount() }}</span>
                 }
               </a>
             }
@@ -332,7 +335,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
         }
       </header>
 
-      <main class="flex-1 pb-16">
+      <main id="main-content" class="flex-1 pb-16">
         <router-outlet />
       </main>
 

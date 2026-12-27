@@ -8,12 +8,14 @@
   --ink-950: #0a0f1a;
   --ink-900: #121826;
   --brass-500: #c0863f;
+  --page-glow: rgba(192, 134, 63, 0.08);
 }
 
 html {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
+  background: #f6f7f9;
 }
 
 body {
@@ -21,10 +23,16 @@ body {
   margin: 0;
   min-height: 100vh;
   background-image:
-    radial-gradient(1100px 520px at 85% -10%, rgba(192, 134, 63, 0.07), transparent 60%),
-    radial-gradient(900px 480px at -10% 15%, rgba(79, 134, 159, 0.08), transparent 55%);
+    radial-gradient(1200px 600px at 88% -12%, rgba(192, 134, 63, 0.10), transparent 62%),
+    radial-gradient(1000px 520px at -12% 12%, rgba(79, 134, 159, 0.10), transparent 58%),
+    radial-gradient(800px 400px at 50% 110%, rgba(74, 130, 103, 0.06), transparent 65%);
   background-attachment: fixed;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  line-height: 1.5;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 * {
@@ -35,6 +43,10 @@ body {
 *::-webkit-scrollbar {
   width: 10px;
   height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 *::-webkit-scrollbar-thumb {
@@ -78,6 +90,7 @@ input[type='radio'] {
 
   .card {
     @apply rounded-2xl border border-ink-200/80 bg-white shadow-card ring-1 ring-ink-950/[0.02];
+    background-image: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
   }
 
   /* Stripe Elements host: looks like a regular .input and reacts to Stripe focus/invalid classes. */
@@ -99,18 +112,49 @@ input[type='radio'] {
     @apply transition duration-200 hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-lift;
   }
 
+  .glass-panel {
+    @apply rounded-2xl border border-white/60 bg-white/80 shadow-card backdrop-blur-xl;
+  }
+
+  .topbar {
+    background-image: linear-gradient(90deg, #070b12 0%, #111827 48%, #1a2335 100%);
+    box-shadow: inset 0 -1px 0 rgba(219, 185, 126, 0.16);
+  }
+
+  .nav-link {
+    @apply rounded-xl px-3 py-2 text-sm font-semibold text-ink-700 transition hover:bg-ink-100/80 hover:text-ink-900;
+  }
+
+  .nav-link-active {
+    @apply bg-white text-ink-900 shadow-sm ring-1 ring-ink-200;
+  }
+
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition duration-150
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900/25 focus-visible:ring-offset-2
       active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    letter-spacing: -0.01em;
   }
 
   .btn-primary {
-    @apply btn bg-ink-900 text-white shadow-sm hover:bg-ink-800 hover:shadow-md active:bg-ink-950;
+    @apply btn text-white shadow-md;
+    background-image: linear-gradient(135deg, #1c2740 0%, #0d1424 100%);
+    box-shadow: 0 8px 20px -12px rgba(10, 15, 26, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(135deg, #24324f 0%, #121a2e 100%);
+    box-shadow: 0 12px 26px -12px rgba(10, 15, 26, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
   }
 
   .btn-accent {
-    @apply btn bg-brass-500 text-ink-950 shadow-sm hover:bg-brass-400 hover:shadow-md active:bg-brass-600;
+    @apply btn text-ink-950 shadow-md;
+    background-image: linear-gradient(135deg, #d8ae6c 0%, #c0863f 100%);
+    box-shadow: 0 10px 22px -14px rgba(192, 134, 63, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .btn-accent:hover:not(:disabled) {
+    background-image: linear-gradient(135deg, #e2bd80 0%, #cc934b 100%);
+    transform: translateY(-1px);
   }
 
   .btn-secondary {
@@ -138,9 +182,9 @@ input[type='radio'] {
   }
 
   .input {
-    @apply w-full rounded-xl border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 shadow-sm transition
+    @apply w-full rounded-xl border border-ink-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 shadow-sm transition
       placeholder:text-ink-400 hover:border-ink-400
-      focus:border-ink-900 focus:outline-none focus:ring-2 focus:ring-ink-900/10
+      focus:border-ink-900 focus:outline-none focus:ring-2 focus:ring-brass-400/20
       disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-500;
   }
 
@@ -170,12 +214,43 @@ input[type='radio'] {
     @apply font-display text-lg font-bold tracking-tight text-ink-900;
   }
 
+  .stat-card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 shadow-sm backdrop-blur;
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-card:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(219, 185, 126, 0.25);
+    transform: translateY(-1px);
+  }
+
+  .product-card {
+    @apply card flex flex-col overflow-hidden transition duration-200;
+  }
+  .product-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(174, 182, 198, 0.9);
+    box-shadow: 0 24px 48px -22px rgba(15, 23, 42, 0.42);
+  }
+  .product-card-media {
+    @apply block overflow-hidden rounded-xl bg-ink-50 p-2.5 pb-0;
+  }
+  .product-card-media img,
+  .product-card-media app-product-visual > * {
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .product-card:hover .product-card-media img,
+  .product-card:hover .product-card-media app-product-visual > * {
+    transform: scale(1.035);
+  }
+
   .table-dense {
     @apply w-full border-collapse text-left text-sm;
   }
 
   .table-dense thead th {
     @apply sticky top-0 z-10 border-b border-ink-200 bg-ink-50/95 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-500 backdrop-blur;
+    background-image: linear-gradient(180deg, #f8fafc, #f1f5f9);
   }
 
   .table-dense tbody td {
@@ -187,7 +262,7 @@ input[type='radio'] {
   }
 
   .table-dense tbody tr:hover {
-    @apply bg-ink-50/70;
+    @apply bg-brass-50/40;
   }
 
   .num {
@@ -199,7 +274,7 @@ input[type='radio'] {
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-ink-400 hover:bg-ink-50;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:-translate-y-px hover:border-ink-400 hover:bg-ink-50;
   }
 
   .chip-active {
@@ -207,7 +282,10 @@ input[type='radio'] {
   }
 
   .skeleton {
-    @apply animate-pulse rounded-md bg-ink-200/70;
+    @apply rounded-md bg-ink-200/70;
+    background-image: linear-gradient(100deg, rgba(226, 232, 240, 0.55) 20%, rgba(255, 255, 255, 0.9) 45%, rgba(226, 232, 240, 0.55) 70%);
+    background-size: 240% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
   }
 
   .link {
@@ -237,6 +315,11 @@ input[type='radio'] {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes shimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -60% 0; }
 }
 
 .animate-rise {

@@ -57,7 +57,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
               {{ 'catalog.professional_prices' | translate }}
             </span>
           </div>
-          <h1 class="mt-4 max-w-2xl font-display text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">
+          <h1 class="mt-4 max-w-2xl bg-gradient-to-r from-white via-white to-brass-200 bg-clip-text font-display text-3xl font-black leading-[1.05] tracking-tight text-transparent sm:text-4xl">
             {{ 'universe.' + universe.universe() + '.label' | translate }}
           </h1>
           <p class="mt-3 max-w-xl text-sm leading-relaxed text-ink-300">
@@ -73,19 +73,19 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5 lg:gap-3">
-          <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+          <div class="stat-card">
             <p class="font-display text-2xl font-black text-brass-300">{{ catalog.pageInfo().totalElements }}</p>
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.references' | translate }}</p>
           </div>
-          <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+          <div class="stat-card">
             <p class="font-display text-2xl font-black text-brass-300">48 h</p>
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.shipping' | translate }}</p>
           </div>
-          <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+          <div class="stat-card">
             <p class="font-display text-2xl font-black text-brass-300">REACH</p>
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.compliance' | translate }}</p>
           </div>
-          <div class="col-span-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[11px] text-ink-300">
+          <div class="col-span-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[11px] text-ink-300 backdrop-blur">
             <app-icon name="shield" [size]="14" class="shrink-0 text-brass-300" />
             {{ 'catalog.certificates_desc' | translate }}
           </div>
@@ -346,8 +346,8 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           } @else {
             <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               @for (product of catalog.visibleProducts(); track product.id) {
-                <article class="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-lift">
-                  <a [routerLink]="['/product', product.id]" class="block overflow-hidden rounded-xl p-2.5 pb-0">
+                <article class="product-card group">
+                  <a [routerLink]="['/product', product.id]" class="product-card-media">
                     @if (catalog.primaryMediaUrl(product); as imageUrl) {
                       <img [src]="imageUrl" [alt]="product.name" class="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                     } @else {

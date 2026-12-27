@@ -2,6 +2,13 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Aller au contenu": {
+    "en": "Skip to content",
+    "de": "Zum Inhalt springen",
+    "es": "Saltar al contenido",
+    "it": "Vai al contenuto",
+    "nl": "Naar de inhoud"
+  },
   "Paiement refusé. Essayez une autre carte ou un autre moyen de paiement.": {
     "en": "Payment declined. Try another card or another payment method.",
     "de": "Zahlung abgelehnt. Versuchen Sie eine andere Karte oder eine andere Zahlungsart.",
