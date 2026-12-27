@@ -9,6 +9,9 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "it": "Vai al contenuto",
     "nl": "Naar de inhoud"
   },
+  "Élevé": { "en": "High", "de": "Hoch", "es": "Alto", "it": "Alto", "nl": "Hoog" },
+  "Moyen": { "en": "Medium", "de": "Mittel", "es": "Medio", "it": "Medio", "nl": "Gemiddeld" },
+  "Faible": { "en": "Low", "de": "Niedrig", "es": "Bajo", "it": "Basso", "nl": "Laag" },
   "Paiement refusé. Essayez une autre carte ou un autre moyen de paiement.": {
     "en": "Payment declined. Try another card or another payment method.",
     "de": "Zahlung abgelehnt. Versuchen Sie eine andere Karte oder eine andere Zahlungsart.",

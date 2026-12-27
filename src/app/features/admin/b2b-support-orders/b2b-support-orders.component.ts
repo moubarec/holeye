@@ -88,7 +88,7 @@ import { OrderDto } from '../../../api/models';
                 <p><span class="font-semibold">SIRET :</span> {{ order.buyerSiret || '—' }}</p>
                 <p><span class="font-semibold">{{ 'TVA :' | translate }}</span> {{ order.buyerVatNumber || '—' }}</p>
                 <p><span class="font-semibold">{{ 'Bon de commande :' | translate }}</span> {{ order.customerPoNumber || '—' }}</p>
-                <p><span class="font-semibold">{{ 'Risque :' | translate }}</span> {{ order.riskLevel || '—' }} @if (order.fraudScore !== null && order.fraudScore !== undefined) { ({{ order.fraudScore }}) }</p>
+                <p><span class="font-semibold">{{ 'Risque :' | translate }}</span> {{ riskLabel(order.riskLevel) }} @if (order.fraudScore !== null && order.fraudScore !== undefined) { ({{ order.fraudScore }}) }</p>
                 <p><span class="font-semibold">{{ 'Total :' | translate }}</span> {{ moneyMinor(order.totalMinor, order.currency) }}</p>
               </div>
               @if (support.orderCustomer(); as customer) {
@@ -201,6 +201,15 @@ export class B2bSupportOrdersComponent implements OnDestroy {
   readonly autoRefreshEnabled = this.autoRefresh.enabled;
   readonly moneyMinor = moneyMinor;
   readonly paymentStatusLabel = paymentStatusLabel;
+
+  riskLabel(level: string | null | undefined): string {
+    switch ((level ?? '').toUpperCase()) {
+      case 'HIGH': return tr('Élevé');
+      case 'MEDIUM': return tr('Moyen');
+      case 'LOW': return tr('Faible');
+      default: return '—';
+    }
+  }
 
   readonly search = signal('');
   readonly replyText = signal('');

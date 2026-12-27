@@ -33,7 +33,7 @@ export interface OrderDto {
   replacementOrderIds?: (Array<string> | null);
   reverseChargeApplied: boolean;
   reverseChargeNotice?: (string | null);
-  riskLevel?: ('low' | 'medium' | 'high' | null);
+  riskLevel?: ('LOW' | 'MEDIUM' | 'HIGH' | null);
   shipments?: (Array<ShipmentDto> | null);
   shippingCarrier?: (string | null);
   shippingCostMinor?: (number | null);

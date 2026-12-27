@@ -2,7 +2,7 @@
 
 ## Add a Content-Security-Policy header to the front
 
-**Status:** not started. Do this when the hosting platform is known.
+**Status:** the nginx file `deploy/nginx-csp.conf` is ready (report-only mode). Put it on the host, then follow the steps below. The policy below is the summary; the file is the source of truth.
 
 ### Why
 
@@ -25,10 +25,10 @@ A CSP limits which scripts, styles and connections the browser allows.
 ```
 Content-Security-Policy:
   default-src 'self';
-  script-src 'self' https://js.stripe.com;
+  script-src 'self' 'sha256-<hash of the Angular inline script>' https://js.stripe.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https://api.holeye.com;
+  img-src 'self' data: https:;
   connect-src 'self' https://api.holeye.com https://api.stripe.com;
   frame-src https://js.stripe.com https://hooks.stripe.com;
   object-src 'none';
@@ -39,6 +39,7 @@ Content-Security-Policy:
 
 ### Notes
 
+- The production build has one small inline script. Without its hash in `script-src`, the browser blocks it and the styles load late. The file `deploy/nginx-csp.conf` has the hash and the command to compute it again.
 - `style-src` keeps `'unsafe-inline'`. Angular puts critical CSS inline in the HTML.
 - `data:` in `img-src` is for the MFA QR code. The front generates it locally.
 - The API URL comes from `environment.apiUrl`. Change `api.holeye.com` if the API host is different.
