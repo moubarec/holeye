@@ -47,6 +47,12 @@ import { IconComponent } from '../../shared/components/icon.component';
                 <span>{{ error() }}</span>
               </div>
             }
+            <p class="sm:col-span-2 text-xs text-ink-500">
+              {{ 'En créant un compte, vous acceptez les' | translate }}
+              <a routerLink="/legal/cgv" class="underline" target="_blank">{{ 'conditions générales de vente' | translate }}</a>
+              {{ 'et la' | translate }}
+              <a routerLink="/legal/confidentialite" class="underline" target="_blank">{{ 'politique de confidentialité' | translate }}</a>.
+            </p>
             <div class="sm:col-span-2">
               <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? 'Création…' : t('Créer mon compte') }}</button>
             </div>

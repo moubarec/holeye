@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../core/services/auth.service';
 import { CartService } from '../core/services/cart.service';
 import { CompanyProfileService } from '../core/services/company-profile.service';
+import { LegalInfoService } from '../core/services/legal-info.service';
 import { SiteSettingsService } from '../core/services/site-settings.service';
 import { UniverseService } from '../core/services/universe.service';
 import { ToastService } from '../core/services/toast.service';
@@ -348,7 +349,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <span class="font-display text-base font-black text-ink-900">{{ site.siteName() }}</span>
             </div>
             <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">{{ 'Apprêts et fournitures en acier inoxydable 316L pour la bijouterie, consommables et outillage pour les instituts de beauté. Prix HT professionnels, TVA intracommunautaire et conformité documentaire.' | translate }}</p>
-            <p class="mt-3 text-xs text-ink-400">Holyeye SAS · 12 rue de la Fabrique, 75011 Paris · RCS Paris 842 519 663</p>
+            <p class="mt-3 text-xs text-ink-400">{{ site.legalName() }}@if (legalInfo.companyLine()) { · {{ legalInfo.companyLine() }} }</p>
           </div>
           <div>
             <p class="eyebrow">{{ 'Catalogue' | translate }}</p>
@@ -371,7 +372,14 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
         </div>
         <div class="border-t border-ink-100">
           <div class="container-page flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-ink-400">
-            <span>© {{ year }} {{ 'Holyeye SAS — Tous droits réservés.' | translate }}</span>
+            <span>© {{ year }} {{ site.legalName() }} — {{ 'Tous droits réservés.' | translate }}</span>
+            <nav class="flex flex-wrap gap-x-4 gap-y-1" aria-label="Informations légales">
+              <a routerLink="/legal/mentions" class="hover:text-ink-700">{{ 'Mentions légales' | translate }}</a>
+              <a routerLink="/legal/cgv" class="hover:text-ink-700">{{ 'CGV' | translate }}</a>
+              <a routerLink="/legal/confidentialite" class="hover:text-ink-700">{{ 'Confidentialité' | translate }}</a>
+              <a routerLink="/legal/cookies" class="hover:text-ink-700">{{ 'Cookies' | translate }}</a>
+              <a routerLink="/legal/accessibilite" class="hover:text-ink-700">{{ 'Accessibilité' | translate }}</a>
+            </nav>
             <span>{{ 'Prix HT · TVA 20 % · Autoliquidation UE sur justificatif VIES' | translate }}</span>
           </div>
         </div>
@@ -385,6 +393,7 @@ export class B2bShellComponent {
   readonly cart = inject(CartService);
   readonly company = inject(CompanyProfileService);
   readonly site = inject(SiteSettingsService);
+  readonly legalInfo = inject(LegalInfoService);
   readonly universe = inject(UniverseService);
   readonly quotes = inject(QuoteService);
   private readonly orders = inject(OrderService);
@@ -419,6 +428,7 @@ export class B2bShellComponent {
     const cartPoll = setInterval(() => this.onTabActive(), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(cartPoll));
     this.site.load();
+    this.legalInfo.load();
     this.cart.load();
     this.locale.load();
     if (this.auth.isAuthenticated()) {

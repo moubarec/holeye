@@ -2,6 +2,17 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Mentions légales": { "en": "Legal notice", "de": "Impressum", "es": "Aviso legal", "it": "Note legali", "nl": "Wettelijke vermeldingen" },
+  "CGV": { "en": "Terms of sale", "de": "AGB", "es": "Condiciones de venta", "it": "Condizioni di vendita", "nl": "Verkoopvoorwaarden" },
+  "Confidentialité": { "en": "Privacy", "de": "Datenschutz", "es": "Privacidad", "it": "Privacy", "nl": "Privacy" },
+  "Cookies": { "en": "Cookies", "de": "Cookies", "es": "Cookies", "it": "Cookie", "nl": "Cookies" },
+  "Accessibilité": { "en": "Accessibility", "de": "Barrierefreiheit", "es": "Accesibilidad", "it": "Accessibilità", "nl": "Toegankelijkheid" },
+  "Tous droits réservés.": { "en": "All rights reserved.", "de": "Alle Rechte vorbehalten.", "es": "Todos los derechos reservados.", "it": "Tutti i diritti riservati.", "nl": "Alle rechten voorbehouden." },
+  "En créant un compte, vous acceptez les": { "en": "By creating an account, you accept the", "de": "Mit der Kontoerstellung akzeptieren Sie die", "es": "Al crear una cuenta, acepta las", "it": "Creando un account, accetti le", "nl": "Door een account aan te maken accepteert u de" },
+  "conditions générales de vente": { "en": "general terms of sale", "de": "Allgemeinen Geschäftsbedingungen", "es": "condiciones generales de venta", "it": "condizioni generali di vendita", "nl": "algemene verkoopvoorwaarden" },
+  "et la": { "en": "and the", "de": "und die", "es": "y la", "it": "e la", "nl": "en het" },
+  "politique de confidentialité": { "en": "privacy policy", "de": "Datenschutzerklärung", "es": "política de privacidad", "it": "informativa sulla privacy", "nl": "privacybeleid" },
+  "Informations légales": { "en": "Legal information", "de": "Rechtliche Angaben", "es": "Información legal", "it": "Informazioni legali", "nl": "Juridische gegevens" },
   "Numéro non reconnu par VIES": { "en": "Number not recognised by VIES", "de": "Nummer von VIES nicht erkannt", "es": "Número no reconocido por VIES", "it": "Numero non riconosciuto da VIES", "nl": "Nummer niet herkend door VIES" },
   "Service VIES indisponible": { "en": "VIES service unavailable", "de": "VIES-Dienst nicht verfügbar", "es": "Servicio VIES no disponible", "it": "Servizio VIES non disponibile", "nl": "VIES-dienst niet beschikbaar" },
   "Dernière vérification :": { "en": "Last check:", "de": "Letzte Prüfung:", "es": "Última comprobación:", "it": "Ultima verifica:", "nl": "Laatste controle:" },

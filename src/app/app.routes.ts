@@ -312,6 +312,11 @@ export const routes: Routes = [
           )
       },
       {
+        path: "legal/:page",
+        loadComponent: () =>
+          import('./features/legal/legal-page.component').then((module) => module.LegalPageComponent)
+      },
+      {
         path: "contact",
         loadComponent: () =>
           import('./features/support/contact.component').then((module) => module.ContactComponent)
