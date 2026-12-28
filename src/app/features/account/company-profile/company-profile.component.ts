@@ -14,6 +14,7 @@ import { B2BCompanyProfileDto, UserAddressDto } from '../../../api/models';
 import { CompanyDraft } from '../../../core/models/ui.models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
+import { vatCheckState, vatCheckTone } from '../../../core/utils/vat-status';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
 import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId } from '../../../core/utils/company-id';
 
@@ -237,13 +238,13 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
                 <p class="section-title text-sm">{{ 'TVA intracommunautaire' | translate }}</p>
               </div>
               <div class="p-4">
-                <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5" [class]="company.vatSettled() ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'">
+                <div class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5" [class]="company.vatSettled() ? 'border-emerald-200 bg-emerald-50' : vatTone().box">
                   <div class="flex items-center gap-2 text-xs">
-                    <span class="flex h-7 w-7 items-center justify-center rounded-full" [class]="company.vatSettled() ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-full" [class]="company.vatSettled() ? 'bg-emerald-100 text-emerald-700' : vatState() === 'INVALID' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'">
                       <app-icon [name]="company.vatSettled() ? 'check' : 'alert'" [size]="14" />
                     </span>
                     <div>
-                      <p class="font-bold text-ink-900">{{ company.vatValidated() ? t('TVA validée via VIES') : company.kybVerified() ? t('TVA validée par notre équipe') : t('Validation VIES requise') }}</p>
+                      <p class="font-bold text-ink-900">{{ company.vatValidated() ? t('TVA validée via VIES') : company.kybVerified() ? t('TVA validée par notre équipe') : vatState() === 'INVALID' ? t('Numéro non reconnu par VIES') : vatState() === 'UNAVAILABLE' ? t('Service VIES indisponible') : t('Validation VIES requise') }}</p>
                       <p class="text-[10px] text-ink-500">{{ company.profile()?.vatNumber || t('Renseignez votre numéro de TVA') }}</p>
                     </div>
                   </div>
@@ -255,13 +256,21 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
                     <div class="flex justify-between gap-2"><dt class="text-ink-500">{{ 'Validée le' | translate }}</dt><dd class="font-semibold text-ink-900">{{ formatDate(company.profile()?.vatValidatedAt) }}</dd></div>
                   </dl>
                 } @else if (!company.kybVerified()) {
+                  @if (vatState() === 'INVALID') {
+                    <p class="mt-3 text-xs font-semibold text-red-700">{{ 'VIES ne reconnaît pas ce numéro. Vérifiez-le, corrigez-le puis relancez la vérification.' | translate }}</p>
+                  } @else if (vatState() === 'UNAVAILABLE') {
+                    <p class="mt-3 text-xs font-semibold text-amber-700">{{ 'Le service VIES ne répond pas pour le moment. Votre numéro n’est pas refusé : réessayez plus tard.' | translate }}</p>
+                  }
+                  @if (company.profile()?.vatCheckedAt) {
+                    <p class="mt-1 text-[11px] text-ink-500">{{ 'Dernière vérification :' | translate }} {{ formatDate(company.profile()?.vatCheckedAt) }}</p>
+                  }
                   <p class="mt-3 text-xs leading-relaxed text-ink-500">{{ 'La validation VIES permet l’application de l’autoliquidation de la TVA sur vos commandes intracommunautaires.' | translate }}</p>
                   <button type="button" class="btn-primary mt-3 w-full" [disabled]="company.validatingVat() || !draft().vatNumber" (click)="validateVat()">
                     @if (company.validatingVat()) {
                       <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                       {{ 'Vérification VIES…' | translate }}
                     } @else {
-                      <app-icon name="shield" [size]="15" /> {{ 'Vérifier mon numéro' | translate }}
+                      <app-icon name="shield" [size]="15" /> {{ (vatState() === 'NOT_CHECKED' ? 'Vérifier mon numéro' : 'Relancer la vérification') | translate }}
                     }
                   </button>
                 }
@@ -399,6 +408,9 @@ export class CompanyProfileComponent {
     });
   }
 
+  readonly vatState = computed(() => vatCheckState(this.company.profile()));
+  readonly vatTone = computed(() => vatCheckTone(this.vatState()));
+
   validateVat(): void {
     if (this.company.vatSettled()) return;
     const profile = this.company.profile();
@@ -417,13 +429,16 @@ export class CompanyProfileComponent {
       return;
     }
     this.company.validateVatNumber(payload).subscribe({
-      next: (profile) =>
-        this.toast.success(
-          tr("TVA validée"),
-          profile.vatValidated
-            ? tr("Votre numéro est conforme au registre VIES. L’autoliquidation est activée.")
-            : tr("Validation effectuée.")
-        ),
+      next: (profile) => {
+        const state = vatCheckState(profile);
+        if (state === 'VALID') {
+          this.toast.success(tr("TVA validée"), tr("Votre numéro est conforme au registre VIES. L’autoliquidation est activée."));
+        } else if (state === 'INVALID') {
+          this.toast.error(tr("Numéro non reconnu par VIES"), tr("VIES ne reconnaît pas ce numéro. Vérifiez-le, corrigez-le puis relancez la vérification."));
+        } else {
+          this.toast.error(tr("Service VIES indisponible"), tr("Le service VIES ne répond pas pour le moment. Votre numéro n’est pas refusé : réessayez plus tard."));
+        }
+      },
       error: (error: unknown) => this.toast.error(tr("Validation VIES impossible"), apiErrorMessage(error))
     });
   }

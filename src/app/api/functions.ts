@@ -115,6 +115,8 @@ export type { B2BCompanyProfileControllerCreate$Params as B2BCompanyProfileContr
 export { b2BCompanyProfileControllerCreate as b2BCompanyProfileControllerCreate } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-create';
 export type { B2BCompanyProfileControllerValidateVat$Params as B2BCompanyProfileControllerValidateVat$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-validate-vat';
 export { b2BCompanyProfileControllerValidateVat as b2BCompanyProfileControllerValidateVat } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-validate-vat';
+export type { B2BCompanyProfileControllerRevalidateVat$Params as B2BCompanyProfileControllerRevalidateVat$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-revalidate-vat';
+export { b2BCompanyProfileControllerRevalidateVat as b2BCompanyProfileControllerRevalidateVat } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-revalidate-vat';
 export type { B2BCompanyProfileControllerSetKybStatus$Params as B2BCompanyProfileControllerSetKybStatus$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-set-kyb-status';
 export { b2BCompanyProfileControllerSetKybStatus as b2BCompanyProfileControllerSetKybStatus } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-set-kyb-status';
 export type { B2BCompanyProfileControllerGetForUserAdmin$Params as B2BCompanyProfileControllerGetForUserAdmin$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get-for-user-admin';

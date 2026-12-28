@@ -59,6 +59,7 @@ import { quoteAdminControllerUpdateItems as updateItems } from '../../api/fn/adm
 import { quoteAdminControllerUpdateQuoteStatus as updateQuoteStatus } from '../../api/fn/admin-quotes/quote-admin-controller-update-quote-status';
 import { userControllerGetUserById as getUserById } from '../../api/fn/users/user-controller-get-user-by-id';
 import { adminUserControllerListUsers as listUsers } from '../../api/fn/admin-users/admin-user-controller-list-users';
+import { b2BCompanyProfileControllerRevalidateVat as revalidateVat } from '../../api/fn/b-2-b-company-profile/b-2-b-company-profile-controller-revalidate-vat';
 import { adminUserControllerGetCustomerCompany as getCustomerCompany } from '../../api/fn/admin-users/admin-user-controller-get-customer-company';
 import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup } from '../../api/fn/admin-users/admin-customer-group-controller-update-customer-group';
 import { userEnabledAdminControllerToggleEnabled as toggleEnabled } from '../../api/fn/admin-users/user-enabled-admin-controller-toggle-enabled';
@@ -297,6 +298,10 @@ export class AdminB2bService {
   /** Full user record for the admin detail drawer (never uses ambiguous PUT /users). */
   loadUser(userId: string): Observable<UserDto> {
     return this.api.invoke(getUserById, { id: userId });
+  }
+
+  revalidateVat(userId: string): Observable<B2BCompanyProfileDto> {
+    return this.api.invoke(revalidateVat, { userId });
   }
 
   loadCompanyProfile(userId: string): Observable<B2BCompanyProfileDto> {
