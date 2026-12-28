@@ -1,4 +1,5 @@
 import { tr } from '../i18n/translation.service';
+import { randomUuid } from '../utils/uuid';
 import { inject, Injectable, signal, computed } from '@angular/core';
 import { Observable, finalize, tap } from "rxjs";
 import { Api } from '../../api/api';
@@ -95,7 +96,7 @@ export class QuoteService {
 
   convertToOrder(id: string, body: CheckoutRequest): Observable<OrderDto> {
     this.saving.set(true);
-    return this.api.invoke(convertQuoteToOrder, { id, body }).pipe(
+    return this.api.invoke(convertQuoteToOrder, { id, 'Idempotency-Key': randomUuid(), body }).pipe(
       finalize(() => this.saving.set(false))
     );
   }
