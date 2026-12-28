@@ -201,6 +201,7 @@ export type { RevenueByCurrencyDto } from './models/revenue-by-currency-dto';
 export type { RevenueByPeriodDto } from './models/revenue-by-period-dto';
 export type { RevenueByStatusDto } from './models/revenue-by-status-dto';
 export type { RevenueReportDto } from './models/revenue-report-dto';
+export type { SavedPaymentMethodExportDto } from './models/saved-payment-method-export-dto';
 export type { ScheduleRequest } from './models/schedule-request';
 export type { SeoMetadataDto } from './models/seo-metadata-dto';
 export type { SeoMetadataDtoRequest } from './models/seo-metadata-dto-request';
