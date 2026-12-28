@@ -12,6 +12,11 @@ import { OrderDto } from '../../models/order-dto';
 
 export interface QuoteControllerConvertQuoteToOrder$Params {
   id: string;
+
+/**
+ * Unique UUID for one logical operation. Duplicate requests using it are rejected.
+ */
+  'Idempotency-Key': string;
       body: CheckoutRequest
 }
 
@@ -19,6 +24,7 @@ export function quoteControllerConvertQuoteToOrder(http: HttpClient, rootUrl: st
   const rb = new RequestBuilder(rootUrl, quoteControllerConvertQuoteToOrder.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('Idempotency-Key', params['Idempotency-Key'], {});
     rb.body(params.body, 'application/json');
   }
 
