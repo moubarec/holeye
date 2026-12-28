@@ -525,6 +525,10 @@ export type { OrderAdminControllerGetExchanges$Params as OrderAdminControllerGet
 export { orderAdminControllerGetExchanges as orderAdminControllerGetExchanges } from './fn/admin-orders/order-admin-controller-get-exchanges';
 export type { OrderAdminControllerGetAllPage$Params as OrderAdminControllerGetAllPage$Params } from './fn/admin-orders/order-admin-controller-get-all-page';
 export { orderAdminControllerGetAllPage as orderAdminControllerGetAllPage } from './fn/admin-orders/order-admin-controller-get-all-page';
+export type { LegalInfoControllerUpdate$Params as LegalInfoControllerUpdate$Params } from './fn/legal/legal-info-controller-update';
+export { legalInfoControllerUpdate as legalInfoControllerUpdate } from './fn/legal/legal-info-controller-update';
+export type { LegalInfoControllerGet$Params as LegalInfoControllerGet$Params } from './fn/legal/legal-info-controller-get';
+export { legalInfoControllerGet as legalInfoControllerGet } from './fn/legal/legal-info-controller-get';
 export type { StripeWebhookControllerHandleStripeWebhook$Params as StripeWebhookControllerHandleStripeWebhook$Params } from './fn/stripe-webhook-controller/stripe-webhook-controller-handle-stripe-webhook';
 export { stripeWebhookControllerHandleStripeWebhook as stripeWebhookControllerHandleStripeWebhook } from './fn/stripe-webhook-controller/stripe-webhook-controller-handle-stripe-webhook';
 export type { ShippingWebhookControllerHandleTracking$Params as ShippingWebhookControllerHandleTracking$Params } from './fn/webhooks/shipping-webhook-controller-handle-tracking';

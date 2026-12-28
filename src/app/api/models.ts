@@ -80,6 +80,8 @@ export type { InvoiceDto } from './models/invoice-dto';
 export type { InvoiceItemDto } from './models/invoice-item-dto';
 export type { JvmMetrics } from './models/jvm-metrics';
 export type { KybStatusUpdateRequest } from './models/kyb-status-update-request';
+export type { LegalInfoDto } from './models/legal-info-dto';
+export type { LegalInfoUpdateRequest } from './models/legal-info-update-request';
 export type { LocaleInfo } from './models/locale-info';
 export type { LoginHistoryExportDto } from './models/login-history-export-dto';
 export type { ManualPaymentRequest } from './models/manual-payment-request';
