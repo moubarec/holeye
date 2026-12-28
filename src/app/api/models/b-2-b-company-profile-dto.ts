@@ -13,6 +13,8 @@ export interface B2BCompanyProfileDto {
   nextExpectedReorderAt?: (string | null);
   siret?: (string | null);
   userId?: (string | null);
+  vatCheckStatus?: ('NOT_CHECKED' | 'VALID' | 'INVALID' | 'UNAVAILABLE' | null);
+  vatCheckedAt?: (string | null);
   vatNumber?: (string | null);
   vatValidated: boolean;
   vatValidatedAt?: (string | null);

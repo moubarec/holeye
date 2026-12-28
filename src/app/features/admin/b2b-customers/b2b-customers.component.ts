@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { B2BCompanyProfileDto, UserDto } from '../../../api/models';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials, money } from '../../../core/utils/format';
+import { VatCheckState, vatCheckState, vatCheckTone } from '../../../core/utils/vat-status';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { AdminEraseCustomerComponent } from '../../../shared/components/admin-erase-customer.component';
@@ -191,9 +192,18 @@ interface CustomerRow {
                       </div>
                       <div>
                         <p class="text-ink-400">{{ 'TVA validée' | translate }}</p>
-                        <p class="font-semibold" [class]="companyProfile()?.vatValidated || user.vatValidated ? 'text-emerald-700' : 'text-ink-500'">
-                          {{ companyProfile()?.vatValidated || user.vatValidated ? t('Oui') : t('Non') }}
+                        <p class="font-semibold" [class]="vatTone(vatStateOf(user)).text">
+                          {{ vatLabel(vatStateOf(user)) }}
                         </p>
+                        @if (companyProfile()?.vatCheckedAt) {
+                          <p class="text-[10px] text-ink-500">{{ 'Dernière vérification :' | translate }} {{ formatDate(companyProfile()?.vatCheckedAt) }}</p>
+                        }
+                        @if (companyProfile()?.vatValidationConsultationNumber) {
+                          <p class="font-mono text-[10px] text-ink-500">{{ 'Consultation' | translate }} {{ companyProfile()?.vatValidationConsultationNumber }}</p>
+                        }
+                        @if (user.vatNumber || companyProfile()?.vatNumber) {
+                          <button type="button" class="mt-1 text-[11px] font-semibold text-brand-700 underline disabled:opacity-50" [disabled]="vatChecking()" (click)="recheckVat(user)">{{ (vatChecking() ? 'Vérification VIES…' : 'Relancer la vérification VIES') | translate }}</button>
+                        }
                       </div>
                       <div>
                         <p class="text-ink-400">{{ 'Téléphone' | translate }}</p>
@@ -312,6 +322,44 @@ export class B2bCustomersComponent {
   readonly selected = signal<UserDto | null>(null);
   readonly companyProfile = signal<B2BCompanyProfileDto | null>(null);
   readonly companyLoading = signal(false);
+  readonly vatChecking = signal(false);
+  readonly vatTone = vatCheckTone;
+
+  vatStateOf(user: UserDto): VatCheckState {
+    const profile = this.companyProfile();
+    return vatCheckState(profile ? profile : { vatValidated: user.vatValidated });
+  }
+
+  vatLabel(state: VatCheckState): string {
+    switch (state) {
+      case 'VALID': return tr('Validée via VIES');
+      case 'INVALID': return tr('Non valide (VIES ne reconnaît pas ce numéro)');
+      case 'UNAVAILABLE': return tr('Non vérifiée (service VIES indisponible)');
+      default: return tr('Non vérifiée');
+    }
+  }
+
+  recheckVat(user: UserDto): void {
+    if (!user.id || this.vatChecking()) return;
+    const userId = user.id;
+    this.vatChecking.set(true);
+    this.admin.revalidateVat(userId).subscribe({
+      next: (profile) => {
+        this.vatChecking.set(false);
+        if (this.selected()?.id !== userId) return;
+        this.companyProfile.set(profile);
+        this.syncUserFromProfile(userId, profile);
+        const state = vatCheckState(profile);
+        if (state === 'VALID') this.toast.success(tr('TVA validée'), tr('Le numéro est valide dans le registre VIES.'));
+        else if (state === 'INVALID') this.toast.error(tr('Numéro non reconnu par VIES'), tr('VIES ne reconnaît pas ce numéro.'));
+        else this.toast.error(tr('Service VIES indisponible'), tr('Le service VIES ne répond pas pour le moment. Réessayez plus tard.'));
+      },
+      error: (error: unknown) => {
+        this.vatChecking.set(false);
+        this.toast.error(tr('Validation VIES impossible'), apiErrorMessage(error));
+      }
+    });
+  }
   readonly kybReason = signal('');
   readonly kybNotes = signal('');
 
