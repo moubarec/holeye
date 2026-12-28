@@ -65,9 +65,9 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             } @else {
               <span>{{ 'shell.accounts_only' | translate }}</span>
             }
-            <a href="mailto:pro&#64;holyeye.fr" class="hidden items-center gap-1.5 hover:text-white sm:flex">
+            <a [href]="'mailto:' + ('shell.support_mail' | translate)" class="hidden items-center gap-1.5 hover:text-white sm:flex">
               <app-icon name="mail" [size]="12" />
-              pro&#64;holyeye.fr
+              {{ 'shell.support_mail' | translate }}
             </a>
           </div>
         </div>
@@ -86,13 +86,13 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
             </span>
             <span class="leading-none">
               <span class="block font-display text-[17px] font-black tracking-tight text-ink-900">{{ site.siteName() }}</span>
-              <span class="mt-1 hidden text-[9px] font-bold uppercase tracking-[0.18em] text-ink-500 sm:block">B2B · 316L & beauty</span>
+              <span class="mt-1 hidden text-[9px] font-bold uppercase tracking-[0.18em] text-ink-500 sm:block">{{ 'site.header_subline' | translate }}</span>
             </span>
           </a>
 
           <!-- Bascule univers -->
           <div class="ml-2 hidden items-center rounded-xl border border-ink-200 bg-ink-50 p-0.5 md:flex">
-            @for (item of universe.universes; track item.id) {
+            @for (item of universe.universes(); track item.id) {
               <button
                 type="button"
                 class="rounded-lg px-3 py-1.5 text-[11px] font-bold transition"
@@ -270,7 +270,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               </div>
             </form>
             <div class="mb-3 flex gap-1.5">
-              @for (item of universe.universes; track item.id) {
+              @for (item of universe.universes(); track item.id) {
                 <button type="button" class="chip flex-1 justify-center" [class.chip-active]="universe.universe() === item.id" (click)="switchUniverse(item.id)">
                   {{ 'universe.' + item.id + '.short_label' | translate }}
                 </button>
@@ -348,14 +348,14 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-950 text-brass-300"><app-icon name="sparkles" [size]="16" /></span>
               <span class="font-display text-base font-black text-ink-900">{{ site.siteName() }}</span>
             </div>
-            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">{{ 'Apprêts et fournitures en acier inoxydable 316L pour la bijouterie, consommables et outillage pour les instituts de beauté. Prix HT professionnels, TVA intracommunautaire et conformité documentaire.' | translate }}</p>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">{{ 'site.footer_description' | translate }}</p>
             <p class="mt-3 text-xs text-ink-400">{{ site.legalName() }}@if (legalInfo.companyLine()) { · {{ legalInfo.companyLine() }} }</p>
           </div>
           <div>
             <p class="eyebrow">{{ 'Catalogue' | translate }}</p>
             <ul class="mt-3 space-y-2 text-sm text-ink-600">
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="hover:text-ink-900">{{ 'Apprêts & bijouterie 316L' | translate }}</a></li>
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="hover:text-ink-900">{{ 'Fournitures & beauté pro' | translate }}</a></li>
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="hover:text-ink-900">{{ 'universe.jewelry.label' | translate }}</a></li>
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="hover:text-ink-900">{{ 'universe.beauty.label' | translate }}</a></li>
               <li><a routerLink="/quick-order" class="hover:text-ink-900">{{ 'Commande rapide par SKU' | translate }}</a></li>
             </ul>
           </div>
@@ -366,7 +366,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <li><a routerLink="/contact" class="hover:text-ink-900">{{ 'Contact support' | translate }}</a></li>
               <li><a routerLink="/account/quotes" class="hover:text-ink-900">{{ 'Devis B2B' | translate }}</a></li>
               <li><a routerLink="/account/orders" class="hover:text-ink-900">{{ 'Commandes & factures' | translate }}</a></li>
-              <li><a href="mailto:pro&#64;holyeye.fr" class="hover:text-ink-900">pro&#64;holyeye.fr</a></li>
+              <li><a [href]="'mailto:' + ('shell.support_mail' | translate)" class="hover:text-ink-900">{{ 'shell.support_mail' | translate }}</a></li>
             </ul>
           </div>
         </div>
@@ -380,7 +380,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <a routerLink="/legal/cookies" class="hover:text-ink-700">{{ 'Cookies' | translate }}</a>
               <a routerLink="/legal/accessibilite" class="hover:text-ink-700">{{ 'Accessibilité' | translate }}</a>
             </nav>
-            <span>{{ 'Prix HT · TVA 20 % · Autoliquidation UE sur justificatif VIES' | translate }}</span>
+            <span>{{ 'site.footer_vat_note' | translate }}</span>
           </div>
         </div>
       </footer>

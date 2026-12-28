@@ -1,14 +1,26 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { EDITABLE_CONTENT_DEFAULTS } from '../config/editable-content';
+import { EDITABLE_CONTENT_TRANSLATIONS } from '../config/editable-content-translations';
 import type { PhraseLangCode } from './phrase-translations';
 
 export type LangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 let PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {};
+let CONTENT_OVERRIDES: Record<string, string> = {};
 const phrasesVersion = signal(0);
 
 /** Registers the lazily-loaded phrase catalog and refreshes reactive translations. */
 export function setPhraseTranslations(map: Record<string, Partial<Record<PhraseLangCode, string>>>): void {
   PHRASE_TRANSLATIONS = map;
+  phrasesVersion.update((version) => version + 1);
+}
+
+/**
+ * Registers admin-editable site content. Keys override both semantic translation keys and
+ * French source phrases; an optional `<key>@<lang>` entry overrides only that language.
+ */
+export function setContentOverrides(overrides: Record<string, string> | null | undefined): void {
+  CONTENT_OVERRIDES = overrides ?? {};
   phrasesVersion.update((version) => version + 1);
 }
 
@@ -1172,29 +1184,54 @@ function interpolate(message: string, params?: Record<string, string | number | 
   return result;
 }
 
+function catalogMessage(lang: LangCode, decoded: string, candidates: string[]): string | undefined {
+  const sourcePhrase = EDITABLE_CONTENT_DEFAULTS[decoded];
+  const sourceTranslation = (code: LangCode): string | undefined =>
+    sourcePhrase ? PHRASE_TRANSLATIONS[sourcePhrase]?.[code] : undefined;
+  for (const candidate of candidates) {
+    const extra = lang === 'fr' ? undefined : EDITABLE_CONTENT_TRANSLATIONS[decoded]?.[lang];
+    const message = MESSAGES[lang]?.[candidate]
+      ?? PHRASE_TRANSLATIONS[candidate]?.[lang]
+      ?? sourceTranslation(lang)
+      ?? extra;
+    if (message !== undefined) return message;
+  }
+  if (lang !== 'en' && lang !== 'fr') {
+    for (const candidate of candidates) {
+      const message = PHRASE_TRANSLATIONS[candidate]?.en
+        ?? MESSAGES.en?.[candidate]
+        ?? sourceTranslation('en')
+        ?? EDITABLE_CONTENT_TRANSLATIONS[decoded]?.en;
+      if (message !== undefined) return message;
+    }
+  }
+  return undefined;
+}
+
+/** Built-in default for an editable key in a language, ignoring admin overrides. */
+export function contentDefault(lang: LangCode, key: string): string {
+  const decoded = decodeHtmlEntities(key);
+  const candidates = [key, decoded, decoded.trim()];
+  return (
+    catalogMessage(lang, decoded, candidates) ??
+    EDITABLE_CONTENT_DEFAULTS[decoded] ??
+    EDITABLE_CONTENT_DEFAULTS[key] ??
+    EDITABLE_CONTENT_TRANSLATIONS[decoded]?.en ??
+    key
+  );
+}
+
 /** Translates a semantic key or a French source phrase using the active language. */
 export function tr(key: string, params?: Record<string, string | number | null | undefined>): string {
   const lang = currentLang();
   phrasesVersion();
   const decoded = decodeHtmlEntities(key);
   const candidates = [key, decoded, decoded.trim()];
-  let message: string | undefined;
   for (const candidate of candidates) {
-    message = MESSAGES[lang]?.[candidate];
-    if (message !== undefined) break;
-    message = PHRASE_TRANSLATIONS[candidate]?.[lang];
-    if (message !== undefined) break;
+    const override = CONTENT_OVERRIDES[`${candidate}@${lang}`] ?? CONTENT_OVERRIDES[candidate];
+    if (override !== undefined) return interpolate(override, params);
   }
-  if (message === undefined && lang !== 'en' && lang !== 'fr') {
-    for (const candidate of candidates) {
-      message = PHRASE_TRANSLATIONS[candidate]?.en;
-      if (message !== undefined) break;
-      message = MESSAGES.en?.[candidate];
-      if (message !== undefined) break;
-    }
-  }
-  if (message === undefined) message = key;
-  return interpolate(message, params);
+  return interpolate(contentDefault(lang, key), params);
 }
 
 function decodeHtmlEntities(value: string): string {

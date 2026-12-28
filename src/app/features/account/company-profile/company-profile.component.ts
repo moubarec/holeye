@@ -64,27 +64,27 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
 
               <form class="space-y-4 p-4" (submit)="saveCompany($event)">
                 <div>
-                  <label class="label" for="companyName">{{ 'Raison sociale' | translate }}</label>
-                  <input id="companyName" class="input read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" [ngModel]="draft().companyName" (ngModelChange)="patchDraft({ companyName: $event })" name="companyName" required />
+                  <label class="label" [class.label-error]="!!errors().companyName" for="companyName">{{ 'Raison sociale' | translate }}</label>
+                  <input id="companyName" class="input read-only:bg-ink-50 read-only:text-ink-600" [class.input-error]="!!errors().companyName" [attr.aria-invalid]="errors().companyName ? 'true' : null" [readonly]="company.kybVerified()" [ngModel]="draft().companyName" (ngModelChange)="patchDraft({ companyName: $event })" name="companyName" required />
                   @if (errors().companyName) {
-                    <p class="hint text-red-600">{{ errors().companyName }}</p>
+                    <p class="hint-error" role="alert">{{ errors().companyName }}</p>
                   }
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label class="label" for="siret">{{ companyIdFormat().name | translate }}</label>
-                    <input id="siret" class="input font-mono tabular-nums read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" maxlength="24" [placeholder]="companyIdFormat().example" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
+                    <label class="label" [class.label-error]="!!errors().siret" for="siret">{{ companyIdFormat().name | translate }}</label>
+                    <input id="siret" class="input font-mono tabular-nums read-only:bg-ink-50 read-only:text-ink-600" [class.input-error]="!!errors().siret" [attr.aria-invalid]="errors().siret ? 'true' : null" [readonly]="company.kybVerified()" maxlength="24" [placeholder]="companyIdFormat().example" [ngModel]="draft().siret" (ngModelChange)="patchDraft({ siret: $event })" name="siret" />
                     @if (errors().siret) {
-                      <p class="hint text-red-600">{{ errors().siret }}</p>
+                      <p class="hint-error" role="alert">{{ errors().siret }}</p>
                     } @else {
                       <p class="hint">{{ companyIdFormat().hint | translate }}</p>
                     }
                   </div>
                   <div>
-                    <label class="label" for="vatNumber">{{ 'TVA intracommunautaire' | translate }}</label>
-                    <input id="vatNumber" class="input font-mono uppercase read-only:bg-ink-50 read-only:text-ink-600" [readonly]="company.kybVerified()" placeholder="FR12345678901" [ngModel]="draft().vatNumber" (ngModelChange)="patchDraft({ vatNumber: $event })" name="vatNumber" />
+                    <label class="label" [class.label-error]="!!errors().vatNumber" for="vatNumber">{{ 'TVA intracommunautaire' | translate }}</label>
+                    <input id="vatNumber" class="input font-mono uppercase read-only:bg-ink-50 read-only:text-ink-600" [class.input-error]="!!errors().vatNumber" [attr.aria-invalid]="errors().vatNumber ? 'true' : null" [readonly]="company.kybVerified()" placeholder="FR12345678901" [ngModel]="draft().vatNumber" (ngModelChange)="patchDraft({ vatNumber: $event })" name="vatNumber" />
                     @if (errors().vatNumber) {
-                      <p class="hint text-red-600">{{ errors().vatNumber }}</p>
+                      <p class="hint-error" role="alert">{{ errors().vatNumber }}</p>
                     } @else {
                       <p class="hint">{{ 'Format FR + clé + SIREN.' | translate }}</p>
                     }
@@ -315,7 +315,7 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
               <p class="section-title text-sm">{{ 'Interlocuteur dédié' | translate }}</p>
               <p class="mt-2 text-xs leading-relaxed text-ink-500">{{ 'Votre chargé de compte B2B vous accompagne sur les tarifs, les volumes et les conditions de règlement.' | translate }}</p>
               <div class="mt-3 space-y-1.5 text-xs">
-                <a href="mailto:pro&#64;holyeye.fr" class="flex items-center gap-2 font-semibold text-ink-800 hover:text-brass-700"><app-icon name="mail" [size]="14" /> pro&#64;holyeye.fr</a>
+                <a [href]="'mailto:' + ('shell.support_mail' | translate)" class="flex items-center gap-2 font-semibold text-ink-800 hover:text-brass-700"><app-icon name="mail" [size]="14" /> {{ 'shell.support_mail' | translate }}</a>
                 <a href="tel:+33184250112" class="flex items-center gap-2 font-semibold text-ink-800 hover:text-brass-700"><app-icon name="phone" [size]="14" /> +33 1 84 25 01 12</a>
               </div>
             </section>
@@ -378,6 +378,16 @@ export class CompanyProfileComponent {
     });
   }
 
+  private focusField(id: string): void {
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      const element = document.getElementById(id) as HTMLElement | null;
+      if (!element) return;
+      if (typeof element.scrollIntoView === 'function') element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      element.focus({ preventScroll: true });
+    }, 50);
+  }
+
   saveCompany(event: Event): void {
     event.preventDefault();
     const draft = this.draft();
@@ -392,6 +402,7 @@ export class CompanyProfileComponent {
     this.errors.set(errors);
     if (Object.keys(errors).length > 0) {
       this.toast.warning(tr("Formulaire incomplet"), tr("Corrigez les champs signalés avant d’enregistrer."));
+      this.focusField(Object.keys(errors)[0]);
       return;
     }
 

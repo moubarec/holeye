@@ -1,5 +1,5 @@
 import { tr } from '../i18n/translation.service';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, Subscription, finalize, forkJoin, tap, throwError } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import { Api } from '../../api/api';
@@ -43,12 +43,12 @@ export class CheckoutService {
   readonly shippingOffersLoading = signal(false);
   readonly shippingOffersError = signal<string | null>(null);
 
-  readonly steps = [
-    { index: 1 as CheckoutStep, label: tr("Livraison"), hint: tr("Adresses & transporteur") },
-    { index: 2 as CheckoutStep, label: tr("Paiement"), hint: tr("Conditions B2B") },
-    { index: 3 as CheckoutStep, label: tr("Revue"), hint: tr("Contrôle HT / TVA") },
-    { index: 4 as CheckoutStep, label: tr("Confirmation"), hint: tr("Commande créée") }
-  ];
+  readonly steps = computed(() => [
+    { index: 1 as CheckoutStep, label: tr("checkout.step1.label"), hint: tr("checkout.step1.hint") },
+    { index: 2 as CheckoutStep, label: tr("checkout.step2.label"), hint: tr("checkout.step2.hint") },
+    { index: 3 as CheckoutStep, label: tr("checkout.step3.label"), hint: tr("checkout.step3.hint") },
+    { index: 4 as CheckoutStep, label: tr("checkout.step4.label"), hint: tr("checkout.step4.hint") }
+  ]);
 
   private offersSubscription?: Subscription;
   private lastOffersKey?: string;

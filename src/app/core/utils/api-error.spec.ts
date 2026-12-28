@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { apiErrorMessage, apiErrorMessageAsync } from './api-error';
+import { apiErrorMessage, apiErrorMessageAsync, apiFieldErrors } from './api-error';
 
 /** jsdom Blob.text() is not always available, so keep instanceof semantics. */
 function blobWithText(text: string): Blob {
@@ -71,6 +71,39 @@ describe('apiErrorMessage — messages parlants', () => {
   it('hides technical JavaScript errors', () => {
     expect(apiErrorMessage(new TypeError('Cannot read properties of undefined'), 'Message clair')).toBe('Message clair');
     expect(apiErrorMessage(new Error('Texte lisible'), 'Message clair')).toBe('Texte lisible');
+  });
+});
+
+describe('apiFieldErrors', () => {
+  it('maps validation error envelopes by field name', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: {
+        code: 'VALIDATION_ERROR',
+        errors: [
+          { field: 'siteName', message: 'Site name is required' },
+          { field: 'latePaymentRate', defaultMessage: 'must not be blank' }
+        ],
+        validationErrors: [{ field: 'jurisdiction', message: 'must not be blank' }]
+      }
+    });
+
+    expect(apiFieldErrors(error)).toEqual({
+      siteName: 'Site name is required',
+      latePaymentRate: 'must not be blank',
+      jurisdiction: 'must not be blank'
+    });
+  });
+
+  it('decodes string JSON bodies and ignores non-validation errors', () => {
+    const error = new HttpErrorResponse({
+      status: 422,
+      error: JSON.stringify({ errors: [{ field: 'email', message: 'invalid email' }] })
+    });
+
+    expect(apiFieldErrors(error)).toEqual({ email: 'invalid email' });
+    expect(apiFieldErrors(new HttpErrorResponse({ status: 500, error: 'boom' }))).toEqual({});
+    expect(apiFieldErrors(new Error('x'))).toEqual({});
   });
 });
 

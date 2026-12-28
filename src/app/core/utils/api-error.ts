@@ -85,6 +85,34 @@ function firstNonEmpty(...values: Array<string | undefined>): string | undefined
   return values.find((value) => typeof value === "string" && value.trim().length > 0)?.trim();
 }
 
+/**
+ * Extracts field-keyed validation errors from a Spring/OpenAPI error envelope so forms can
+ * highlight the offending inputs instead of only showing a global message.
+ */
+export function apiFieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof HttpErrorResponse)) return {};
+  let payload = error.error as SpringErrorPayload | string | null;
+  if (typeof payload === "string" && /^\s*[{[]/.test(payload)) {
+    try {
+      payload = JSON.parse(payload) as SpringErrorPayload;
+    } catch {
+      return {};
+    }
+  }
+  if (!payload || typeof payload !== "object" || payload instanceof Blob) return {};
+  const result: Record<string, string> = {};
+  const items = [
+    ...(payload.errors ?? []).map((item) => ({ field: item.field, message: item.defaultMessage ?? item.message })),
+    ...(payload.validationErrors ?? []).map((item) => ({ field: item.field, message: item.message }))
+  ];
+  for (const item of items) {
+    const field = (item.field ?? '').trim();
+    const message = (item.message ?? '').trim();
+    if (field && message && !result[field]) result[field] = message;
+  }
+  return result;
+}
+
 export function apiErrorMessage(error: unknown, fallback = tr("Une erreur est survenue.")): string {
   if (!error) return fallback;
 

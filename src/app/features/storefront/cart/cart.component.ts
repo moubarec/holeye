@@ -35,7 +35,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
             {{ cart.lineCount() }} {{ 'ligne(s) ·' | translate }} {{ numberFr(cart.itemCount()) }} {{ 'unité(s) — prix HT recalculés selon vos conditions.' | translate }} </p>
           @if (cart.isGuest()) {
             <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-steel-50 px-2.5 py-1.5 text-[11px] font-medium text-steel-800">
-              <app-icon name="shield" [size]="12" />{{ 'Panier invité : connectez-vous pour passer commande — vos articles seront conservés après connexion.' | translate }}</p>
+              <app-icon name="shield" [size]="12" />{{ 'cart.guest_notice' | translate }}</p>
           }
         </div>
         <a routerLink="/catalog" class="btn-outline">
@@ -161,8 +161,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                 <div class="flex gap-3">
                   <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brass-100 text-brass-700"><app-icon name="file" [size]="18" /></span>
                   <div>
-                    <p class="text-sm font-bold text-ink-900">{{ 'Besoin d’un chiffrage sur mesure ?' | translate }}</p>
-                    <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-ink-500">{{ 'Transformez votre panier en demande de devis. Notre équipe commerciale ajuste les prix, les délais et les conditions de règlement.' | translate }}</p>
+                    <p class="text-sm font-bold text-ink-900">{{ 'cart.quote_title' | translate }}</p>
+                    <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-ink-500">{{ 'cart.quote_description' | translate }}</p>
                   </div>
                 </div>
                 <button type="button" class="btn-outline" (click)="quoteOpen.set(!quoteOpen())">
@@ -175,7 +175,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                   <textarea
                     id="quoteNotes"
                     class="input h-20 text-xs"
-                    [placeholder]="t('Volumes annuels, délais souhaités, conditions de paiement…')"
+                    [placeholder]="'cart.quote_notes_placeholder' | translate"
                     [ngModel]="quoteNotes()"
                     (ngModelChange)="quoteNotes.set($event)"
                     name="quoteNotes"
@@ -186,7 +186,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                       @if (quotes.saving()) {
                         <span class="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
                       } @else {
-                        Envoyer la demande
+                        {{ 'cart.quote_submit' | translate }}
                       }
                     </button>
                   </div>

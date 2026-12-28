@@ -50,7 +50,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
               <textarea
                 id="csv"
                 class="input h-24 font-mono text-xs"
-                placeholder="SKU;Quantité&#10;FER-MAG-316L-OR;50&#10;CHA-FOR-20-AG;10"
+                [placeholder]="'quick_order.sample' | translate"
                 [ngModel]="csvText()"
                 (ngModelChange)="csvText.set($event)"
                 name="csv"

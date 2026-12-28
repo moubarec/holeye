@@ -188,6 +188,32 @@ input[type='radio'] {
       disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-500;
   }
 
+  .input-error,
+  .input[aria-invalid="true"] {
+    @apply border-red-500 bg-red-50/40 ring-2 ring-red-500/15 hover:border-red-500
+      focus:border-red-600 focus:ring-red-500/25;
+  }
+
+  /* Native required/format validation: red highlight after the user edits or tries to submit. */
+  .input:user-invalid {
+    border-color: #ef4444;
+    background-color: rgb(254 242 242 / 0.4);
+    box-shadow: 0 0 0 2px rgb(239 68 68 / 0.15);
+  }
+
+  .input:user-invalid:focus {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgb(239 68 68 / 0.25);
+  }
+
+  .label-error {
+    @apply text-red-600;
+  }
+
+  .hint-error {
+    @apply mt-1 text-xs font-medium leading-relaxed text-red-600;
+  }
+
   select.input {
     @apply cursor-pointer appearance-none bg-no-repeat pr-8;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2362708a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

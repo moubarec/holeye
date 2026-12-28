@@ -28,35 +28,35 @@ import { IconComponent } from '../../shared/components/icon.component';
             <app-icon name="sparkles" [size]="21" />
           </span>
           <span class="leading-none">
-            <span class="block font-display text-lg font-black">{{ 'Holyeye Pro' | translate }}</span>
-            <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">{{ 'Portail B2B' | translate }}</span>
+            <span class="block font-display text-lg font-black">{{ 'site.brand_login' | translate }}</span>
+            <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">{{ 'site.portal_b2b' | translate }}</span>
           </span>
         </a>
 
         <div class="relative mt-auto max-w-lg">
-          <p class="eyebrow text-brass-300">{{ 'Espace professionnel' | translate }}</p>
-          <h1 class="mt-3 font-display text-4xl font-black leading-[1.05] tracking-tight">{{ 'Vos apprêts 316L et fournitures pro, à vos conditions.' | translate }}</h1>
-          <p class="mt-4 text-sm leading-relaxed text-ink-300">{{ 'Prix négociés, TVA intracommunautaire, autoliquidation et conformité documentaire — dans un espace unique pour vos équipes achats et vos ateliers.' | translate }}</p>
+          <p class="eyebrow text-brass-300">{{ 'login.eyebrow' | translate }}</p>
+          <h1 class="mt-3 font-display text-4xl font-black leading-[1.05] tracking-tight">{{ 'login.headline' | translate }}</h1>
+          <p class="mt-4 text-sm leading-relaxed text-ink-300">{{ 'login.description' | translate }}</p>
 
           <div class="mt-8 grid grid-cols-3 gap-3">
             <div class="stat-card">
-              <p class="font-display text-xl font-black text-brass-300">316L</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'Acier certifié' | translate }}</p>
+              <p class="font-display text-xl font-black text-brass-300">{{ 'login.stat.steel_value' | translate }}</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'login.stat.steel_label' | translate }}</p>
             </div>
             <div class="rounded-xl border border-white/10 bg-white/5 p-3">
-              <p class="font-display text-xl font-black text-brass-300">REACH</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'Docs fournis' | translate }}</p>
+              <p class="font-display text-xl font-black text-brass-300">{{ 'login.stat.reach_value' | translate }}</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'login.stat.reach_label' | translate }}</p>
             </div>
             <div class="rounded-xl border border-white/10 bg-white/5 p-3">
-              <p class="font-display text-xl font-black text-brass-300">VIES</p>
-              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'TVA vérifiée' | translate }}</p>
+              <p class="font-display text-xl font-black text-brass-300">{{ 'login.stat.vies_value' | translate }}</p>
+              <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'login.stat.vies_label' | translate }}</p>
             </div>
           </div>
         </div>
 
         <div class="relative mt-10 flex items-center gap-6 border-t border-white/10 pt-5 text-[11px] text-ink-400">
-          <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" />{{ 'Données hébergées en UE' | translate }}</span>
-          <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" />{{ 'Expédition 24/48 h' | translate }}</span>
+          <span class="flex items-center gap-1.5"><app-icon name="shield" [size]="13" />{{ 'login.trust.eu' | translate }}</span>
+          <span class="flex items-center gap-1.5"><app-icon name="truck" [size]="13" />{{ 'shipping.express' | translate }}</span>
         </div>
       </section>
 
@@ -88,7 +88,7 @@ import { IconComponent } from '../../shared/components/icon.component';
                   type="email"
                   autocomplete="username"
                   class="input"
-                  placeholder="prenom@entreprise.fr"
+                  [placeholder]="'login.email_placeholder' | translate"
                   [ngModel]="email()"
                   (ngModelChange)="email.set($event)"
                   required
@@ -127,9 +127,9 @@ import { IconComponent } from '../../shared/components/icon.component';
               <button type="submit" class="btn-primary w-full py-3" [disabled]="submitting()">
                 @if (submitting()) {
                   <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                  Connexion…
+                  {{ 'login.submitting' | translate }}
                 } @else {
-                  Se connecter
+                  {{ 'login.submit' | translate }}
                   <app-icon name="arrow-right" [size]="16" />
                 }
               </button>
@@ -185,9 +185,9 @@ import { IconComponent } from '../../shared/components/icon.component';
               <button type="submit" class="btn-primary w-full py-3" [disabled]="submitting()">
                 @if (submitting()) {
                   <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-                  Vérification…
+                  {{ 'login.mfa_submitting' | translate }}
                 } @else {
-                  Valider le code
+                  {{ 'login.mfa_submit' | translate }}
                   <app-icon name="check" [size]="16" />
                 }
               </button>

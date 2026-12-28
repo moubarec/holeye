@@ -149,7 +149,7 @@ import {
                 </div>
                 <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.vat' | translate }}</p>
-                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? 20 }} %</p>
+                  <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? defaultVatRate() }} %</p>
                 </div>
               </div>
 
@@ -223,7 +223,7 @@ import {
                         <span class="font-display text-3xl font-black tabular-nums text-white">{{ formattedUnitPrice() }}</span>
                         <span class="text-[10px] font-bold uppercase tracking-[0.1em] text-brass-300">{{ 'price.ht_per_unit' | translate }}</span>
                       </div>
-                      <p class="mt-0.5 text-xs text-ink-300">{{ formattedUnitTtc() }} {{ 'price.ttc' | translate }} · {{ 'spec.vat' | translate }} {{ product.taxRate ?? 20 }} %</p>
+                      <p class="mt-0.5 text-xs text-ink-300">{{ formattedUnitTtc() }} {{ 'price.ttc' | translate }} · {{ 'spec.vat' | translate }} {{ product.taxRate ?? defaultVatRate() }} %</p>
                     </div>
                     @if (effective()?.priceSource) {
                       <span class="badge" [class]="sourceInfo().tone">{{ t(sourceInfo().key) }}</span>
@@ -488,8 +488,13 @@ export class ProductDetailComponent {
     return minorToMajor(minor, currency) ?? 0;
   });
 
+  readonly defaultVatRate = computed(() => {
+    const rate = Number(tr('site.default_vat_rate'));
+    return Number.isFinite(rate) && rate > 0 ? rate : 20;
+  });
+
   readonly unitTtc = computed(() => {
-    const rate = this.catalog.product()?.taxRate ?? 20;
+    const rate = this.catalog.product()?.taxRate ?? this.defaultVatRate();
     return Math.round(this.unitPrice() * (1 + rate / 100) * 100) / 100;
   });
 

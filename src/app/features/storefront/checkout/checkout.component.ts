@@ -28,34 +28,6 @@ import { VatNoticeComponent } from '../../../shared/components/vat-notice.compon
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 
-const PAYMENT_OPTIONS: PaymentOption[] = [
-  {
-    id: 'CREDIT_CARD',
-    label: tr("Carte bancaire"),
-    description: tr("Paiement immédiat sécurisé 3-D Secure."),
-    icon: "card"
-  },
-  {
-    id: 'MANUAL',
-    label: tr("Paiement différé"),
-    description: tr("Virement, facture ou conditions NET 30/60 selon votre compte."),
-    icon: "building"
-  },
-  {
-    id: 'SEPA_DEBIT',
-    label: tr("Prélèvement SEPA"),
-    description: tr("Mandat SEPA sur compte professionnel, validé par notre équipe."),
-    icon: "lock"
-  }
-];
-
-const MANUAL_OPTIONS: ManualPaymentOption[] = [
-  { id: 'WIRE_TRANSFER', label: tr("Virement bancaire"), description: tr("IBAN communiqué sur facture, expédition à réception.") },
-  { id: 'INVOICE', label: tr("Facture à réception"), description: tr("Réservé aux comptes validés par le service financier.") },
-  { id: 'NET_30', label: 'NET 30', description: tr("Paiement à 30 jours date de facture.") },
-  { id: 'NET_60', label: 'NET 60', description: tr("Paiement à 60 jours, selon encours autorisé.") }
-];
-
 @Component({
   selector: "app-checkout",
   standalone: true,
@@ -80,7 +52,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
 
       <!-- Progression -->
       <ol class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        @for (item of checkout.steps; track item.index) {
+        @for (item of checkout.steps(); track item.index) {
           <li
             class="flex items-center gap-2.5 rounded-xl border px-3 py-2.5"
             [class]="stepClasses(item.index)"
@@ -155,7 +127,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
             @if (paymentFlow.awaitingConfirmation()) {
               <p class="rounded-lg border border-brass-200 bg-brass-50 px-3 py-2 text-xs font-medium text-brass-900" role="status">
                 {{ (paymentFlow.method() === 'SEPA_DEBIT'
-                  ? 'Votre prélèvement SEPA est en cours de traitement. La confirmation peut prendre quelques jours ; le statut se mettra à jour automatiquement.'
+                  ? 'checkout.sepa.processing_notice'
                   : 'Votre paiement est en cours de traitement. Le statut se mettra à jour automatiquement.') | translate }}
               </p>
             } @else if (needsOnlinePayment()) {
@@ -168,7 +140,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   @if (paymentFlow.stripeFieldError()) {
                     <p class="mt-1.5 text-xs font-medium text-red-700" role="alert">{{ paymentFlow.stripeFieldError() }}</p>
                   } @else if (paymentFlow.method() === 'SEPA_DEBIT') {
-                    <p class="mt-1.5 text-[11px] leading-relaxed text-ink-500">{{ 'En validant, vous autorisez le prélèvement SEPA du montant de cette commande sur ce compte.' | translate }}</p>
+                    <p class="mt-1.5 text-[11px] leading-relaxed text-ink-500">{{ 'checkout.sepa.mandate_note' | translate }}</p>
                   }
                 </div>
                 <button
@@ -185,9 +157,9 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                     {{ 'Payer maintenant' | translate }}
                   }
                 </button>
-                <p class="text-center text-[11px] text-ink-500">{{ 'Paiement chiffré et traité par Stripe. Vos coordonnées bancaires ne transitent jamais par nos serveurs.' | translate }}</p>
+                <p class="text-center text-[11px] text-ink-500">{{ 'checkout.stripe.security_note' | translate }}</p>
               } @else {
-                <p class="text-xs text-ink-600">{{ 'Clé publique Stripe non configurée : saisissez les coordonnées bancaires directement chez le prestataire ou utilisez le paiement différé.' | translate }}</p>
+                <p class="text-xs text-ink-600">{{ 'checkout.stripe.unconfigured_notice' | translate }}</p>
               }
             }
           }
@@ -241,7 +213,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
               </div>
               <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
                 <p class="font-semibold text-ink-800">{{ 'Prochaines étapes' | translate }}</p>
-                <p class="mt-1">{{ 'Vous recevrez la confirmation par e-mail. La facture PDF et les documents de conformité sont disponibles dans votre espace commandes.' | translate }}</p>
+                <p class="mt-1">{{ 'cart.confirmation_notice' | translate }}</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <a routerLink="/account/orders" class="btn-primary">{{ 'Voir mes commandes' | translate }}</a>
@@ -502,7 +474,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                 </div>
                 <div class="space-y-4 p-4">
                   <div class="grid gap-2">
-                    @for (option of paymentOptions; track option.id) {
+                    @for (option of paymentOptions(); track option.id) {
                       <button
                         type="button"
                         class="flex items-start gap-3 rounded-xl border p-3 text-left transition"
@@ -529,7 +501,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                     <div class="rounded-xl border border-ink-200 p-3">
                       <p class="label">{{ 'Conditions de règlement' | translate }}</p>
                       <div class="grid gap-1.5 sm:grid-cols-2">
-                        @for (option of manualOptions; track option.id) {
+                        @for (option of manualOptions(); track option.id) {
                           <button
                             type="button"
                             class="rounded-lg border px-2.5 py-2 text-left text-xs transition"
@@ -547,7 +519,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                   <div class="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label class="label" for="po">{{ 'Référence commande (PO)' | translate }}</label>
-                      <input id="po" class="input" placeholder="PO-2026-001" [ngModel]="draft().customerPoNumber" (ngModelChange)="patchDraft({ customerPoNumber: $event })" name="po" />
+                      <input id="po" class="input" [placeholder]="'checkout.po_placeholder' | translate" [ngModel]="draft().customerPoNumber" (ngModelChange)="patchDraft({ customerPoNumber: $event })" name="po" />
                     </div>
                     <div>
                       <label class="label" for="coupon">{{ 'Code promotionnel' | translate }}</label>
@@ -716,8 +688,32 @@ export class CheckoutComponent {
   readonly shippingOptions = this.checkout.shippingOffers;
   readonly shippingOffersLoading = this.checkout.shippingOffersLoading;
   readonly shippingOffersError = this.checkout.shippingOffersError;
-  readonly paymentOptions = PAYMENT_OPTIONS;
-  readonly manualOptions = MANUAL_OPTIONS;
+  readonly paymentOptions = computed<PaymentOption[]>(() => [
+    {
+      id: 'CREDIT_CARD',
+      label: tr('checkout.payment.credit_card.label'),
+      description: tr('checkout.payment.credit_card.description'),
+      icon: 'card'
+    },
+    {
+      id: 'MANUAL',
+      label: tr('checkout.payment.manual.label'),
+      description: tr('checkout.payment.manual.description'),
+      icon: 'building'
+    },
+    {
+      id: 'SEPA_DEBIT',
+      label: tr('checkout.payment.sepa.label'),
+      description: tr('checkout.payment.sepa.description'),
+      icon: 'lock'
+    }
+  ]);
+  readonly manualOptions = computed<ManualPaymentOption[]>(() => [
+    { id: 'WIRE_TRANSFER', label: tr('checkout.manual.wire_transfer.label'), description: tr('checkout.manual.wire_transfer.description') },
+    { id: 'INVOICE', label: tr('checkout.manual.invoice.label'), description: tr('checkout.manual.invoice.description') },
+    { id: 'NET_30', label: tr('checkout.manual.net_30.label'), description: tr('checkout.manual.net_30.description') },
+    { id: 'NET_60', label: tr('checkout.manual.net_60.label'), description: tr('checkout.manual.net_60.description') }
+  ]);
   /** Amounts of the cart are already converted by the back: show them in the cart currency, not always EUR. */
   readonly money = (value: number | null | undefined): string => money(value, this.cart.cart()?.currency ?? this.locale.currency());
   readonly moneyMinor = moneyMinor;
@@ -1105,9 +1101,9 @@ export class CheckoutComponent {
   paymentLabel(): string {
     const draft = this.draft();
     if (draft.paymentMethod === 'MANUAL') {
-      return MANUAL_OPTIONS.find((option) => option.id === draft.manualPaymentMethod)?.label ?? tr("Paiement différé");
+      return this.manualOptions().find((option) => option.id === draft.manualPaymentMethod)?.label ?? tr('checkout.payment.manual.label');
     }
-    return PAYMENT_OPTIONS.find((option) => option.id === draft.paymentMethod)?.label ?? '—';
+    return this.paymentOptions().find((option) => option.id === draft.paymentMethod)?.label ?? '—';
   }
 
   stepClasses(index: number): string {

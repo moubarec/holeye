@@ -1,4 +1,4 @@
-import { tr } from '../i18n/translation.service';
+import { setContentOverrides, tr } from '../i18n/translation.service';
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Api } from '../../api/api';
 import { SiteSettingsDto } from '../../api/models';
@@ -20,10 +20,15 @@ export class SiteSettingsService {
   readonly logoUrl = computed(() => this.settings()?.logoUrl || '');
   readonly faviconUrl = computed(() => this.settings()?.faviconUrl || '/favicon.svg');
   readonly legalName = computed(() => this.settings()?.legalName || this.siteName());
+  readonly defaultVatRate = computed(() => {
+    const rate = Number(tr('site.default_vat_rate'));
+    return Number.isFinite(rate) && rate > 0 ? rate : 20;
+  });
 
   private loaded = false;
 
   constructor() {
+    effect(() => setContentOverrides(this.settings()?.contentOverrides));
     effect(() => {
       const favicon = this.faviconUrl();
       const link = document.querySelector<HTMLLinkElement>("link[rel=\"icon\"]");

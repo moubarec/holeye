@@ -1,23 +1,9 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 import { ProductDto } from '../../api/models';
+import { tr } from '../i18n/translation.service';
 import { Universe, UniverseOption } from '../models/ui.models';
 
 const STORAGE_KEY = 'holyeye.universe';
-
-export const UNIVERSES: UniverseOption[] = [
-  {
-    id: 'jewelry',
-    label: 'Apprêts & Bijouterie 316L',
-    shortLabel: 'Apprêts 316L',
-    description: 'Chaînes, fermoirs, apprêts et fournitures en acier inoxydable 316L.'
-  },
-  {
-    id: 'beauty',
-    label: 'Fournitures & Beauté',
-    shortLabel: 'Beauté pro',
-    description: 'Consommables secs, outillage inox et kits pré-assemblés pour instituts.'
-  }
-];
 
 const JEWELRY_KEYWORDS = [
   'bijou',
@@ -72,11 +58,24 @@ const BEAUTY_KEYWORDS = [
 
 @Injectable({ providedIn: 'root' })
 export class UniverseService {
-  readonly universes = UNIVERSES;
+  readonly universes = computed<UniverseOption[]>(() => [
+    {
+      id: 'jewelry',
+      label: tr('universe.jewelry.label'),
+      shortLabel: tr('universe.jewelry.short_label'),
+      description: tr('universe.jewelry.description')
+    },
+    {
+      id: 'beauty',
+      label: tr('universe.beauty.label'),
+      shortLabel: tr('universe.beauty.short_label'),
+      description: tr('universe.beauty.description')
+    }
+  ]);
   readonly universe = signal<Universe>(this.readStored());
 
   readonly activeUnivers = computed(
-    () => UNIVERSES.find((item) => item.id === this.universe()) ?? UNIVERSES[0]
+    () => this.universes().find((item) => item.id === this.universe()) ?? this.universes()[0]
   );
 
   constructor() {

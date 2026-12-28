@@ -80,11 +80,11 @@ import { CatalogFilters } from '../../../core/models/ui.models';
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.references' | translate }}</p>
           </div>
           <div class="stat-card">
-            <p class="font-display text-2xl font-black text-brass-300">48 h</p>
+            <p class="font-display text-2xl font-black text-brass-300">{{ 'catalog.shipping_48h' | translate }}</p>
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.shipping' | translate }}</p>
           </div>
           <div class="stat-card">
-            <p class="font-display text-2xl font-black text-brass-300">REACH</p>
+            <p class="font-display text-2xl font-black text-brass-300">{{ 'catalog.reach' | translate }}</p>
             <p class="mt-0.5 text-[10px] uppercase tracking-[0.1em] text-ink-400">{{ 'catalog.compliance' | translate }}</p>
           </div>
           <div class="col-span-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[11px] text-ink-300 backdrop-blur">
