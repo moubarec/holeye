@@ -149,6 +149,8 @@ export class AdminShellComponent {
 
   constructor() {
     this.site.load();
+    // The user kept in localStorage is only a first paint: the server copy (role, name) always wins.
+    if (this.auth.isAuthenticated()) this.auth.loadProfile().subscribe({ error: () => undefined });
     if (this.auth.isAdmin()) this.admin.loadAll();
   }
 
