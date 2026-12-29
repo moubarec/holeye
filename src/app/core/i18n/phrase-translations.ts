@@ -2,6 +2,8 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Date invalide": { "en":"Invalid date","de":"Ungültiges Datum","es":"Fecha no válida","it":"Data non valida","nl":"Ongeldige datum" },
+  "Choisissez une date et une heure dans le futur.": { "en":"Choose a date and time in the future.","de":"Wählen Sie ein Datum und eine Uhrzeit in der Zukunft.","es":"Elija una fecha y una hora en el futuro.","it":"Scegli una data e un\u2019ora nel futuro.","nl":"Kies een datum en tijd in de toekomst." },
   "Mentions légales": { "en": "Legal notice", "de": "Impressum", "es": "Aviso legal", "it": "Note legali", "nl": "Wettelijke vermeldingen" },
   "CGV": { "en": "Terms of sale", "de": "AGB", "es": "Condiciones de venta", "it": "Condizioni di vendita", "nl": "Verkoopvoorwaarden" },
   "Confidentialité": { "en": "Privacy", "de": "Datenschutz", "es": "Privacidad", "it": "Privacy", "nl": "Privacy" },
