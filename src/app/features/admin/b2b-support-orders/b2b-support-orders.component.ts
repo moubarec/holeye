@@ -35,7 +35,7 @@ import { OrderDto } from '../../../api/models';
                 <option value="createdAt,desc">{{ 'Plus récentes' | translate }}</option>
                 <option value="createdAt,asc">{{ 'Plus anciennes' | translate }}</option>
                 <option value="status,asc">{{ 'Statut (A–Z)' | translate }}</option>
-                <option value="totalMinor,desc">{{ 'Montant décroissant' | translate }}</option>
+                <option value="total,desc">{{ 'Montant décroissant' | translate }}</option>
               </select>
               <select class="input input-sm w-auto" name="supportOrderPageSize" [ngModel]="support.orderPageSize()" (ngModelChange)="support.setOrderPageSize(+$event)">
                 <option [ngValue]="10">10</option>

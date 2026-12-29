@@ -121,6 +121,7 @@ export class AdminShellComponent {
     if (role === 'ROLE_SUPER_ADMIN') return tr("Super administrateur");
     if (role === 'ROLE_ADMIN') return tr("Administrateur");
     if (role === 'ROLE_SUPPORT') return tr("Support client");
+    if (role === 'ROLE_MODERATOR') return tr("Modérateur");
     return tr("Back-office");
   });
   readonly headerSubtitle = computed(() =>

@@ -1,5 +1,7 @@
 import { ErrorHandler, Injectable } from '@angular/core';
 
+import { claimChunkReload, isChunkLoadError } from '../utils/chunk-error';
+
 const BANNER_ID = 'app-runtime-error';
 const MAX_MESSAGE_LENGTH = 600;
 
@@ -9,7 +11,17 @@ const MAX_MESSAGE_LENGTH = 600;
  * detection or a lazy chunk is failing.
  */
 export function reportRuntimeError(error: unknown, context = 'runtime'): void {
-  const message = formatError(error);
+  let message = formatError(error);
+  if (isChunkLoadError(error)) {
+    // A new version was deployed: reload once to fetch the new files instead of showing a technical error.
+    let storage: Storage | null = null;
+    try { storage = typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { storage = null; }
+    if (claimChunkReload(storage)) {
+      location.reload();
+      return;
+    }
+    message = 'Une nouvelle version du site est disponible. Rechargez la page pour continuer.';
+  }
   console.error(`[${context}] Unhandled application error:`, error);
   if (typeof document === 'undefined' || !document.body) return;
 

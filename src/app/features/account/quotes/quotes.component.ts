@@ -17,7 +17,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <a routerLink="/account" class="text-xs font-semibold text-ink-500 hover:text-ink-900">{{ '← Mon compte' | translate }}</a>
+      <a routerLink="/account/profile" class="text-xs font-semibold text-ink-500 hover:text-ink-900">{{ '← Mon compte' | translate }}</a>
       <div class="mb-4">
         <p class="eyebrow">{{ 'Mes devis' | translate }}</p>
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Devis' | translate }}</h1>

@@ -1,6 +1,7 @@
 import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { supportRoles } from '../../core/auth/role.guard';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -14,7 +15,9 @@ export class AdminHomeComponent {
   private readonly router = inject(Router);
 
   constructor() {
-    const target = this.auth.isAdmin() ? '/admin/pricing' : '/admin/support';
+    const target = this.auth.isAdmin()
+      ? '/admin/pricing'
+      : this.auth.hasAnyRole(supportRoles) ? '/admin/support' : '/admin/system';
     void this.router.navigateByUrl(target, { replaceUrl: true });
   }
 }

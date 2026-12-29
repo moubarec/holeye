@@ -5,7 +5,7 @@ import { AuthService } from '../services/auth.service';
 
 export const adminRoles = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'];
 export const supportRoles = ['ROLE_SUPPORT', ...adminRoles];
-export const backOfficeRoles = supportRoles;
+export const backOfficeRoles = ['ROLE_MODERATOR', ...supportRoles];
 export const moderationRoles = ['ROLE_MODERATOR', ...adminRoles];
 
 function requireAnyRole(roles: string[]): CanActivateFn {
