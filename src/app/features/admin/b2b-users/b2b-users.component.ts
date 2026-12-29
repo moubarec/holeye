@@ -148,7 +148,7 @@ type AdminRole = UserDto["role"];
                   <label class="mt-2 block text-xs">
                     <span class="text-ink-500">{{ 'Statut' | translate }}</span>
                     <select class="input input-sm mt-1 w-full" [ngModel]="company.kybStatus || 'NOT_STARTED'" (ngModelChange)="changeKybStatus($event)" [disabled]="admin.saving() || !isSuperAdmin()" name="detailKyb">
-                      @for (status of kybStatuses; track status) { <option [value]="status">{{ status }}</option> }
+                      @for (status of kybStatuses; track status) { <option [value]="status" [disabled]="status === 'REJECTED' && (company.kybStatus || 'NOT_STARTED') !== 'REJECTED'">{{ status }}</option> }
                     </select>
                   </label>
                   <p class="mt-2 text-[11px] text-ink-500">{{ company.kybReason || t('Aucun motif') }} {{ '· revu le' | translate }} {{ company.kybReviewedAt ? formatDate(company.kybReviewedAt) : '—' }}</p>
