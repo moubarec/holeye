@@ -47,12 +47,15 @@ import { IconComponent } from '../../shared/components/icon.component';
                 <span>{{ error() }}</span>
               </div>
             }
-            <p class="sm:col-span-2 text-xs text-ink-500">
-              {{ 'En créant un compte, vous acceptez les' | translate }}
-              <a routerLink="/legal/cgv" class="underline" target="_blank">{{ 'conditions générales de vente' | translate }}</a>
-              {{ 'et la' | translate }}
-              <a routerLink="/legal/confidentialite" class="underline" target="_blank">{{ 'politique de confidentialité' | translate }}</a>.
-            </p>
+            <label class="sm:col-span-2 flex items-start gap-2.5 text-xs text-ink-600" for="acceptTerms">
+              <input id="acceptTerms" name="acceptTerms" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300" [ngModel]="acceptTerms()" (ngModelChange)="acceptTerms.set($event)" required />
+              <span>
+                {{ 'J’accepte les' | translate }}
+                <a routerLink="/legal/cgv" class="underline" target="_blank">{{ 'conditions générales de vente' | translate }}</a>
+                {{ 'et la' | translate }}
+                <a routerLink="/legal/confidentialite" class="underline" target="_blank">{{ 'politique de confidentialité' | translate }}</a>.
+              </span>
+            </label>
             <div class="sm:col-span-2">
               <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? 'Création…' : t('Créer mon compte') }}</button>
             </div>
@@ -70,6 +73,7 @@ export class RegisterComponent {
   readonly lastName = signal('');
   readonly email = signal('');
   readonly password = signal('');
+  readonly acceptTerms = signal(false);
   readonly submitting = signal(false);
   readonly done = signal(false);
   readonly error = signal<string | null>(null);
@@ -78,9 +82,10 @@ export class RegisterComponent {
     event.preventDefault();
     if (this.submitting()) return;
     this.error.set(null);
-    const body = { firstName: this.firstName().trim(), lastName: this.lastName().trim(), email: this.email().trim(), password: this.password() };
+    const body = { firstName: this.firstName().trim(), lastName: this.lastName().trim(), email: this.email().trim(), password: this.password(), acceptTerms: this.acceptTerms() };
     if (body.password.length < 8) { this.error.set(tr("Le mot de passe doit contenir au moins 8 caractères.")); return; }
     if (!body.firstName || !body.lastName || !body.email || !body.password) { this.error.set(tr("Tous les champs sont requis.")); return; }
+    if (!body.acceptTerms) { this.error.set(tr("Vous devez accepter les conditions pour créer un compte.")); return; }
     this.submitting.set(true);
     this.auth.register(body).subscribe({
       next: () => { this.done.set(true); this.submitting.set(false); },

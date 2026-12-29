@@ -30,6 +30,7 @@ import { minorToMajor } from '../utils/format';
 import { CartLineView, QuickOrderFeedback } from '../models/ui.models';
 
 const GUEST_SESSION_KEY = "holyeye_guest_session_id";
+const COUPON_KEY = "holyeye_cart_coupon";
 
 @Injectable({ providedIn: "root" })
 export class CartService {
@@ -47,6 +48,9 @@ export class CartService {
   readonly error = signal<string | null>(null);
   readonly validation = signal<CartValidationResult | null>(null);
   readonly preview = signal<CheckoutPricingPreviewDto | null>(null);
+  /** Promotion code typed in the cart. It is kept for the tab session and used again in checkout. */
+  readonly couponCode = signal<string>(readStoredCoupon());
+  readonly couponError = signal<string | null>(null);
   readonly lastQuickOrder = signal<QuickOrderFeedback[]>([]);
   private readonly variantConstraints = signal<Record<string, { minOrderQuantity: number; quantityStep: number }>>({});
 
@@ -379,6 +383,34 @@ export class CartService {
     });
   }
 
+  applyCoupon(code: string): void {
+    const clean = (code ?? '').trim().toUpperCase();
+    if (!clean) {
+      this.couponError.set(tr("Saisissez un code."));
+      return;
+    }
+    this.couponError.set(null);
+    this.setCoupon(clean);
+    this.fetchPricingPreview();
+  }
+
+  clearCoupon(): void {
+    const had = this.couponCode() !== '';
+    this.couponError.set(null);
+    this.setCoupon('');
+    if (had) this.fetchPricingPreview();
+  }
+
+  private setCoupon(code: string): void {
+    this.couponCode.set(code);
+    try {
+      if (code) sessionStorage.setItem(COUPON_KEY, code);
+      else sessionStorage.removeItem(COUPON_KEY);
+    } catch {
+      // storage unavailable: the code stays in memory only
+    }
+  }
+
   fetchPricingPreview(): void {
     // Use the typed pricing preview only. The backend's legacy
     // GET /cart/{cartId}/tax-preview endpoint is intentionally not wired: its
@@ -395,13 +427,30 @@ export class CartService {
           shippingCarrier: 'SERVER',
           shippingMethod: "standard",
           shippingServiceCode: 'STANDARD',
-          deliveryMode: 'HOME_DELIVERY'
+          deliveryMode: 'HOME_DELIVERY',
+          couponCode: this.couponCode() || undefined
         }
       })
       .subscribe({
         next: (preview) => this.preview.set(preview),
-        error: () => this.preview.set(null)
+        error: (error: unknown) => {
+          this.preview.set(null);
+          if (this.couponCode()) {
+            // A refused code (unknown, expired, not eligible) must not hide the normal estimate.
+            this.couponError.set(apiErrorMessage(error, tr("Ce code promotionnel n’est pas valide.")));
+            this.setCoupon('');
+            this.fetchPricingPreview();
+          }
+        }
       });
+  }
+}
+
+function readStoredCoupon(): string {
+  try {
+    return sessionStorage.getItem(COUPON_KEY) ?? '';
+  } catch {
+    return '';
   }
 }
 
