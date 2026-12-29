@@ -815,6 +815,11 @@ export class CheckoutComponent {
       }
     });
 
+    // The order is placed: the code typed in the cart is spent and must not come back.
+    effect(() => {
+      if (this.checkout.confirmedOrder()) this.cart.clearCoupon();
+    });
+
     this.checkout.reset(false);
     this.cart.load();
     if (this.auth.isAuthenticated()) {
@@ -1206,7 +1211,7 @@ export class CheckoutComponent {
       manualPaymentMethod: 'WIRE_TRANSFER',
       customerPoNumber: '',
       notes: '',
-      couponCode: ''
+      couponCode: this.cart.couponCode()
     };
   }
 }

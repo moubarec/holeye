@@ -153,3 +153,49 @@ describe('CartService guest mode', () => {
     expect(service.error()).toBeTruthy();
   });
 });
+
+describe('CartService promotion code', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('sends the code in the pricing preview and keeps it for checkout', () => {
+    const preview = { currency: 'EUR', totalMinor: 900, promotionCode: 'WELCOME', promotionDiscountAmountMinor: 100 };
+    const { service, calls } = setup(true, (fn) => (fn.PATH === '/api/v1/cart/pricing-preview' ? of(preview) : of(emptyCart)));
+
+    service.applyCoupon(' welcome ');
+
+    const previewCall = calls.filter((c) => c.path === '/api/v1/cart/pricing-preview').at(-1);
+    expect(previewCall?.params.body.couponCode).toBe('WELCOME');
+    expect(service.couponCode()).toBe('WELCOME');
+    expect(sessionStorage.getItem('holyeye_cart_coupon')).toBe('WELCOME');
+    expect(service.preview()?.promotionDiscountAmountMinor).toBe(100);
+  });
+
+  it('drops a refused code, shows the reason and falls back to the normal estimate', () => {
+    const normal = { currency: 'EUR', totalMinor: 1000 };
+    const { service } = setup(true, (fn, params) => {
+      if (fn.PATH !== '/api/v1/cart/pricing-preview') return of(emptyCart);
+      return params.body.couponCode
+        ? throwError(() => ({ status: 400, error: { code: 'PROMOTION_NOT_FOUND', message: 'Unknown code' } }))
+        : of(normal);
+    });
+
+    service.applyCoupon('NOPE');
+
+    expect(service.couponCode()).toBe('');
+    expect(service.couponError()).toBeTruthy();
+    expect(service.preview()?.totalMinor).toBe(1000);
+  });
+
+  it('refuses an empty code without calling the back', () => {
+    const { service, calls } = setup(true);
+    const before = calls.length;
+
+    service.applyCoupon('   ');
+
+    expect(service.couponError()).toBeTruthy();
+    expect(calls.length).toBe(before);
+  });
+});

@@ -218,7 +218,32 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                     <span class="text-xs font-semibold text-emerald-700">{{ 'Calculée au checkout' | translate }}</span>
                   }
                 </div>
+                @if (!cart.isGuest()) {
+                  <div class="border-t border-ink-100 pt-2.5">
+                    @if (cart.couponCode() && cart.preview()?.promotionCode) {
+                      <div class="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                        <span><span class="font-bold">{{ cart.couponCode() }}</span> · {{ 'Code promo appliqué' | translate }}</span>
+                        <button type="button" class="font-semibold underline" (click)="cart.clearCoupon()">{{ 'Retirer' | translate }}</button>
+                      </div>
+                    } @else {
+                      <label class="label" for="cartCoupon">{{ 'Code promotionnel' | translate }}</label>
+                      <div class="flex gap-2">
+                        <input #couponInput id="cartCoupon" class="input input-sm min-w-0 flex-1 uppercase" maxlength="64" autocomplete="off" (keydown.enter)="cart.applyCoupon(couponInput.value)" />
+                        <button type="button" class="btn-secondary btn-sm" (click)="cart.applyCoupon(couponInput.value)">{{ 'Appliquer' | translate }}</button>
+                      </div>
+                      @if (cart.couponError(); as couponError) {
+                        <p class="mt-1 text-[11px] text-red-600" role="alert">{{ couponError }}</p>
+                      }
+                    }
+                  </div>
+                }
                 @if (cart.preview(); as preview) {
+                  @if (preview.promotionDiscountAmountMinor) {
+                    <div class="flex items-center justify-between text-emerald-700">
+                      <span>{{ 'Remise promotion' | translate }}{{ preview.promotionCode ? ' (' + preview.promotionCode + ')' : '' }}</span>
+                      <span class="font-semibold tabular-nums">-{{ moneyMinor(preview.promotionDiscountAmountMinor, preview.currency) }}</span>
+                    </div>
+                  }
                   <div class="flex items-center justify-between text-xs">
                     <span class="text-ink-500">{{ 'Total estimé (standard)' | translate }}</span>
                     <span class="font-semibold tabular-nums text-ink-900">{{ moneyMinor(preview.totalMinor, preview.currency) }}</span>

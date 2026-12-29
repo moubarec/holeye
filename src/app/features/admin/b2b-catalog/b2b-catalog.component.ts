@@ -2500,7 +2500,12 @@ export class B2bCatalogComponent {
 
   submitSchedule(product: ProductDto, kind: "publish" | "unpublish"): void {
     if (!product.id || !this.scheduledAt()) return;
-    const scheduledAt = new Date(this.scheduledAt()).toISOString();
+    const chosen = new Date(this.scheduledAt());
+    if (Number.isNaN(chosen.getTime()) || chosen.getTime() <= Date.now()) {
+      this.toast.warning(tr("Date invalide"), tr("Choisissez une date et une heure dans le futur."));
+      return;
+    }
+    const scheduledAt = chosen.toISOString();
     const request$ = kind === "publish" ? this.catalog.schedulePublish(product.id, scheduledAt) : this.catalog.scheduleUnpublish(product.id, scheduledAt);
     request$.subscribe({
       next: () => {

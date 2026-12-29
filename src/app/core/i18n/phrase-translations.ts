@@ -2,6 +2,23 @@
 export type PhraseLangCode = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl';
 
 export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, string>>> = {
+  "Tous les statuts": { "en":"All statuses","de":"Alle Status","es":"Todos los estados","it":"Tutti gli stati","nl":"Alle statussen" },
+  "Filtrer par transporteur": { "en":"Filter by carrier","de":"Nach Spediteur filtern","es":"Filtrar por transportista","it":"Filtra per corriere","nl":"Filteren op vervoerder" },
+  "Aucune expédition ne correspond aux filtres.": { "en":"No shipment matches the filters.","de":"Keine Sendung entspricht den Filtern.","es":"Ningún envío coincide con los filtros.","it":"Nessuna spedizione corrisponde ai filtri.","nl":"Geen zending voldoet aan de filters." },
+  "Télécharger l’étiquette": { "en":"Download label","de":"Etikett herunterladen","es":"Descargar etiqueta","it":"Scarica etichetta","nl":"Label downloaden" },
+  "Actualiser le suivi": { "en":"Refresh tracking","de":"Sendungsverfolgung aktualisieren","es":"Actualizar seguimiento","it":"Aggiorna tracciamento","nl":"Tracking vernieuwen" },
+  "Actualisation…": { "en":"Refreshing…","de":"Aktualisierung…","es":"Actualizando…","it":"Aggiornamento…","nl":"Vernieuwen…" },
+  "Suivi actualisé.": { "en":"Tracking refreshed.","de":"Sendungsverfolgung aktualisiert.","es":"Seguimiento actualizado.","it":"Tracciamento aggiornato.","nl":"Tracking vernieuwd." },
+  "Actualisation impossible": { "en":"Refresh failed","de":"Aktualisierung fehlgeschlagen","es":"No se pudo actualizar","it":"Aggiornamento non riuscito","nl":"Vernieuwen mislukt" },
+  "Expédition clôturée : lecture seule.": { "en":"Shipment closed: read-only.","de":"Sendung abgeschlossen: nur lesbar.","es":"Envío cerrado: solo lectura.","it":"Spedizione chiusa: sola lettura.","nl":"Zending gesloten: alleen lezen." },
+  "J’accepte les": { "en":"I accept the","de":"Ich akzeptiere die","es":"Acepto las","it":"Accetto le","nl":"Ik accepteer de" },
+  "Vous devez accepter les conditions pour créer un compte.": { "en":"You must accept the terms to create an account.","de":"Sie müssen die Bedingungen akzeptieren, um ein Konto zu erstellen.","es":"Debe aceptar las condiciones para crear una cuenta.","it":"Devi accettare le condizioni per creare un account.","nl":"U moet de voorwaarden accepteren om een account aan te maken." },
+  "Appliquer": { "en":"Apply","de":"Anwenden","es":"Aplicar","it":"Applica","nl":"Toepassen" },
+  "Saisissez un code.": { "en":"Enter a code.","de":"Geben Sie einen Code ein.","es":"Introduzca un código.","it":"Inserisci un codice.","nl":"Voer een code in." },
+  "Code promo appliqué": { "en":"Promo code applied","de":"Aktionscode angewendet","es":"Código promocional aplicado","it":"Codice promozionale applicato","nl":"Actiecode toegepast" },
+  "Ce code promotionnel n’est pas valide.": { "en":"This promotion code is not valid.","de":"Dieser Aktionscode ist ungültig.","es":"Este código promocional no es válido.","it":"Questo codice promozionale non è valido.","nl":"Deze actiecode is ongeldig." },
+  "Date invalide": { "en":"Invalid date","de":"Ungültiges Datum","es":"Fecha no válida","it":"Data non valida","nl":"Ongeldige datum" },
+  "Choisissez une date et une heure dans le futur.": { "en":"Choose a date and time in the future.","de":"Wählen Sie ein Datum und eine Uhrzeit in der Zukunft.","es":"Elija una fecha y una hora en el futuro.","it":"Scegli una data e un\u2019ora nel futuro.","nl":"Kies een datum en tijd in de toekomst." },
   "Mentions légales": { "en": "Legal notice", "de": "Impressum", "es": "Aviso legal", "it": "Note legali", "nl": "Wettelijke vermeldingen" },
   "CGV": { "en": "Terms of sale", "de": "AGB", "es": "Condiciones de venta", "it": "Condizioni di vendita", "nl": "Verkoopvoorwaarden" },
   "Confidentialité": { "en": "Privacy", "de": "Datenschutz", "es": "Privacidad", "it": "Privacy", "nl": "Privacy" },

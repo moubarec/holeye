@@ -2,12 +2,13 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminB2bService } from '../../../core/services/admin-b2b.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, majorToMinor, minorToMajor, moneyMinor } from '../../../core/utils/format';
+import { externalHttpUrl } from '../../../core/utils/safe-url';
 import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
 
 @Component({
@@ -87,9 +88,20 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
 
       <div class="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
         <div class="card overflow-hidden">
-          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3"><p class="section-title text-sm">{{ 'Expéditions' | translate }}</p></div>
+          <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+            <p class="section-title text-sm">{{ 'Expéditions' | translate }}</p>
+            @if (shipments().length > 1) {
+              <div class="mt-2 flex flex-wrap gap-2">
+                <select class="input input-sm w-auto" name="statusFilter" [attr.aria-label]="t('Statut')" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+                  <option value="">{{ 'Tous les statuts' | translate }}</option>
+                  @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+                </select>
+                <input class="input input-sm min-w-0 flex-1" name="carrierFilter" [placeholder]="t('Filtrer par transporteur')" [ngModel]="carrierFilter()" (ngModelChange)="carrierFilter.set($event)" />
+              </div>
+            }
+          </div>
           <div class="divide-y divide-ink-100">
-            @for (s of shipments(); track s.id) {
+            @for (s of visibleShipments(); track s.id) {
               <button class="block w-full px-4 py-3 text-left hover:bg-ink-50" type="button" (click)="selectShipment(s)">
                 <div class="flex items-center justify-between gap-2">
                   <span class="truncate text-sm font-semibold text-ink-900">{{ s.carrier || s.shippingMethod || t('Transporteur') }}</span>
@@ -97,7 +109,9 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                 </div>
                 <p class="mt-1 text-[11px] text-ink-500">{{ s.trackingNumber || t('Aucun numéro de suivi') }} · {{ formatDate(s.shippedAt) }}</p>
               </button>
-            } @empty { <p class="p-4 text-sm text-ink-500">{{ 'Aucune expédition chargée.' | translate }}</p> }
+            } @empty {
+              <p class="p-4 text-sm text-ink-500">{{ (shipments().length ? 'Aucune expédition ne correspond aux filtres.' : 'Aucune expédition chargée.') | translate }}</p>
+            }
           </div>
         </div>
 
@@ -109,8 +123,22 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                 <h2 class="mt-1 font-display text-xl font-black text-ink-900">{{ s.carrier || t('Transporteur') }}</h2>
                 <p class="text-xs text-ink-500">{{ s.serviceName || s.serviceCode || '—' }} · {{ s.status }}</p>
               </div>
-              <button class="btn-outline btn-xs text-red-600" type="button" (click)="voidSelected()">{{ 'Annuler l’expédition' | translate }}</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                @if (externalHttpUrl(s.shippingLabelUrl); as label) {
+                  <a class="btn-outline btn-xs" [href]="label" target="_blank" rel="noopener noreferrer">{{ 'Télécharger l’étiquette' | translate }}</a>
+                }
+                @if (externalHttpUrl(s.trackingUrl); as tracking) {
+                  <a class="btn-outline btn-xs" [href]="tracking" target="_blank" rel="noopener noreferrer">{{ 'Suivre le colis' | translate }}</a>
+                }
+                @if (!isClosed(s)) {
+                  <button class="btn-outline btn-xs" type="button" [disabled]="syncing()" (click)="syncTracking()">{{ syncing() ? 'Actualisation…' : t('Actualiser le suivi') }}</button>
+                  <button class="btn-outline btn-xs text-red-600" type="button" (click)="voidSelected()">{{ 'Annuler l’expédition' | translate }}</button>
+                }
+              </div>
             </div>
+            @if (isClosed(s)) {
+              <p class="mt-3 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-600">{{ 'Expédition clôturée : lecture seule.' | translate }}</p>
+            }
             <div class="mt-4 grid gap-3 sm:grid-cols-2">
               <label class="block"><span class="label">{{ 'Transporteur' | translate }}</span><input class="input mt-1" [ngModel]="carrier()" (ngModelChange)="carrier.set($event)" name="carrier" /></label>
               <label class="block"><span class="label">{{ 'N° de suivi' | translate }}</span><input class="input mt-1" [ngModel]="trackingNumber()" (ngModelChange)="trackingNumber.set($event)" name="trackingNumber" /></label>
@@ -119,6 +147,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
               <label class="block"><span class="label">{{ 'Référence étiquette' | translate }}</span><input class="input mt-1" [ngModel]="labelReference()" (ngModelChange)="labelReference.set($event)" name="labelReference" /></label>
               <label class="block"><span class="label">{{ 'URL étiquette' | translate }}</span><input class="input mt-1" [ngModel]="labelUrl()" (ngModelChange)="labelUrl.set($event)" name="labelUrl" /></label>
             </div>
+            @if (!isClosed(s)) {
             <div class="mt-4 flex justify-end">
               <button class="btn-primary" type="button" (click)="updateSelected()">{{ 'Enregistrer' | translate }}</button>
             </div>
@@ -135,6 +164,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                 <button class="btn-secondary btn-sm" type="button" (click)="addEvent()">{{ 'Ajouter' | translate }}</button>
               </div>
             </div>
+            }
             @if (s.trackingEvents?.length) {
               <div class="mt-4 space-y-1">
                 @for (event of s.trackingEvents; track event.id) {
@@ -267,6 +297,18 @@ export class B2bShipmentsComponent {
   readonly shipmentId = signal('');
   readonly orderId = signal('');
   readonly shipments = signal<ShipmentDto[]>([]);
+  readonly statuses: ShipmentDto['status'][] = ['ALLOCATED', 'LABEL_PURCHASED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED', 'EXCEPTION', 'VOIDED', 'CANCELLED'];
+  readonly statusFilter = signal<string>('');
+  readonly carrierFilter = signal('');
+  readonly syncing = signal(false);
+  readonly externalHttpUrl = externalHttpUrl;
+  readonly visibleShipments = computed(() => {
+    const status = this.statusFilter();
+    const carrier = this.carrierFilter().trim().toLowerCase();
+    return this.shipments().filter((s) =>
+      (!status || s.status === status) &&
+      (!carrier || `${s.carrier ?? ''} ${s.shippingMethod ?? ''} ${s.serviceName ?? ''}`.toLowerCase().includes(carrier)));
+  });
   readonly selected = signal<ShipmentDto | null>(null);
   readonly rates = signal<ShippingRateQuoteDto[]>([]);
   readonly selectedRate = signal<ShippingRateQuoteDto | null>(null);
@@ -484,6 +526,30 @@ export class B2bShipmentsComponent {
         this.toast.success(tr("Expédition mise à jour."));
       },
       error: (error: unknown) => this.toast.error(tr("Mise à jour impossible"), apiErrorMessage(error))
+    });
+  }
+
+  /** A voided or cancelled shipment is closed: the back refuses any change. */
+  isClosed(s: ShipmentDto): boolean {
+    return s.status === 'VOIDED' || s.status === 'CANCELLED';
+  }
+
+  syncTracking(): void {
+    const s = this.selected();
+    if (!s?.id || this.syncing()) return;
+    this.syncing.set(true);
+    this.admin.syncShipmentTracking(s.id).subscribe({
+      next: (updated) => {
+        this.syncing.set(false);
+        this.selected.set(updated);
+        this.fillForm(updated);
+        this.shipments.update((items) => items.map((x) => (x.id === updated.id ? updated : x)));
+        this.toast.success(tr("Suivi actualisé."));
+      },
+      error: (error: unknown) => {
+        this.syncing.set(false);
+        this.toast.error(tr("Actualisation impossible"), apiErrorMessage(error));
+      }
     });
   }
 
