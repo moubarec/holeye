@@ -15,13 +15,13 @@ import { FormsModule } from '@angular/forms';
   template: `
     <main class="flex min-h-screen items-center justify-center bg-ink-50 px-5 py-12">
       <section class="w-full max-w-md rounded-2xl border border-ink-200 bg-white p-8 shadow-sm">
-        <p class="eyebrow">{{ 'Vérification de l''adresse e-mail' | translate }}</p>
+        <p class="eyebrow">{{ "Vérification de l'adresse e-mail" | translate }}</p>
         <h1 class="mt-2 font-display text-2xl font-black text-ink-900">{{ 'Confirmez votre adresse' | translate }}</h1>
         @if (verified()) {
           <p class="mt-4 text-sm text-green-700">{{ 'Votre adresse e-mail est vérifiée. Vous pouvez vous connecter.' | translate }}</p>
           <a class="btn-primary mt-6 w-full" routerLink="/auth/login">{{ 'Aller à la connexion' | translate }}</a>
         } @else {
-          <p class="mt-4 text-sm text-ink-600">{{ 'Le lien ne sera utilisé qu''après votre confirmation.' | translate }}</p>
+          <p class="mt-4 text-sm text-ink-600">{{ "Le lien ne sera utilisé qu'après votre confirmation." | translate }}</p>
           @if (error()) {
             <p class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error() }}</p>
           }

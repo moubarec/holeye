@@ -434,14 +434,14 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                         <p class="mt-1 text-[10px] text-ink-500">{{ 'Recherche autour du code postal' | translate }} {{ draft().shippingAddress.postalCode || '—' }}.</p>
                         <select
                           class="input input-sm mt-2"
-                          [ngModel]="draft().pickupRelayId ?? ''"
+                          [ngModel]="relaySelection()"
                           (ngModelChange)="selectRelay($event)"
                           [disabled]="relaysLoading() || relays().length === 0"
                           name="pickupRelay"
                         >
                           <option value="">{{ 'Sélectionner un point relais…' | translate }}</option>
-                          @for (relay of relays(); track relay.id) {
-                            <option [value]="relay.id">{{ relay.name }} — {{ relay.addressLine1 }}, {{ relay.postalCode }} {{ relay.city }}</option>
+                          @for (relay of relays(); track relayKey(relay)) {
+                            <option [value]="relayKey(relay)">{{ relay.name }} — {{ relay.addressLine1 }}, {{ relay.postalCode }} {{ relay.city }}</option>
                           }
                         </select>
                         @if (!relaysLoading() && relays().length === 0) {
@@ -742,6 +742,16 @@ export class CheckoutComponent {
   readonly billingAddress = computed(() =>
     this.draft().sameBillingAddress ? this.draft().shippingAddress : this.draft().billingAddress
   );
+  /** Boxtal live relays have no DB id: fall back to their carrier code. */
+  relayKey(relay: PickupRelayDto): string {
+    return relay.id || relay.code || '';
+  }
+
+  readonly relaySelection = computed(() => {
+    const draft = this.draft();
+    return draft.pickupRelayId || draft.pickupRelayCode || '';
+  });
+
   readonly selectedShipping = computed(() => {
     const current = this.draft();
     return (
@@ -771,7 +781,7 @@ export class CheckoutComponent {
             billing.city.trim() &&
             billing.countryCode.trim()
         );
-    const relayValid = !this.selectedShipping().relay || Boolean(this.draft().pickupRelayId);
+    const relayValid = !this.selectedShipping().relay || Boolean(this.draft().pickupRelayId || this.draft().pickupRelayCode?.trim());
     return baseValid && billingValid && relayValid;
   });
   readonly paymentValid = computed(() => {
@@ -879,6 +889,14 @@ export class CheckoutComponent {
         this.refreshShippingOffers();
       }
     });
+    // Automatically load the relay points around the shipping address when the customer
+    // picks relay pickup or changes their postal code.
+    effect(() => {
+      const address = this.draft().shippingAddress;
+      if (this.selectedShipping().relay && address.countryCode && address.postalCode?.trim()) {
+        this.loadRelays();
+      }
+    });
   }
 
   patchDraft(patch: Partial<CheckoutDraft>): void {
@@ -932,9 +950,6 @@ export class CheckoutComponent {
       pickupRelayCode: option.relay ? this.draft().pickupRelayCode : undefined
     });
     this.refreshShippingOffers();
-    if (option.relay && this.draft().shippingAddress.postalCode.trim()) {
-      this.loadRelays();
-    }
   }
 
   loadRelays(): void {
@@ -947,7 +962,17 @@ export class CheckoutComponent {
       })
       .subscribe({
         next: (relays) => {
-          this.relays.set(relays ?? []);
+          const seen = new Set<string>();
+          this.relays.set((relays ?? []).filter((relay) => {
+            // Boxtal can return the same physical point several times (different networks
+            // or repeated content entries): dedupe by address first, then by code/id.
+            const address = `${relay.name ?? ''}|${relay.addressLine1 ?? ''}|${relay.postalCode ?? ''}|${relay.city ?? ''}`
+              .trim().toLowerCase();
+            const key = address.length > 3 ? address : this.relayKey(relay).toLowerCase();
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          }));
           this.relaysLoading.set(false);
         },
         error: (error: unknown) => {
@@ -958,11 +983,11 @@ export class CheckoutComponent {
       });
   }
 
-  selectRelay(relayId: string): void {
-    const relay = this.relays().find((item) => item.id === relayId);
+  selectRelay(relayKey: string): void {
+    const relay = this.relays().find((item) => this.relayKey(item) === relayKey);
     this.patchDraft({
-      pickupRelayId: relay?.id ?? undefined,
-      pickupRelayCode: relay?.code ?? undefined
+      pickupRelayId: relay?.id || undefined,
+      pickupRelayCode: relay?.code || undefined
     });
     this.refreshShippingOffers();
   }

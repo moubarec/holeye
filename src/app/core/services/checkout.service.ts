@@ -1,6 +1,6 @@
 import { tr } from '../i18n/translation.service';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, Subscription, finalize, forkJoin, tap, throwError } from "rxjs";
+import { Observable, Subscription, finalize, forkJoin, of, tap, throwError } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import { Api } from '../../api/api';
 import { randomUuid } from '../utils/uuid';
@@ -207,7 +207,10 @@ export class CheckoutService {
       }
     ];
 
-    if (request.deliveryMode === 'RELAY_PICKUP' && request.pickupRelayId) {
+    const relaySelected = request.deliveryMode === 'RELAY_PICKUP'
+      && (Boolean(request.pickupRelayId) || Boolean(request.pickupRelayCode?.trim()));
+    if (relaySelected) {
+      // Price the relay using the exact selected point (id or Boxtal code).
       requests.push({
         ...request,
         shippingCarrier: 'SERVER',
@@ -226,14 +229,20 @@ export class CheckoutService {
     this.lastOffersKey = key;
     this.offersSubscription?.unsubscribe();
 
-    this.offersSubscription = forkJoin(requests.map((body) => this.api.invoke(previewPricing, { body }))).subscribe({
-      next: (previews) => {
+    this.offersSubscription = forkJoin({
+      relays: this.findRelays({
+        countryCode: baseAddress.countryCode,
+        postalCode: baseAddress.postalCode
+      }).pipe(catchError(() => of([] as PickupRelayDto[]))),
+      previews: forkJoin(requests.map((body) => this.api.invoke(previewPricing, { body })))
+    }).subscribe({
+      next: ({ relays, previews }) => {
         const offers: ShippingOption[] = previews.map((preview, index) => {
           const body = requests[index];
           const relay = body.deliveryMode === 'RELAY_PICKUP';
           return {
             carrier: 'SERVEUR',
-            method: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Express") : tr("Standard"),
+            method: relay ? 'relay' : body.shippingMethod === "express" ? 'express' : 'standard',
             serviceCode: body.shippingServiceCode ?? 'STANDARD',
             label: relay ? tr("Point relais") : body.shippingMethod === "express" ? tr("Livraison express") : tr("Livraison standard"),
             description: relay
@@ -246,6 +255,27 @@ export class CheckoutService {
             relay
           };
         });
+        // Relay pickup is offered to every customer as soon as Boxtal/DB has points
+        // for their postal code - no manual sync or opt-in flag required.
+        if (relays.length > 0 && !offers.some((offer) => offer.relay)) {
+          let minFee: PickupRelayDto | undefined;
+          for (const relay of relays) {
+            if (relay.pickupFeeMinor == null) continue;
+            if (!minFee || relay.pickupFeeMinor < (minFee.pickupFeeMinor ?? Number.MAX_SAFE_INTEGER)) {
+              minFee = relay;
+            }
+          }
+          offers.push({
+            carrier: 'SERVEUR',
+            method: 'relay',
+            serviceCode: 'RELAY',
+            label: tr("Point relais"),
+            description: tr("Retrait en point relais. Tarif calculé selon le colis."),
+            estimated: tr("Selon le point relais"),
+            price: minFee ? minorToMajor(minFee.pickupFeeMinor, minFee.currency ?? undefined) ?? 0 : 0,
+            relay: true
+          });
+        }
         this.shippingOffers.set(offers);
         this.shippingOffersLoading.set(false);
       },

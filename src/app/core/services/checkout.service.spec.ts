@@ -7,6 +7,7 @@ import { CheckoutPricingPreviewDto, CheckoutRequest, CheckoutSessionView, OrderD
 import { checkoutSessionControllerConfirm as confirmFn } from '../../api/fn/checkout-session/checkout-session-controller-confirm';
 import { checkoutSessionControllerGetSession as getSessionFn } from '../../api/fn/checkout-session/checkout-session-controller-get-session';
 import { checkoutSessionControllerReview as reviewFn } from '../../api/fn/checkout-session/checkout-session-controller-review';
+import { shippingControllerGetRelays as getRelaysFn } from '../../api/fn/shipping/shipping-controller-get-relays';
 import { CheckoutService } from './checkout.service';
 
 function previewFor(method: string | undefined): CheckoutPricingPreviewDto {
@@ -37,6 +38,7 @@ function setup(
       if (Object.prototype.hasOwnProperty.call(responses, fn.PATH)) {
         return of(responses[fn.PATH]);
       }
+      if (fn.PATH === getRelaysFn.PATH) return of([]);
       return of(previewFor(params?.body?.shippingMethod));
     })
   };
@@ -59,19 +61,33 @@ describe('CheckoutService.fetchShippingOffers', () => {
 
     service.fetchShippingOffers(baseRequest);
 
-    expect(calls.map((c) => c.path)).toEqual(['/api/v1/cart/pricing-preview', '/api/v1/cart/pricing-preview']);
-    expect(calls.map((c) => c.body.shippingCarrier)).toEqual(['SERVER', 'SERVER']);
-    expect(calls.map((c) => c.body.shippingMethod)).toEqual(['standard', 'express']);
+    const previews = calls.filter((c) => c.path === '/api/v1/cart/pricing-preview');
+    expect(previews.map((c) => c.body.shippingCarrier)).toEqual(['SERVER', 'SERVER']);
+    expect(previews.map((c) => c.body.shippingMethod)).toEqual(['standard', 'express']);
     const offers = service.shippingOffers();
     expect(offers).toHaveLength(2);
-    expect(offers[0]).toMatchObject({ method: 'Standard', serviceCode: 'STANDARD', price: 6.9, relay: false });
-    expect(offers[1]).toMatchObject({ method: 'Express', serviceCode: 'EXPRESS', price: 12.9, relay: false });
+    expect(offers[0]).toMatchObject({ method: 'standard', serviceCode: 'STANDARD', price: 6.9, relay: false });
+    expect(offers[1]).toMatchObject({ method: 'express', serviceCode: 'EXPRESS', price: 12.9, relay: false });
     expect(service.shippingOffersLoading()).toBe(false);
     expect(service.shippingOffersError()).toBeNull();
   });
 
-  it('adds a relay offer in pickup mode', () => {
-    const { service, calls } = setup();
+  it('offers relay pickup automatically when points exist for the postal code', () => {
+    const { service } = setup('ok', {
+      [getRelaysFn.PATH]: [{ id: 'relay-1', code: 'BOXTAL-1', name: 'Relais 1' }]
+    });
+
+    service.fetchShippingOffers(baseRequest);
+
+    const offers = service.shippingOffers();
+    expect(offers).toHaveLength(3);
+    expect(offers[2]).toMatchObject({ method: 'relay', serviceCode: 'RELAY', price: 0, relay: true });
+  });
+
+  it('prices the selected DB relay in pickup mode', () => {
+    const { service, calls } = setup('ok', {
+      [getRelaysFn.PATH]: [{ id: 'relay-1', code: 'BOXTAL-1', name: 'Relais 1' }]
+    });
 
     service.fetchShippingOffers({
       ...baseRequest,
@@ -79,11 +95,27 @@ describe('CheckoutService.fetchShippingOffers', () => {
       pickupRelayId: 'relay-1'
     });
 
-    expect(calls).toHaveLength(3);
-    expect(calls[2].body).toMatchObject({ deliveryMode: 'RELAY_PICKUP', pickupRelayId: 'relay-1', shippingMethod: 'relay' });
+    const relayPreview = calls.find((c) => c.body?.deliveryMode === 'RELAY_PICKUP');
+    expect(relayPreview?.body).toMatchObject({ pickupRelayId: 'relay-1', shippingMethod: 'relay' });
     const offers = service.shippingOffers();
     expect(offers).toHaveLength(3);
-    expect(offers[2]).toMatchObject({ method: 'Point relais', serviceCode: 'RELAY', price: 4.9, relay: true });
+    expect(offers[2]).toMatchObject({ method: 'relay', serviceCode: 'RELAY', price: 4.9, relay: true });
+  });
+
+  it('prices a selected Boxtal relay identified only by code', () => {
+    const { service, calls } = setup('ok', {
+      [getRelaysFn.PATH]: [{ id: null, code: 'BOXTAL-1', name: 'Relais 1' }]
+    });
+
+    service.fetchShippingOffers({
+      ...baseRequest,
+      deliveryMode: 'RELAY_PICKUP',
+      pickupRelayCode: 'BOXTAL-1'
+    });
+
+    const relayPreview = calls.find((c) => c.body?.deliveryMode === 'RELAY_PICKUP');
+    expect(relayPreview?.body).toMatchObject({ pickupRelayCode: 'BOXTAL-1', shippingMethod: 'relay' });
+    expect(service.shippingOffers()[2]).toMatchObject({ price: 4.9, relay: true });
   });
 
   it('does not call the backend without a complete shipping address', () => {
