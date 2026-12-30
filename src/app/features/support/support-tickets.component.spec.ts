@@ -11,6 +11,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupportTicketDto } from '../../api/models';
 import { SupportTicketService } from '../../core/services/support-ticket.service';
+import { TicketAttachmentService } from '../../core/services/ticket-attachment.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SupportTicketsComponent } from './support-tickets.component';
 
@@ -37,6 +38,7 @@ function setup() {
       { provide: ChangeDetectionScheduler, useValue: { notify: () => undefined, runningTick: false } },
       { provide: DestroyRef, useValue: { onDestroy: vi.fn() } },
       { provide: SupportTicketService, useValue: ticketsStub },
+      { provide: TicketAttachmentService, useValue: { items: signal([]), load: vi.fn(() => of([])) } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }
     ]
   });

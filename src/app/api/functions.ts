@@ -121,6 +121,10 @@ export type { B2BCompanyProfileControllerSetKybStatus$Params as B2BCompanyProfil
 export { b2BCompanyProfileControllerSetKybStatus as b2BCompanyProfileControllerSetKybStatus } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-set-kyb-status';
 export type { B2BCompanyProfileControllerGetForUserAdmin$Params as B2BCompanyProfileControllerGetForUserAdmin$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get-for-user-admin';
 export { b2BCompanyProfileControllerGetForUserAdmin as b2BCompanyProfileControllerGetForUserAdmin } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get-for-user-admin';
+export type { ProductPriceTierControllerList$Params as ProductPriceTierControllerList$Params } from './fn/product-price-tiers/product-price-tier-controller-list';
+export { productPriceTierControllerList as productPriceTierControllerList } from './fn/product-price-tiers/product-price-tier-controller-list';
+export type { ProductPriceTierControllerReplace$Params as ProductPriceTierControllerReplace$Params } from './fn/product-price-tiers/product-price-tier-controller-replace';
+export { productPriceTierControllerReplace as productPriceTierControllerReplace } from './fn/product-price-tiers/product-price-tier-controller-replace';
 export type { ProductControllerGetById$Params as ProductControllerGetById$Params } from './fn/products/product-controller-get-by-id';
 export { productControllerGetById as productControllerGetById } from './fn/products/product-controller-get-by-id';
 export type { ProductControllerUpdate$Params as ProductControllerUpdate$Params } from './fn/products/product-controller-update';
@@ -543,8 +547,14 @@ export type { SupportTicketControllerGetMessages$Params as SupportTicketControll
 export { supportTicketControllerGetMessages as supportTicketControllerGetMessages } from './fn/tickets/support-ticket-controller-get-messages';
 export type { SupportTicketControllerAddMessage$Params as SupportTicketControllerAddMessage$Params } from './fn/tickets/support-ticket-controller-add-message';
 export { supportTicketControllerAddMessage as supportTicketControllerAddMessage } from './fn/tickets/support-ticket-controller-add-message';
+export type { SupportTicketControllerAddAttachment$Params as SupportTicketControllerAddAttachment$Params } from './fn/tickets/support-ticket-controller-add-attachment';
+export { supportTicketControllerAddAttachment as supportTicketControllerAddAttachment } from './fn/tickets/support-ticket-controller-add-attachment';
 export type { SupportTicketControllerGetTicket$Params as SupportTicketControllerGetTicket$Params } from './fn/tickets/support-ticket-controller-get-ticket';
 export { supportTicketControllerGetTicket as supportTicketControllerGetTicket } from './fn/tickets/support-ticket-controller-get-ticket';
+export type { SupportTicketControllerListAttachments$Params as SupportTicketControllerListAttachments$Params } from './fn/tickets/support-ticket-controller-list-attachments';
+export { supportTicketControllerListAttachments as supportTicketControllerListAttachments } from './fn/tickets/support-ticket-controller-list-attachments';
+export type { SupportTicketControllerDownloadAttachment$Params as SupportTicketControllerDownloadAttachment$Params } from './fn/tickets/support-ticket-controller-download-attachment';
+export { supportTicketControllerDownloadAttachment as supportTicketControllerDownloadAttachment } from './fn/tickets/support-ticket-controller-download-attachment';
 export type { SupportOrderControllerRefund$Params as SupportOrderControllerRefund$Params } from './fn/support-orders/support-order-controller-refund';
 export { supportOrderControllerRefund as supportOrderControllerRefund } from './fn/support-orders/support-order-controller-refund';
 export type { SupportOrderControllerMessages$Params as SupportOrderControllerMessages$Params } from './fn/support-orders/support-order-controller-messages';

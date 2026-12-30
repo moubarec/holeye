@@ -201,6 +201,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Group price',
     'price_source.group_variant': 'Group variant price',
     'price_source.promotion': 'Promotion',
+
+    'price_source.volume_tier': 'Volume price',
     'universe.jewelry.label': '316L Findings & Jewellery',
     'universe.jewelry.short_label': '316L Findings',
     'universe.jewelry.description': 'Chains, clasps, findings and supplies in 316L stainless steel.',
@@ -401,6 +403,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Prix groupe',
     'price_source.group_variant': 'Prix groupe variante',
     'price_source.promotion': 'Promotion',
+
+    'price_source.volume_tier': 'Prix dégressif',
     'universe.jewelry.label': 'Apprêts & Bijouterie 316L',
     'universe.jewelry.short_label': 'Apprêts 316L',
     'universe.jewelry.description': 'Chaînes, fermoirs, apprêts et fournitures en acier inoxydable 316L.',
@@ -588,6 +592,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Gruppenpreis',
     'price_source.group_variant': 'Gruppenpreis Variante',
     'price_source.promotion': 'Aktion',
+
+    'price_source.volume_tier': 'Staffelpreis',
     'universe.jewelry.label': '316L-Findings & Schmuck',
     'universe.jewelry.short_label': '316L-Findings',
     'universe.jewelry.description': 'Ketten, Verschlüsse, Findings und Zubehör aus 316L-Edelstahl.',
@@ -773,6 +779,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Precio grupo',
     'price_source.group_variant': 'Precio grupo variante',
     'price_source.promotion': 'Promoción',
+
+    'price_source.volume_tier': 'Precio por volumen',
     'universe.jewelry.label': 'Hallazgos y bisutería 316L',
     'universe.jewelry.short_label': 'Hallazgos 316L',
     'universe.jewelry.description': 'Cadenas, cierres, hallazgos y suministros en acero inoxidable 316L.',
@@ -958,6 +966,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Prezzo gruppo',
     'price_source.group_variant': 'Prezzo gruppo variante',
     'price_source.promotion': 'Promozione',
+
+    'price_source.volume_tier': 'Prezzo a scaglioni',
     'universe.jewelry.label': 'Minuterie e bigiotteria 316L',
     'universe.jewelry.short_label': 'Minuterie 316L',
     'universe.jewelry.description': 'Catene, chiusure, minuterie e forniture in acciaio inossidabile 316L.',
@@ -1143,6 +1153,8 @@ const MESSAGES: Record<LangCode, Messages> = {
     'price_source.group': 'Groepsprijs',
     'price_source.group_variant': 'Groepsprijs variant',
     'price_source.promotion': 'Promotie',
+
+    'price_source.volume_tier': 'Staffelprijs',
     'universe.jewelry.label': '316L-hangertjes & sieraden',
     'universe.jewelry.short_label': '316L-benodigdheden',
     'universe.jewelry.description': 'Kettingen, sluitingen, benodigdheden en fournituren in 316L roestvrij staal.',

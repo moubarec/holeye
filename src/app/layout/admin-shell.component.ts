@@ -1,6 +1,8 @@
 import { tr } from '../core/i18n/translation.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { LocaleService } from '../core/services/locale.service';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { adminRoles, moderationRoles, supportRoles } from '../core/auth/role.guard';
 import { AdminB2bService } from '../core/services/admin-b2b.service';
@@ -20,7 +22,7 @@ interface AdminNavItem {
 @Component({
   selector: "app-admin-shell",
   standalone: true,
-  imports: [TranslatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [TranslatePipe, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-screen bg-ink-50 lg:grid lg:grid-cols-[16rem_1fr]">
@@ -94,7 +96,22 @@ interface AdminNavItem {
             <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-400">{{ 'Administration' | translate }}</p>
             <p class="truncate font-display text-sm font-bold text-ink-900">{{ headerSubtitle() }}</p>
           </div>
-          <div class="ml-auto hidden items-center gap-4 text-xs text-ink-600 sm:flex">
+          <div class="ml-auto flex items-center rounded-xl border border-ink-200 bg-ink-50 p-0.5">
+            <select
+              id="adminLanguageSelect"
+              class="cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-[11px] font-bold text-ink-700 outline-none transition hover:bg-ink-100 focus:bg-ink-100"
+              [attr.aria-label]="'shell.language' | translate"
+              [ngModel]="locale.language()"
+              (ngModelChange)="locale.setLanguage($event)"
+              (focus)="locale.load()"
+              name="adminLanguage"
+            >
+              @for (lang of locale.locales(); track lang.code) {
+                <option [value]="lang.code">{{ lang.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="hidden items-center gap-4 text-xs text-ink-600 sm:flex">
             <span class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{{ 'Connecté' | translate }}</span>
             <span class="rounded-full border border-ink-200 px-2.5 py-1 font-semibold">{{ admin.negotiatedPriceCount() }} {{ 'tarifs négociés' | translate }}</span>
             <a routerLink="/" class="btn-outline btn-sm">{{ 'Voir la boutique' | translate }}</a>
@@ -112,6 +129,7 @@ export class AdminShellComponent {
   readonly auth = inject(AuthService);
   readonly admin = inject(AdminB2bService);
   readonly site = inject(SiteSettingsService);
+  readonly locale = inject(LocaleService);
   private readonly router = inject(Router);
 
   readonly sidebarOpen = signal(false);
@@ -150,6 +168,7 @@ export class AdminShellComponent {
 
   constructor() {
     this.site.load();
+    this.locale.load();
     // The user kept in localStorage is only a first paint: the server copy (role, name) always wins.
     if (this.auth.isAuthenticated()) this.auth.loadProfile().subscribe({ error: () => undefined });
     if (this.auth.isAdmin()) this.admin.loadAll();

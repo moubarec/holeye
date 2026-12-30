@@ -334,6 +334,7 @@ export function priceSourceLabel(source: string | undefined): { label: string; t
       ? { label: 'Prix groupe variante', tone: 'bg-steel-100 text-steel-800', key: 'price_source.group_variant' }
       : { label: 'Prix groupe', tone: 'bg-steel-100 text-steel-800', key: 'price_source.group' };
   }
+  if (normalized.includes('VOLUME')) return { label: 'Prix dégressif', tone: 'bg-emerald-100 text-emerald-700', key: 'price_source.volume_tier' };
   if (normalized.includes('PROMO')) return { label: 'Promotion', tone: 'bg-red-100 text-red-700', key: 'price_source.promotion' };
   return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600', key: 'price_source.catalog' };
 }
