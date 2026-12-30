@@ -373,7 +373,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
         <div class="border-t border-ink-100">
           <div class="container-page flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-ink-400">
             <span>© {{ year }} {{ site.legalName() }} — {{ 'Tous droits réservés.' | translate }}</span>
-            <nav class="flex flex-wrap gap-x-4 gap-y-1" aria-label="Informations légales">
+            <nav class="flex flex-wrap gap-x-4 gap-y-1" [attr.aria-label]="'Informations légales' | translate">
               <a routerLink="/legal/mentions" class="hover:text-ink-700">{{ 'Mentions légales' | translate }}</a>
               <a routerLink="/legal/cgv" class="hover:text-ink-700">{{ 'CGV' | translate }}</a>
               <a routerLink="/legal/confidentialite" class="hover:text-ink-700">{{ 'Confidentialité' | translate }}</a>

@@ -60,7 +60,7 @@ import { OrderDto } from '../../../api/models';
                   <app-status-badge kind="order" [status]="order.status" />
                 </div>
               </button>
-            } @empty { <p class="p-4 text-sm text-ink-500">{{ support.orderLoading() ? 'Chargement…' : t('Aucune commande.') }}</p> }
+            } @empty { <p class="p-4 text-sm text-ink-500">{{ support.orderLoading() ? t('Chargement…') : t('Aucune commande.') }}</p> }
           </div>
           <div class="flex items-center justify-between gap-2 border-t border-ink-200 px-4 py-2 text-[10px] text-ink-500">
             <span>{{ 'Page' | translate }} {{ support.orderPage() + 1 }} / {{ support.orderTotalPages() }} · {{ support.orderTotalElements() }} {{ 'commandes' | translate }}</span>

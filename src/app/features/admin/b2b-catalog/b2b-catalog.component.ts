@@ -304,7 +304,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
                   <span class="block truncate font-medium text-ink-900">{{ variant.sku }}</span>
                   <span class="block truncate text-ink-500">{{ variantAttributesLabel(variant) }}</span>
                 </span>
-                <span class="tabular-nums text-ink-600">{{ variant.priceMinor != null ? moneyMinor(variant.priceMinor, variant.currency || product.currency) : 'prix produit' }}</span>
+                <span class="tabular-nums text-ink-600">{{ variant.priceMinor != null ? moneyMinor(variant.priceMinor, variant.currency || product.currency) : ('prix produit' | translate) }}</span>
                 <span class="tabular-nums text-ink-600">{{ 'stock' | translate }} {{ numberFr(variant.stock ?? 0) }}</span>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="variant.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ variant.isActive ? t('Active') : t('Inactive') }}</span>
                 <span class="flex gap-1">

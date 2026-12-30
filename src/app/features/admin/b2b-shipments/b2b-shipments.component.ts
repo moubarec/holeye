@@ -52,7 +52,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                   <option value="CHEAPEST">{{ 'Le moins cher' | translate }}</option>
                   <option value="FASTEST">{{ 'Le plus rapide' | translate }}</option>
                 </select>
-                <button class="btn-secondary btn-xs" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : t('Recalculer') }}</button>
+                <button class="btn-secondary btn-xs" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? t('Calcul…') : t('Recalculer') }}</button>
               </div>
             </div>
           </div>
@@ -83,7 +83,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
           }
         </div>
       } @else if (orderId().trim()) {
-        <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? 'Calcul…' : t('Simuler les tarifs d’expédition') }}</button>
+        <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? t('Calcul…') : t('Simuler les tarifs d’expédition') }}</button>
       }
 
       <div class="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
@@ -131,7 +131,7 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
                   <a class="btn-outline btn-xs" [href]="tracking" target="_blank" rel="noopener noreferrer">{{ 'Suivre le colis' | translate }}</a>
                 }
                 @if (!isClosed(s)) {
-                  <button class="btn-outline btn-xs" type="button" [disabled]="syncing()" (click)="syncTracking()">{{ syncing() ? 'Actualisation…' : t('Actualiser le suivi') }}</button>
+                  <button class="btn-outline btn-xs" type="button" [disabled]="syncing()" (click)="syncTracking()">{{ syncing() ? t('Actualisation…') : t('Actualiser le suivi') }}</button>
                   <button class="btn-outline btn-xs text-red-600" type="button" (click)="voidSelected()">{{ 'Annuler l’expédition' | translate }}</button>
                 }
               </div>

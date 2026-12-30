@@ -261,7 +261,7 @@ interface InventorySection {
             <input class="input input-sm mt-1 font-mono" [placeholder]="t('ex : 550e8400-e29b-41d4-a716-446655440000')" [ngModel]="productIdInput()" (ngModelChange)="productIdInput.set($event)" name="productIdInput" />
           </label>
           <button class="btn-secondary btn-sm" type="button" [disabled]="inventory.productLoading() || !productIdInput().trim()" (click)="loadProductStock()">
-            {{ inventory.productLoading() ? 'Chargement…' : t('Rechercher') }}
+            {{ inventory.productLoading() ? t('Chargement…') : t('Rechercher') }}
           </button>
         </div>
         @if (inventory.productStock().length > 0) {

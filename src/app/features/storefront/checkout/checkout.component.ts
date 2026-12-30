@@ -456,7 +456,7 @@ const MANUAL_OPTIONS: ManualPaymentOption[] = [
                         <div class="flex items-center justify-between gap-2">
                           <p class="label mb-0">{{ 'Point relais' | translate }}</p>
                           <button type="button" class="text-[11px] font-bold text-ink-600 hover:text-ink-900" [disabled]="relaysLoading()" (click)="loadRelays()">
-                            {{ relaysLoading() ? 'Recherche…' : t('Rechercher') }}
+                            {{ relaysLoading() ? t('Recherche…') : t('Rechercher') }}
                           </button>
                         </div>
                         <p class="mt-1 text-[10px] text-ink-500">{{ 'Recherche autour du code postal' | translate }} {{ draft().shippingAddress.postalCode || '—' }}.</p>

@@ -34,7 +34,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
               <div class="sm:col-span-2"><label class="label" for="ps-phone">{{ 'Téléphone' | translate }}</label><input id="ps-phone" class="input" [ngModel]="phone()" (ngModelChange)="phone.set($event)" name="phone" /></div>
               <div><label class="label" for="ps-language">{{ 'Langue' | translate }}</label><select id="ps-language" class="input" [value]="language()" (change)="applyLanguage($any($event.target).value)" name="language"><option value="fr" [selected]="language() === 'fr'">Français</option><option value="en" [selected]="language() === 'en'">English</option><option value="de" [selected]="language() === 'de'">Deutsch</option><option value="es" [selected]="language() === 'es'">Español</option><option value="it" [selected]="language() === 'it'">Italiano</option><option value="nl" [selected]="language() === 'nl'">Nederlands</option></select></div>
               <div><label class="label" for="ps-currency">{{ 'Devise' | translate }}</label><select id="ps-currency" class="input" [value]="currency()" (change)="applyCurrency($any($event.target).value)" name="currency"><option value="EUR" [selected]="currency() === 'EUR'">EUR €</option><option value="USD" [selected]="currency() === 'USD'">USD $</option><option value="GBP" [selected]="currency() === 'GBP'">GBP £</option><option value="CHF" [selected]="currency() === 'CHF'">CHF</option></select></div>
-              <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? 'Enregistrement…' : t('Enregistrer le profil') }}</button></div>
+              <div class="sm:col-span-2"><button class="btn-primary" type="submit" [disabled]="savingProfile()">{{ savingProfile() ? t('Enregistrement…') : t('Enregistrer le profil') }}</button></div>
             </form>
           </section>
 
@@ -76,7 +76,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
               <form class="mt-3 space-y-3" (submit)="saveEmail($event)">
                 <div><label class="label" for="ps-newEmail">{{ 'Nouvel e-mail' | translate }}</label><input id="ps-newEmail" class="input" type="email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" name="newEmail" required /></div>
                 <div><label class="label" for="ps-emailPassword">{{ 'Mot de passe actuel' | translate }}</label><input id="ps-emailPassword" class="input" type="password" [ngModel]="emailPassword()" (ngModelChange)="emailPassword.set($event)" name="emailPassword" required /></div>
-                <button class="btn-secondary" type="submit" [disabled]="savingEmail()">{{ savingEmail() ? 'Envoi…' : t('Demander le changement') }}</button>
+                <button class="btn-secondary" type="submit" [disabled]="savingEmail()">{{ savingEmail() ? t('Envoi…') : t('Demander le changement') }}</button>
               </form>
             </div>
           </section>
@@ -96,7 +96,7 @@ import { NotificationPreferenceDto } from '../../../api/models';
 
             @if (!auth.user()?.isMfaEnabled) {
               <div class="mt-3 space-y-2.5">
-                <button class="btn-secondary" type="button" (click)="setupMfa()" [disabled]="mfaBusy()">{{ mfaBusy() ? 'Préparation…' : t('Configurer la MFA') }}</button>
+                <button class="btn-secondary" type="button" (click)="setupMfa()" [disabled]="mfaBusy()">{{ mfaBusy() ? t('Préparation…') : t('Configurer la MFA') }}</button>
                 @if (mfaSecret()) {
                   <div class="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs">
                     <p class="font-semibold text-ink-800">{{ 'Ajoutez ce compte dans votre application d’authentification' | translate }}</p>

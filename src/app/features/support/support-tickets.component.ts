@@ -45,7 +45,7 @@ import { TicketAttachmentLinksComponent, TicketFilePickerComponent } from '../..
                   <option value="URGENT">{{ 'Urgente' | translate }}</option>
                 </select>
               </div>
-              <button class="btn-primary" type="submit" [disabled]="tickets.saving()">{{ tickets.saving() ? 'Création…' : t('Créer le ticket') }}</button>
+              <button class="btn-primary" type="submit" [disabled]="tickets.saving()">{{ tickets.saving() ? t('Création…') : t('Créer le ticket') }}</button>
             </form>
           </div>
 

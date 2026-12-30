@@ -153,7 +153,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
             @if (orders.hasMore()) {
               <div class="flex justify-center pt-2">
                 <button type="button" class="btn-outline" [disabled]="orders.loading()" (click)="orders.loadMore()">
-                  {{ orders.loading() ? 'Chargement…' : t('Charger plus') }}
+                  {{ orders.loading() ? t('Chargement…') : t('Charger plus') }}
                 </button>
               </div>
             }

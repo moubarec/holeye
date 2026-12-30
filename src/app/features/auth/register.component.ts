@@ -57,7 +57,7 @@ import { IconComponent } from '../../shared/components/icon.component';
               </span>
             </label>
             <div class="sm:col-span-2">
-              <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? 'Création…' : t('Créer mon compte') }}</button>
+              <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? t('Création…') : t('Créer mon compte') }}</button>
             </div>
           </form>
           <p class="mt-5 text-center text-xs text-ink-500">{{ 'Déjà un compte ?' | translate }}<a routerLink="/auth/login" class="link">{{ 'Se connecter' | translate }}</a></p>

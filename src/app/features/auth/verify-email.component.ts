@@ -27,7 +27,7 @@ import { FormsModule } from '@angular/forms';
           }
           @if (token) {
             <button class="btn-primary mt-6 w-full" type="button" [disabled]="submitting()" (click)="confirm()">
-              {{ submitting() ? 'Vérification…' : t('Confirmer mon adresse e-mail') }}
+              {{ submitting() ? t('Vérification…') : t('Confirmer mon adresse e-mail') }}
             </button>
           }
 
@@ -35,7 +35,7 @@ import { FormsModule } from '@angular/forms';
             <p class="text-xs font-semibold text-ink-700">{{ 'Lien manquant ou expiré ?' | translate }}</p>
             <form class="mt-3 space-y-3" (submit)="resend($event)">
               <input class="input" type="email" name="email" placeholder="prenom@entreprise.fr" [ngModel]="email()" (ngModelChange)="email.set($event)" />
-              <button class="btn-secondary w-full" type="submit" [disabled]="resending()">{{ resending() ? 'Envoi…' : t('Renvoyer un lien') }}</button>
+              <button class="btn-secondary w-full" type="submit" [disabled]="resending()">{{ resending() ? t('Envoi…') : t('Renvoyer un lien') }}</button>
             </form>
             @if (resent()) { <p class="mt-2 text-xs text-green-700">{{ 'Si un compte correspond, un nouveau lien a été envoyé.' | translate }}</p> }
           </div>

@@ -46,7 +46,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
             @if (error()) {
               <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error() }}</div>
             }
-            <button class="btn-primary" type="submit" [disabled]="submitting()">{{ submitting() ? 'Envoi…' : t('Envoyer le message') }}</button>
+            <button class="btn-primary" type="submit" [disabled]="submitting()">{{ submitting() ? t('Envoi…') : t('Envoyer le message') }}</button>
           </form>
         }
       </div>
