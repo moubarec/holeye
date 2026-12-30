@@ -5378,12 +5378,12 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "it": "Spese di spedizione escluse · IVA",
     "nl": "Exclusief verzendkosten · BTW"
   },
-  "IBAN communiqué sur facture, expédition à réception.": {
-    "en": "IBAN communicated on invoice, dispatch upon receipt.",
-    "de": "IBAN wird auf der Rechnung mitgeteilt, Versand erfolgt nach Erhalt.",
-    "es": "IBAN comunicado en factura, envío al recibir.",
-    "it": "IBAN comunicato in fattura, spedizione al ricevimento.",
-    "nl": "IBAN meegedeeld op factuur, verzending bij ontvangst."
+  "Coordonnées bancaires envoyées par e-mail et affichées dans votre commande, expédition à réception du paiement.": {
+    "en": "Bank details sent by e-mail and shown in your order, shipped once payment is received.",
+    "de": "Bankdaten werden per E-Mail gesendet und in Ihrer Bestellung angezeigt; Versand nach Zahlungseingang.",
+    "es": "Datos bancarios enviados por correo electrónico y mostrados en su pedido; envío al recibir el pago.",
+    "it": "Dati bancari inviati via e-mail e mostrati nel tuo ordine; spedizione al ricevimento del pagamento.",
+    "nl": "Bankgegevens per e-mail verzonden en weergegeven in uw bestelling; verzending na ontvangst van de betaling."
   },
   "ID assigné": {
     "en": "Assigned ID",
@@ -11947,7 +11947,7 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
   "Virement bancaire": {
     "en": "Bank transfer",
     "de": "Banküberweisung",
-    "es": "transferencia bancaria",
+    "es": "Transferencia bancaria",
     "it": "Bonifico bancario",
     "nl": "Bankoverschrijving"
   },

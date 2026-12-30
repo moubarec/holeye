@@ -27,6 +27,7 @@ export type { AuthRequest } from './models/auth-request';
 export type { AuthResponse } from './models/auth-response';
 export type { B2BCompanyProfileDto } from './models/b-2-b-company-profile-dto';
 export type { B2BCompanyProfileDtoRequest } from './models/b-2-b-company-profile-dto-request';
+export type { BankTransferInstructionsDto } from './models/bank-transfer-instructions-dto';
 export type { BoxtalConfigDto } from './models/boxtal-config-dto';
 export type { BoxtalRelaySyncRequest } from './models/boxtal-relay-sync-request';
 export type { BrandDto } from './models/brand-dto';

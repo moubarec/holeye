@@ -100,6 +100,20 @@ describe('TranslationService', () => {
     expect(tr('login.headline')).toContain('Your 316L findings');
   });
 
+  it('translates the deferred bank-transfer copy and payment instruction labels in every language', () => {
+    service.setLanguage('fr');
+    expect(tr('checkout.manual.wire_transfer.description')).toBe(
+      'Coordonnées bancaires envoyées par e-mail et affichées dans votre commande, expédition à réception du paiement.');
+    expect(tr('checkout.bank_transfer.title')).toBe('Virement bancaire');
+    service.setLanguage('en');
+    expect(contentDefault('en', 'checkout.bank_transfer.title')).toBe('Bank transfer');
+    expect(contentDefault('en', 'checkout.bank_transfer.reference')).toBe('Reference to include');
+    expect(contentDefault('de', 'checkout.bank_transfer.title')).toBe('Banküberweisung');
+    expect(contentDefault('es', 'checkout.bank_transfer.title')).toBe('Transferencia bancaria');
+    expect(contentDefault('it', 'checkout.bank_transfer.title')).toBe('Bonifico bancario');
+    expect(contentDefault('nl', 'checkout.bank_transfer.title')).toBe('Bankoverschrijving');
+  });
+
   it("n'applique une personnalisation qu'à la langue concernée", () => {
     setContentOverrides({ 'cart.quote_submit@fr': 'Demander un devis' });
     service.setLanguage('en');

@@ -16,6 +16,9 @@ import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { money, moneyMinor, numberFr } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
+import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
+import { sortRelaysByDistance } from '../../../core/utils/relay-distance';
+import { relayCarrierLabel } from '../../../core/utils/relay-carrier';
 import {
   CheckoutDraft,
   ManualPaymentOption,
@@ -27,6 +30,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { BankTransferInstructionsComponent } from '../../../shared/components/bank-transfer-instructions.component';
 
 @Component({
   selector: "app-checkout",
@@ -36,7 +40,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
     IconComponent,
     VatNoticeComponent,
     StatusBadgeComponent,
-    EmptyStateComponent],
+    EmptyStateComponent,
+    BankTransferInstructionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6 pb-28 lg:pb-6">
@@ -211,14 +216,20 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                   <p class="font-display text-lg font-black tabular-nums text-ink-900">{{ moneyMinor(order.totalMinor, order.currency) }}</p>
                 </div>
               </div>
-              <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
-                <p class="font-semibold text-ink-800">{{ 'Prochaines étapes' | translate }}</p>
-                <p class="mt-1">{{ 'cart.confirmation_notice' | translate }}</p>
-              </div>
+              @if (order.bankTransferInstructions) {
+                <app-bank-transfer-instructions [instructions]="order.bankTransferInstructions" />
+              } @else {
+                <div class="rounded-xl bg-ink-50 p-3 text-xs leading-relaxed text-ink-600">
+                  <p class="font-semibold text-ink-800">{{ 'Prochaines étapes' | translate }}</p>
+                  <p class="mt-1">{{ 'cart.confirmation_notice' | translate }}</p>
+                </div>
+              }
               <div class="flex flex-wrap gap-2">
                 <a routerLink="/account/orders" class="btn-primary">{{ 'Voir mes commandes' | translate }}</a>
-                <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
-                  <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
+                @if (isInvoiceAvailable(order.status)) {
+                  <button type="button" class="btn-outline" (click)="downloadInvoice(order.id)">
+                    <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
+                }
                 <a routerLink="/catalog" class="btn-ghost">{{ 'Continuer mes achats' | translate }}</a>
               </div>
             </div>
@@ -432,18 +443,63 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
                           </button>
                         </div>
                         <p class="mt-1 text-[10px] text-ink-500">{{ 'Recherche autour du code postal' | translate }} {{ draft().shippingAddress.postalCode || '—' }}.</p>
-                        <select
-                          class="input input-sm mt-2"
-                          [ngModel]="relaySelection()"
-                          (ngModelChange)="selectRelay($event)"
-                          [disabled]="relaysLoading() || relays().length === 0"
-                          name="pickupRelay"
-                        >
-                          <option value="">{{ 'Sélectionner un point relais…' | translate }}</option>
-                          @for (relay of relays(); track relayKey(relay)) {
-                            <option [value]="relayKey(relay)">{{ relay.name }} — {{ relay.addressLine1 }}, {{ relay.postalCode }} {{ relay.city }}</option>
+                        <div class="relative mt-2">
+                          <button
+                            type="button"
+                            class="input input-sm flex w-full items-center gap-2 text-left"
+                            aria-haspopup="listbox"
+                            [attr.aria-expanded]="relayMenuOpen()"
+                            [disabled]="relaysLoading() || relays().length === 0"
+                            (click)="toggleRelayMenu()"
+                            (keydown.escape)="relayMenuOpen.set(false)"
+                          >
+                            @if (selectedRelayOption(); as option) {
+                              <span class="min-w-0 flex-1 truncate">
+                                @if (relayCarrier(option.relay.provider); as carrier) {
+                                  <span class="font-semibold text-ink-900">{{ carrier }}</span>
+                                  <span class="text-ink-400"> · </span>
+                                }
+                                <span class="text-ink-700">{{ option.relay.name }}</span>
+                              </span>
+                              @if (option.distanceKm !== null) {
+                                <span class="shrink-0 font-bold tabular-nums text-ink-900">≈ {{ numberFr(option.distanceKm, 1) }} km</span>
+                              }
+                            } @else {
+                              <span class="min-w-0 flex-1 truncate text-ink-400">{{ 'Sélectionner un point relais…' | translate }}</span>
+                            }
+                            <app-icon name="chevron-down" [size]="14" class="shrink-0 text-ink-500 transition" [class.rotate-180]="relayMenuOpen()" />
+                          </button>
+                          @if (relayMenuOpen()) {
+                            <ul role="listbox" class="mt-1 max-h-72 space-y-1 overflow-y-auto rounded-xl border border-ink-200 bg-white p-1 shadow-card">
+                              @for (option of relayOptions(); track relayKey(option.relay)) {
+                                <li>
+                                  <button
+                                    type="button"
+                                    role="option"
+                                    [attr.aria-selected]="relayKey(option.relay) === relaySelection()"
+                                    class="flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left text-xs transition"
+                                    [class]="relayKey(option.relay) === relaySelection() ? 'bg-ink-100 ring-1 ring-inset ring-ink-300' : 'hover:bg-ink-50'"
+                                    (click)="selectRelay(relayKey(option.relay))"
+                                  >
+                                    <span class="flex w-full items-center gap-2">
+                                      <span class="min-w-0 flex-1 truncate">
+                                        @if (relayCarrier(option.relay.provider); as carrier) {
+                                          <span class="font-semibold text-ink-900">{{ carrier }}</span>
+                                          <span class="text-ink-400"> · </span>
+                                        }
+                                        <span class="text-ink-800">{{ option.relay.name }}</span>
+                                      </span>
+                                      @if (option.distanceKm !== null) {
+                                        <span class="shrink-0 font-bold tabular-nums text-ink-900">≈ {{ numberFr(option.distanceKm, 1) }} km</span>
+                                      }
+                                    </span>
+                                    <span class="block w-full truncate text-[10px] text-ink-500">{{ option.relay.addressLine1 ? option.relay.addressLine1 + ', ' : '' }}{{ option.relay.postalCode }} {{ option.relay.city }}</span>
+                                  </button>
+                                </li>
+                              }
+                            </ul>
                           }
-                        </select>
+                        </div>
                         @if (!relaysLoading() && relays().length === 0) {
                           <p class="mt-1 text-[10px] text-ink-400">{{ 'Aucun point relais trouvé pour ce code postal. Lancez une recherche ou choisissez la livraison à domicile.' | translate }}</p>
                         }
@@ -719,11 +775,14 @@ export class CheckoutComponent {
   readonly moneyMinor = moneyMinor;
   readonly orderLabel = orderLabel;
   readonly numberFr = numberFr;
+  readonly relayCarrier = relayCarrierLabel;
+  readonly isInvoiceAvailable = isInvoiceAvailable;
 
   readonly draft = signal<CheckoutDraft>(this.initialDraft());
   private readonly hydrated = signal(false);
   readonly relays = signal<PickupRelayDto[]>([]);
   readonly relaysLoading = signal(false);
+  readonly relayMenuOpen = signal(false);
   private readonly stripeContainer = viewChild<ElementRef<HTMLDivElement>>("stripeContainer");
   /** Saved address chosen: its fields stay folded until the customer asks to edit them. */
   readonly manualShipping = signal(false);
@@ -751,6 +810,22 @@ export class CheckoutComponent {
     const draft = this.draft();
     return draft.pickupRelayId || draft.pickupRelayCode || '';
   });
+
+  /** Relay list ordered by approximate distance from the searched postal code. */
+  readonly relayOptions = computed(() =>
+    sortRelaysByDistance(this.relays(), this.draft().shippingAddress.postalCode)
+  );
+
+  readonly selectedRelayOption = computed(() => {
+    const selection = this.relaySelection();
+    if (!selection) return null;
+    return this.relayOptions().find((option) => this.relayKey(option.relay) === selection) ?? null;
+  });
+
+  toggleRelayMenu(): void {
+    if (this.relaysLoading() || this.relays().length === 0) return;
+    this.relayMenuOpen.update((open) => !open);
+  }
 
   readonly selectedShipping = computed(() => {
     const current = this.draft();
@@ -941,6 +1016,7 @@ export class CheckoutComponent {
   }
 
   selectShipping(option: ShippingOption): void {
+    this.relayMenuOpen.set(false);
     this.patchDraft({
       shippingCarrier: option.carrier,
       shippingMethod: option.method,
@@ -954,6 +1030,7 @@ export class CheckoutComponent {
 
   loadRelays(): void {
     const address = this.draft().shippingAddress;
+    this.relayMenuOpen.set(false);
     this.relaysLoading.set(true);
     this.checkout
       .findRelays({
@@ -984,6 +1061,7 @@ export class CheckoutComponent {
   }
 
   selectRelay(relayKey: string): void {
+    this.relayMenuOpen.set(false);
     const relay = this.relays().find((item) => this.relayKey(item) === relayKey);
     this.patchDraft({
       pickupRelayId: relay?.id || undefined,

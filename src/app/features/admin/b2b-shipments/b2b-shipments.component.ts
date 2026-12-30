@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, majorToMinor, minorToMajor, moneyMinor } from '../../../core/utils/format';
 import { externalHttpUrl } from '../../../core/utils/safe-url';
+import { relayCarrierLabel } from '../../../core/utils/relay-carrier';
 import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
 
 @Component({
@@ -229,9 +230,9 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
             <div class="max-h-48 space-y-1 overflow-auto">
               @for (relay of relays(); track relay.id) {
                 <div class="rounded bg-ink-50 p-2 text-[10px] text-ink-600">
-                  <p class="font-semibold text-ink-800">{{ relay.name || relay.code || relay.id }}</p>
+                  <p class="font-semibold text-ink-800">{{ relayCarrier(relay.provider) || relay.code || relay.id }} · {{ relay.name || relay.code || relay.id }}</p>
                   <p>{{ relay.addressLine1 || '—' }} · {{ relay.postalCode || '' }} {{ relay.city || '' }}</p>
-                  <p>{{ relay.provider || '—' }} · {{ moneyMinor(relay.pickupFeeMinor, relay.currency ?? 'EUR') }} @if (relay.isActive) { · actif }</p>
+                  <p>{{ relayCarrier(relay.provider) || '—' }} · {{ moneyMinor(relay.pickupFeeMinor, relay.currency ?? 'EUR') }} @if (relay.isActive) { · actif }</p>
                 </div>
               } @empty { <p class="text-[11px] text-ink-500">{{ 'Aucun point relais chargé.' | translate }}</p> }
             </div>
@@ -293,6 +294,7 @@ export class B2bShipmentsComponent {
   private readonly toast = inject(ToastService);
   readonly formatDate = formatDate;
   readonly moneyMinor = moneyMinor;
+  readonly relayCarrier = relayCarrierLabel;
 
   readonly shipmentId = signal('');
   readonly orderId = signal('');

@@ -56,6 +56,54 @@ export const EDITABLE_CONTENT_TRANSLATIONS: Record<string, Partial<Record<Exclud
   'checkout.manual.net_30.label': { en: 'NET 30', de: 'NET 30', es: 'NET 30', it: 'NET 30', nl: 'NET 30' },
   'checkout.manual.net_60.label': { en: 'NET 60', de: 'NET 60', es: 'NET 60', it: 'NET 60', nl: 'NET 60' },
   'checkout.po_placeholder': { en: 'PO-2026-001', de: 'PO-2026-001', es: 'PO-2026-001', it: 'PO-2026-001', nl: 'PO-2026-001' },
+  'checkout.bank_transfer.title': {
+    en: 'Bank transfer',
+    de: 'Banküberweisung',
+    es: 'Transferencia bancaria',
+    it: 'Bonifico bancario',
+    nl: 'Bankoverschrijving'
+  },
+  'checkout.bank_transfer.intro': {
+    en: 'Transfer the full amount using the reference below. Your order will be shipped as soon as the payment is received.',
+    de: 'Überweisen Sie den Gesamtbetrag und geben Sie die unten stehende Referenz an. Ihre Bestellung wird nach Zahlungseingang versandt.',
+    es: 'Realice la transferencia del importe total indicando la referencia siguiente. El pedido se enviará en cuanto se reciba el pago.',
+    it: 'Effettua il bonifico dell’importo totale indicando il riferimento qui sotto. L’ordine sarà spedito appena ricevuto il pagamento.',
+    nl: 'Maak het volledige bedrag over met de onderstaande referentie. Uw bestelling wordt verzonden zodra de betaling is ontvangen.'
+  },
+  'checkout.bank_transfer.beneficiary': { en: 'Beneficiary', de: 'Empfänger', es: 'Beneficiario', it: 'Beneficiario', nl: 'Begunstigde' },
+  'checkout.bank_transfer.bank': { en: 'Bank', de: 'Bank', es: 'Banco', it: 'Banca', nl: 'Bank' },
+  'checkout.bank_transfer.iban': { en: 'IBAN', de: 'IBAN', es: 'IBAN', it: 'IBAN', nl: 'IBAN' },
+  'checkout.bank_transfer.bic': { en: 'BIC', de: 'BIC', es: 'BIC', it: 'BIC', nl: 'BIC' },
+  'checkout.bank_transfer.reference': {
+    en: 'Reference to include',
+    de: 'Anzugebende Referenz',
+    es: 'Referencia a indicar',
+    it: 'Riferimento da indicare',
+    nl: 'Te vermelden referentie'
+  },
+  'checkout.bank_transfer.amount': {
+    en: 'Amount to transfer',
+    de: 'Zu überweisender Betrag',
+    es: 'Importe a transferir',
+    it: 'Importo da bonificare',
+    nl: 'Te overschrijven bedrag'
+  },
+  'checkout.bank_transfer.copy_iban': { en: 'Copy IBAN', de: 'IBAN kopieren', es: 'Copiar el IBAN', it: 'Copia IBAN', nl: 'IBAN kopiëren' },
+  'checkout.bank_transfer.copied': { en: 'IBAN copied', de: 'IBAN kopiert', es: 'IBAN copiado', it: 'IBAN copiato', nl: 'IBAN gekopieerd' },
+  'checkout.bank_transfer.email_sent': {
+    en: 'This information has also been sent to you by e-mail.',
+    de: 'Diese Angaben wurden Ihnen auch per E-Mail zugesendet.',
+    es: 'Esta información también se le ha enviado por correo electrónico.',
+    it: 'Queste informazioni ti sono state inviate anche via e-mail.',
+    nl: 'Deze gegevens zijn u ook per e-mail toegestuurd.'
+  },
+  'checkout.bank_transfer.invoice_note': {
+    en: 'The PDF invoice will be available in your order area as soon as the payment is received.',
+    de: 'Die PDF-Rechnung ist in Ihrem Bestellbereich nach Zahlungseingang verfügbar.',
+    es: 'La factura PDF estará disponible en su espacio de pedidos en cuanto se reciba el pago.',
+    it: 'La fattura PDF sarà disponibile nella tua area ordini appena ricevuto il pagamento.',
+    nl: 'De pdf-factuur is beschikbaar in uw bestellingenoverzicht zodra de betaling is ontvangen.'
+  },
   'quick_order.sample': {
     en: 'SKU;Quantity\nFER-MAG-316L-OR;50\nCHA-FOR-20-AG;10',
     de: 'SKU;Menge\nFER-MAG-316L-OR;50\nCHA-FOR-20-AG;10',

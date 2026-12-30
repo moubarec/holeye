@@ -13,18 +13,20 @@ import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
+import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { carrierLabel } from '../../../core/utils/carrier';
 import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+import { BankTransferInstructionsComponent } from '../../../shared/components/bank-transfer-instructions.component';
 import { finalize } from "rxjs";
 
 @Component({
   selector: "app-order-detail",
   standalone: true,
-  imports: [TranslatePipe, RouterLink, FormsModule, IconComponent, StatusBadgeComponent, VatNoticeComponent],
+  imports: [TranslatePipe, RouterLink, FormsModule, IconComponent, StatusBadgeComponent, VatNoticeComponent, BankTransferInstructionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
@@ -39,8 +41,10 @@ import { finalize } from "rxjs";
         </div>
         @if (orders.current(); as order) {
           <div class="flex gap-2">
-            <button type="button" class="btn-outline" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id!)">
-              <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
+            @if (isInvoiceAvailable(order.status)) {
+              <button type="button" class="btn-outline" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id!)">
+                <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
+            }
             <button type="button" class="btn-primary" [disabled]="orders.busy()" (click)="reorder(order.id!)">
               <app-icon name="cart" [size]="15" />{{ 'Réapprovisionner' | translate }}</button>
           </div>
@@ -86,6 +90,9 @@ import { finalize } from "rxjs";
           </section>
 
           <aside class="space-y-4">
+            @if (order.bankTransferInstructions) {
+              <app-bank-transfer-instructions [instructions]="order.bankTransferInstructions" />
+            }
             <section class="card p-4">
               <p class="section-title text-sm">{{ 'Statuts' | translate }}</p>
               <div class="mt-3 space-y-2 text-xs">
@@ -100,7 +107,7 @@ import { finalize } from "rxjs";
               <div class="mt-4 grid gap-2">
                 @if (canPay(order)) {
                   <button type="button" class="btn-primary w-full" [disabled]="paymentFlow.busy()" (click)="pay(order)">{{ 'Payer en ligne' | translate }}</button>
-                } @else if (isPayableStatus(order.status)) {
+                } @else if (isPayableStatus(order.status) && !order.bankTransferInstructions) {
                   <p class="rounded-lg bg-ink-50 p-2 text-[11px] text-ink-600">{{ 'Paiement différé : le règlement sera validé par l’administration. Aucun encaissement en ligne pour cette commande.' | translate }}</p>
                 }
                 @if (paymentFlow.error() && !paymentSucceeded()) {
@@ -300,6 +307,7 @@ import { finalize } from "rxjs";
 })
 export class OrderDetailComponent implements OnDestroy {
   readonly t = tr;
+  readonly isInvoiceAvailable = isInvoiceAvailable;
   private readonly confirmDialog = inject(ConfirmService);
   readonly orders = inject(OrderService);
   private readonly mediaApi = inject(MediaApiService);

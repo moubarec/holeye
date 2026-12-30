@@ -12,6 +12,7 @@ import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr, orderStatusLabel } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
+import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { carrierLabel, shippingMethodLabel } from '../../../core/utils/carrier';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
@@ -211,15 +212,17 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
                     <a class="btn-outline btn-sm mt-3 w-full justify-center" [routerLink]="['/account/orders', order.id]">{{ 'Ouvrir la page détail' | translate }}</a>
                     <div class="grid grid-cols-2 gap-1.5">
-                      <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
-                        @if (orders.downloadingInvoiceId() === order.id) {
-                          <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
-                        } @else {
-                          <app-icon name="download" [size]="13" />
-                        }
-                        Facture PDF
-                      </button>
-                      <button type="button" class="btn-primary btn-sm" [disabled]="orders.busy()" (click)="reorder(order)">
+                      @if (isInvoiceAvailable(order.status)) {
+                        <button type="button" class="btn-outline btn-sm" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id)">
+                          @if (orders.downloadingInvoiceId() === order.id) {
+                            <span class="h-3 w-3 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
+                          } @else {
+                            <app-icon name="download" [size]="13" />
+                          }
+                          Facture PDF
+                        </button>
+                      }
+                      <button type="button" class="btn-primary btn-sm" [class.col-span-2]="!isInvoiceAvailable(order.status)" [disabled]="orders.busy()" (click)="reorder(order)">
                         <app-icon name="cart" [size]="13" />{{ 'Réapprovisionner' | translate }}</button>
                       @if (canCancel(order)) {
                         <button type="button" class="btn-ghost btn-sm col-span-2 text-red-600 hover:bg-red-50" [disabled]="orders.busy()" (click)="cancel(order)">
@@ -248,6 +251,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 })
 export class OrdersComponent {
   readonly t = tr;
+  readonly isInvoiceAvailable = isInvoiceAvailable;
   private readonly confirmDialog = inject(ConfirmService);
   readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);

@@ -8,12 +8,14 @@ import { OrderService } from '../../../core/services/order.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { matchesOrderNumber, orderLabel } from '../../../core/utils/order-ref';
+import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { OrderDto, RefundHistoryDto } from '../../../api/models';
 import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr, orderStatusLabel, paymentMethodLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { VatNoticeComponent } from '../../../shared/components/vat-notice.component';
+import { BankTransferInstructionsComponent } from '../../../shared/components/bank-transfer-instructions.component';
 
 type OrderFilter = 'ALL' | 'OPEN' | 'PAID' | 'SHIPPED' | 'CLOSED';
 type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'communication';
@@ -21,7 +23,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
 @Component({
   selector: "app-b2b-orders",
   standalone: true,
-  imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent],
+  imports: [TranslatePipe, FormsModule, IconComponent, StatusBadgeComponent, EmptyStateComponent, VatNoticeComponent, BankTransferInstructionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -416,14 +418,18 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                     </div>
                   }
 
-                  <button type="button" class="btn-outline w-full" [disabled]="!order.id || orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order)">
-                    @if (orders.downloadingInvoiceId() === order.id) {
-                      <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
-                      {{ 'Génération…' | translate }}
-                    } @else {
-                      <app-icon name="download" [size]="14" /> {{ 'Facture PDF' | translate }}
-                    }
-                  </button>
+                  @if (isInvoiceAvailable(order.status)) {
+                    <button type="button" class="btn-outline w-full" [disabled]="!order.id || orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order)">
+                      @if (orders.downloadingInvoiceId() === order.id) {
+                        <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink-300 border-t-ink-900"></span>
+                        {{ 'Génération…' | translate }}
+                      } @else {
+                        <app-icon name="download" [size]="14" /> {{ 'Facture PDF' | translate }}
+                      }
+                    </button>
+                  } @else if (order.bankTransferInstructions) {
+                    <app-bank-transfer-instructions [instructions]="order.bankTransferInstructions" />
+                  }
                 </div>
               </div>
             } @else {
@@ -445,6 +451,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
 })
 export class B2bOrdersComponent {
   readonly t = tr;
+  readonly isInvoiceAvailable = isInvoiceAvailable;
   private readonly confirmDialog = inject(ConfirmService);
   readonly admin = inject(AdminB2bService);
   readonly orders = inject(OrderService);
