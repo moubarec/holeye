@@ -2,6 +2,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminSystemService } from '../../../core/services/admin-system.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -13,7 +14,7 @@ import { SlaBreachDto, SlaConfigDto, SlaConfigRequest } from '../../../api/model
 @Component({
   selector: "app-b2b-system",
   standalone: true,
-  imports: [TranslatePipe, FormsModule],
+  imports: [TranslatePipe, FormsModule, JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -303,6 +304,47 @@ import { SlaBreachDto, SlaConfigDto, SlaConfigRequest } from '../../../api/model
           <p class="p-4 text-xs text-ink-500">{{ 'La gestion des caches est réservée au rôle SUPER_ADMIN côté serveur (cette section est masquée pour les autres rôles).' | translate }}</p>
         }
       </div>
+
+      @if (isAdmin()) {
+        <div class="card overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">{{ 'Journal d’audit' | translate }}</p>
+            <div class="flex flex-wrap gap-1.5">
+              <input class="input input-sm w-36" name="auditEntity" [placeholder]="t('Type d’entité')" [ngModel]="auditEntityType()" (ngModelChange)="auditEntityType.set($event)" (keydown.enter)="loadAudit()" />
+              <select class="input input-sm w-auto" name="auditAction" [attr.aria-label]="t('Action')" [ngModel]="auditAction()" (ngModelChange)="auditAction.set($event); loadAudit()">
+                <option value="">{{ 'Toutes les actions' | translate }}</option>
+                @for (action of auditActions; track action) { <option [value]="action">{{ action }}</option> }
+              </select>
+              <input class="input input-sm w-44" name="auditEmail" [placeholder]="t('E-mail utilisateur')" [ngModel]="auditEmail()" (ngModelChange)="auditEmail.set($event)" (keydown.enter)="loadAudit()" />
+              <button class="btn-secondary btn-xs" type="button" (click)="loadAudit()">{{ 'Filtrer' | translate }}</button>
+            </div>
+          </div>
+          @if (system.auditError()) { <p class="px-4 py-3 text-xs text-red-600" role="alert">{{ system.auditError() }}</p> }
+          <div class="divide-y divide-ink-100">
+            @for (entry of system.auditEntries(); track entry.id) {
+              <div class="px-4 py-2 text-xs">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="w-36 shrink-0 text-[10px] text-ink-500">{{ formatDate(entry.changedAt) }}</span>
+                  <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-bold text-ink-700">{{ entry.action }}</span>
+                  <span class="font-semibold text-ink-900">{{ entry.entityType }}</span>
+                  <span class="font-mono text-[10px] text-ink-400">{{ entry.entityId }}</span>
+                  <span class="min-w-0 flex-1 truncate text-right text-ink-600">{{ entry.changedByEmail || t('Système') }}@if (entry.ipAddress) { · {{ entry.ipAddress }} }</span>
+                </div>
+                @if (entry.changes) {
+                  <details class="mt-1"><summary class="cursor-pointer text-[10px] font-semibold text-ink-500">{{ 'Détails' | translate }}</summary><pre class="mt-1 max-h-48 overflow-auto rounded bg-ink-50 p-2 text-[10px] text-ink-700">{{ entry.changes | json }}</pre></details>
+                }
+              </div>
+            } @empty { <p class="p-4 text-xs text-ink-500">{{ (system.auditLoading() ? 'Chargement…' : 'Aucune entrée.') | translate }}</p> }
+          </div>
+          <div class="flex items-center justify-between border-t border-ink-100 px-4 py-2">
+            <p class="text-[10px] text-ink-500">{{ 'Page' | translate }} {{ system.auditPage() + 1 }} / {{ system.auditTotalPages() }} · {{ system.auditTotalElements() }} {{ 'entrées' | translate }}</p>
+            <span class="flex gap-1">
+              <button class="btn-ghost btn-xs" type="button" [disabled]="system.auditPage() === 0" (click)="loadAudit(system.auditPage() - 1)">{{ 'Précédent' | translate }}</button>
+              <button class="btn-ghost btn-xs" type="button" [disabled]="system.auditPage() + 1 >= system.auditTotalPages()" (click)="loadAudit(system.auditPage() + 1)">{{ 'Suivant' | translate }}</button>
+            </span>
+          </div>
+        </div>
+      }
     </div>
   `
 })
@@ -315,6 +357,15 @@ export class B2bSystemComponent {
   readonly formatDate = formatDate;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
+
+  readonly auditActions = ['CREATE', 'UPDATE', 'DELETE', 'VIEW', 'LOGIN', 'LOGOUT', 'EMAIL_CHANGE'];
+  readonly auditEntityType = signal('');
+  readonly auditAction = signal('');
+  readonly auditEmail = signal('');
+
+  loadAudit(page = 0): void {
+    this.system.loadAuditLog(page, { entityType: this.auditEntityType(), action: this.auditAction(), userEmail: this.auditEmail() });
+  }
 
   readonly isSuperAdmin = computed(() => this.auth.hasAnyRole(['ROLE_SUPER_ADMIN']));
   readonly isAdmin = computed(() => this.auth.hasAnyRole(['ROLE_ADMIN', 'ROLE_SUPER_ADMIN']));
@@ -345,6 +396,7 @@ export class B2bSystemComponent {
     this.system.loadModerationMessages();
     if (this.isSuperAdmin()) this.system.loadCacheNames();
     if (this.isAdmin()) {
+      this.loadAudit(this.system.auditPage());
       this.system.loadSlaConfigs();
       this.system.loadSlaBreaches();
       this.system.loadUnresolvedBreachCount();
