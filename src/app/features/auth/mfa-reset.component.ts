@@ -26,7 +26,7 @@ import { IconComponent } from '../../shared/components/icon.component';
             <p class="mt-3 text-sm text-ink-600">{{ 'Confirmez la réinitialisation de votre 2FA avec ce lien sécurisé.' | translate }}</p>
             @if (error()) { <p class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error() }}</p> }
             <button class="btn-primary mt-6 w-full" type="button" [disabled]="submitting()" (click)="confirm()">
-              {{ submitting() ? 'Confirmation…' : t('Confirmer la réinitialisation 2FA') }}
+              {{ submitting() ? t('Confirmation…') : t('Confirmer la réinitialisation 2FA') }}
             </button>
           }
         } @else if (sent()) {
@@ -49,7 +49,7 @@ import { IconComponent } from '../../shared/components/icon.component';
                 <span>{{ error() }}</span>
               </div>
             }
-            <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? 'Envoi…' : t('Envoyer le lien') }}</button>
+            <button class="btn-primary w-full" type="submit" [disabled]="submitting()">{{ submitting() ? t('Envoi…') : t('Envoyer le lien') }}</button>
           </form>
           <p class="mt-5 text-center text-xs text-ink-500"><a routerLink="/auth/login" class="link">{{ 'Retour à la connexion' | translate }}</a></p>
         }

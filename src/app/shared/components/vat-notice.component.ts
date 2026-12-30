@@ -15,7 +15,7 @@ import { IconComponent } from './icon.component';
         <div class="text-xs leading-relaxed">
           <p class="font-bold uppercase tracking-[0.08em] text-steel-800">{{ 'Autoliquidation de la TVA' | translate }}</p>
           <p class="mt-1 text-steel-700">
-            {{ notice() || 'TVA due par le preneur — autoliquidation applicable pour les livraisons intracommunautaires (article 283-2 du CGI).' }}
+            {{ notice() || ('TVA due par le preneur — autoliquidation applicable pour les livraisons intracommunautaires (article 283-2 du CGI).' | translate) }}
           </p>
           @if (mention()) {
             <p class="mt-1 font-semibold text-steel-800">{{ mention() }}</p>

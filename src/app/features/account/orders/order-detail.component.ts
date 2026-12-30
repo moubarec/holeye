@@ -202,7 +202,7 @@ import { finalize } from "rxjs";
               </div>
               <form class="mt-3 flex gap-2" (submit)="sendMessage($event, order.id!)">
                 <input class="input" name="msg" [attr.aria-label]="t('Écrire un message…')" [placeholder]="t('Écrire un message…')" [ngModel]="messageDraft()" (ngModelChange)="messageDraft.set($event)" />
-                <button class="btn-secondary shrink-0" type="submit" [disabled]="sendingMessage() || !messageDraft().trim()">{{ sendingMessage() ? 'Envoi…' : t('Envoyer') }}</button>
+                <button class="btn-secondary shrink-0" type="submit" [disabled]="sendingMessage() || !messageDraft().trim()">{{ sendingMessage() ? t('Envoi…') : t('Envoyer') }}</button>
               </form>
             </section>
 
@@ -239,7 +239,7 @@ import { finalize } from "rxjs";
                       }
                       <input class="input input-sm" name="returnReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
                       <input class="input input-sm" name="returnNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? 'Envoi…' : t('Demander un retour') }}</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? t('Envoi…') : t('Demander un retour') }}</button>
                     </form>
                   </div>
 
@@ -264,7 +264,7 @@ import { finalize } from "rxjs";
                         <input class="input input-sm" name="exchangeReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
                         <input class="input input-sm" name="exchangeNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
                       </div>
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? 'Envoi…' : t('Demander un échange') }}</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? t('Envoi…') : t('Demander un échange') }}</button>
                     </form>
                     <p class="mt-1 text-[10px] text-ink-500">{{ 'Saisissez l’ID du produit de remplacement pour chaque ligne sélectionnée (amélioration UX catalogue à faire).' | translate }}</p>
                   </div>

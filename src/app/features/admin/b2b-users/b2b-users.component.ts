@@ -10,13 +10,15 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, initials } from '../../../core/utils/format';
 import { B2BCompanyProfileDto, UserAddressDto, UserDto } from '../../../api/models';
 import { AdminEraseCustomerComponent } from '../../../shared/components/admin-erase-customer.component';
+import { AdminCreateStaffComponent } from '../../../shared/components/admin-create-staff.component';
+import { AdminDisableMfaComponent } from '../../../shared/components/admin-disable-mfa.component';
 
 type AdminRole = UserDto["role"];
 
 @Component({
   selector: "app-b2b-users",
   standalone: true,
-  imports: [TranslatePipe, FormsModule, AdminEraseCustomerComponent],
+  imports: [TranslatePipe, FormsModule, AdminEraseCustomerComponent, AdminCreateStaffComponent, AdminDisableMfaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -25,6 +27,8 @@ type AdminRole = UserDto["role"];
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Utilisateurs &amp; rôles' | translate }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ 'Recherchez un compte, modifiez son rôle et gérez l’accès.' | translate }}</p>
       </div>
+
+      <app-admin-create-staff />
 
       <div class="card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
@@ -156,6 +160,7 @@ type AdminRole = UserDto["role"];
                   <p class="mt-2 text-xs text-ink-500">{{ 'Aucun profil société disponible pour cet utilisateur.' | translate }}</p>
                 }
               </div>
+              <app-admin-disable-mfa class="block md:col-span-2" [user]="user" (disabled)="onMfaDisabled(user)" />
               <app-admin-erase-customer class="block md:col-span-2" [user]="user" (erased)="onCustomerErased(user)" />
             </div>
           }
@@ -301,6 +306,10 @@ export class B2bUsersComponent {
       },
       error: (error: unknown) => this.toast.error(tr("Statut KYB non mis à jour"), apiErrorMessage(error))
     });
+  }
+
+  onMfaDisabled(user: UserDto): void {
+    this.detailUser.update((current) => (current && current.id === user.id ? { ...current, isMfaEnabled: false } : current));
   }
 
   async changeRole(user: UserDto, role: AdminRole): Promise<void> {

@@ -31,7 +31,7 @@ import { AdminInvoiceDto, PaymentDisputeDto, ReportScheduleConfigDto } from '../
           <span class="label">{{ 'Au' | translate }}</span>
           <input class="input input-sm mt-1" type="date" [ngModel]="periodEnd()" (ngModelChange)="periodEnd.set($event)" name="periodEnd" />
         </label>
-        <button class="btn-secondary btn-sm" type="button" [disabled]="finance.loading()" (click)="load()">{{ finance.loading() ? 'Chargement…' : t('Charger') }}</button>
+        <button class="btn-secondary btn-sm" type="button" [disabled]="finance.loading()" (click)="load()">{{ finance.loading() ? t('Chargement…') : t('Charger') }}</button>
         <div class="ml-auto flex flex-wrap items-end gap-2">
           <select class="input input-sm w-auto" name="reportType" [ngModel]="reportType()" (ngModelChange)="reportType.set($event)">
             <option value="dashboard">{{ 'Tableau de bord' | translate }}</option>

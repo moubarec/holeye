@@ -121,6 +121,10 @@ export type { B2BCompanyProfileControllerSetKybStatus$Params as B2BCompanyProfil
 export { b2BCompanyProfileControllerSetKybStatus as b2BCompanyProfileControllerSetKybStatus } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-set-kyb-status';
 export type { B2BCompanyProfileControllerGetForUserAdmin$Params as B2BCompanyProfileControllerGetForUserAdmin$Params } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get-for-user-admin';
 export { b2BCompanyProfileControllerGetForUserAdmin as b2BCompanyProfileControllerGetForUserAdmin } from './fn/b-2-b-company-profile/b-2-b-company-profile-controller-get-for-user-admin';
+export type { ProductPriceTierControllerList$Params as ProductPriceTierControllerList$Params } from './fn/product-price-tiers/product-price-tier-controller-list';
+export { productPriceTierControllerList as productPriceTierControllerList } from './fn/product-price-tiers/product-price-tier-controller-list';
+export type { ProductPriceTierControllerReplace$Params as ProductPriceTierControllerReplace$Params } from './fn/product-price-tiers/product-price-tier-controller-replace';
+export { productPriceTierControllerReplace as productPriceTierControllerReplace } from './fn/product-price-tiers/product-price-tier-controller-replace';
 export type { ProductControllerGetById$Params as ProductControllerGetById$Params } from './fn/products/product-controller-get-by-id';
 export { productControllerGetById as productControllerGetById } from './fn/products/product-controller-get-by-id';
 export type { ProductControllerUpdate$Params as ProductControllerUpdate$Params } from './fn/products/product-controller-update';
@@ -297,6 +301,12 @@ export type { AttributeOptionControllerCreate$Params as AttributeOptionControlle
 export { attributeOptionControllerCreate as attributeOptionControllerCreate } from './fn/attribute-options/attribute-option-controller-create';
 export type { UserRoleAdminControllerUpdateRole$Params as UserRoleAdminControllerUpdateRole$Params } from './fn/admin-users/user-role-admin-controller-update-role';
 export { userRoleAdminControllerUpdateRole as userRoleAdminControllerUpdateRole } from './fn/admin-users/user-role-admin-controller-update-role';
+export type { AdminUserControllerListUsers$Params as AdminUserControllerListUsers$Params } from './fn/admin-users/admin-user-controller-list-users';
+export { adminUserControllerListUsers as adminUserControllerListUsers } from './fn/admin-users/admin-user-controller-list-users';
+export type { StaffAccountAdminControllerCreateStaff$Params as StaffAccountAdminControllerCreateStaff$Params } from './fn/admin-users/staff-account-admin-controller-create-staff';
+export { staffAccountAdminControllerCreateStaff as staffAccountAdminControllerCreateStaff } from './fn/admin-users/staff-account-admin-controller-create-staff';
+export type { StaffAccountAdminControllerDisableMfa$Params as StaffAccountAdminControllerDisableMfa$Params } from './fn/admin-users/staff-account-admin-controller-disable-mfa';
+export { staffAccountAdminControllerDisableMfa as staffAccountAdminControllerDisableMfa } from './fn/admin-users/staff-account-admin-controller-disable-mfa';
 export type { AdminAccountErasureControllerEraseCustomer$Params as AdminAccountErasureControllerEraseCustomer$Params } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
 export { adminAccountErasureControllerEraseCustomer as adminAccountErasureControllerEraseCustomer } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
 export type { AdminUserControllerSetCustomerKybStatus$Params as AdminUserControllerSetCustomerKybStatus$Params } from './fn/admin-users/admin-user-controller-set-customer-kyb-status';
@@ -305,8 +315,6 @@ export type { UserEnabledAdminControllerToggleEnabled$Params as UserEnabledAdmin
 export { userEnabledAdminControllerToggleEnabled as userEnabledAdminControllerToggleEnabled } from './fn/admin-users/user-enabled-admin-controller-toggle-enabled';
 export type { AdminCustomerGroupControllerUpdateCustomerGroup$Params as AdminCustomerGroupControllerUpdateCustomerGroup$Params } from './fn/admin-users/admin-customer-group-controller-update-customer-group';
 export { adminCustomerGroupControllerUpdateCustomerGroup as adminCustomerGroupControllerUpdateCustomerGroup } from './fn/admin-users/admin-customer-group-controller-update-customer-group';
-export type { AdminUserControllerListUsers$Params as AdminUserControllerListUsers$Params } from './fn/admin-users/admin-user-controller-list-users';
-export { adminUserControllerListUsers as adminUserControllerListUsers } from './fn/admin-users/admin-user-controller-list-users';
 export type { AdminUserControllerGetCustomerCompany$Params as AdminUserControllerGetCustomerCompany$Params } from './fn/admin-users/admin-user-controller-get-customer-company';
 export { adminUserControllerGetCustomerCompany as adminUserControllerGetCustomerCompany } from './fn/admin-users/admin-user-controller-get-customer-company';
 export type { UserRoleAdminControllerListUsers$Params as UserRoleAdminControllerListUsers$Params } from './fn/admin-users/user-role-admin-controller-list-users';
@@ -543,8 +551,14 @@ export type { SupportTicketControllerGetMessages$Params as SupportTicketControll
 export { supportTicketControllerGetMessages as supportTicketControllerGetMessages } from './fn/tickets/support-ticket-controller-get-messages';
 export type { SupportTicketControllerAddMessage$Params as SupportTicketControllerAddMessage$Params } from './fn/tickets/support-ticket-controller-add-message';
 export { supportTicketControllerAddMessage as supportTicketControllerAddMessage } from './fn/tickets/support-ticket-controller-add-message';
+export type { SupportTicketControllerAddAttachment$Params as SupportTicketControllerAddAttachment$Params } from './fn/tickets/support-ticket-controller-add-attachment';
+export { supportTicketControllerAddAttachment as supportTicketControllerAddAttachment } from './fn/tickets/support-ticket-controller-add-attachment';
 export type { SupportTicketControllerGetTicket$Params as SupportTicketControllerGetTicket$Params } from './fn/tickets/support-ticket-controller-get-ticket';
 export { supportTicketControllerGetTicket as supportTicketControllerGetTicket } from './fn/tickets/support-ticket-controller-get-ticket';
+export type { SupportTicketControllerListAttachments$Params as SupportTicketControllerListAttachments$Params } from './fn/tickets/support-ticket-controller-list-attachments';
+export { supportTicketControllerListAttachments as supportTicketControllerListAttachments } from './fn/tickets/support-ticket-controller-list-attachments';
+export type { SupportTicketControllerDownloadAttachment$Params as SupportTicketControllerDownloadAttachment$Params } from './fn/tickets/support-ticket-controller-download-attachment';
+export { supportTicketControllerDownloadAttachment as supportTicketControllerDownloadAttachment } from './fn/tickets/support-ticket-controller-download-attachment';
 export type { SupportOrderControllerRefund$Params as SupportOrderControllerRefund$Params } from './fn/support-orders/support-order-controller-refund';
 export { supportOrderControllerRefund as supportOrderControllerRefund } from './fn/support-orders/support-order-controller-refund';
 export type { SupportOrderControllerMessages$Params as SupportOrderControllerMessages$Params } from './fn/support-orders/support-order-controller-messages';

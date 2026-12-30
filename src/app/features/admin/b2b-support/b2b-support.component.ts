@@ -9,11 +9,14 @@ import { formatDate } from '../../../core/utils/format';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { createAutoRefresh } from '../../../core/utils/auto-refresh';
 import { SupportTicketDto } from '../../../api/models';
+import { TicketAttachmentService } from '../../../core/services/ticket-attachment.service';
+import { TicketAttachmentLinksComponent, TicketFilePickerComponent } from '../../../shared/components/ticket-attachments.component';
+import { map, switchMap } from 'rxjs';
 
 @Component({
   selector: "app-b2b-support",
   standalone: true,
-  imports: [TranslatePipe, FormsModule],
+  imports: [TranslatePipe, FormsModule, TicketAttachmentLinksComponent, TicketFilePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-4">
@@ -90,11 +93,13 @@ import { SupportTicketDto } from '../../../api/models';
                 <div class="rounded-lg p-3 text-sm" [class]="m.internal ? 'bg-amber-50 border border-amber-100' : 'bg-ink-50'">
                   <p class="text-[11px] font-semibold text-ink-700">{{ m.senderName || t('Support') }} @if (m.internal) { <span class="text-amber-700">{{ '(interne)' | translate }}</span> } <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
                   <p class="mt-1 text-ink-800">{{ m.content }}</p>
+                  <app-ticket-attachment-links [messageId]="m.id" />
                 </div>
               } @empty { <p class="text-sm text-ink-500">{{ 'Aucun message.' | translate }}</p> }
             </div>
             <form class="border-t border-ink-200 p-4 space-y-2" (submit)="reply($event, ticket.id!)">
               <textarea class="input min-h-24" name="reply" [ngModel]="replyText()" (ngModelChange)="replyText.set($event)" [placeholder]="t('Réponse au client…')"></textarea>
+              <app-ticket-file-picker [(files)]="files" />
               <label class="flex items-center gap-2 text-xs text-ink-600"><input type="checkbox" [checked]="internal()" (change)="internal.set($any($event.target).checked)" />{{ 'Note interne' | translate }}</label>
               <div class="flex justify-end"><button class="btn-primary" type="submit" [disabled]="support.saving()">{{ 'Envoyer' | translate }}</button></div>
             </form>
@@ -116,6 +121,8 @@ export class B2bSupportComponent implements OnDestroy {
   private readonly autoRefresh = createAutoRefresh(() => this.refreshPreservingSelection());
   readonly autoRefreshEnabled = this.autoRefresh.enabled;
   readonly replyText = signal('');
+  readonly files = signal<File[]>([]);
+  private readonly attachments = inject(TicketAttachmentService);
   readonly internal = signal(false);
   readonly status = signal<'OPEN' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED'>('OPEN');
   readonly assigneeId = signal('');
@@ -135,6 +142,7 @@ export class B2bSupportComponent implements OnDestroy {
     const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
     this.refresh();
     if (selectedId) {
+      this.attachments.load(selectedId).subscribe();
       this.support.loadMessages(selectedId).subscribe({
         complete: () => this.restoreScroll(scrollTop)
       });
@@ -160,6 +168,8 @@ export class B2bSupportComponent implements OnDestroy {
     if (!t.id) return;
     this.status.set((t.status as any) ?? 'OPEN');
     this.assigneeId.set(t.assignedToId ?? '');
+    this.files.set([]);
+    this.attachments.load(t.id).subscribe();
     this.support.select(t.id).subscribe();
   }
 
@@ -167,8 +177,15 @@ export class B2bSupportComponent implements OnDestroy {
     event.preventDefault();
     const content = this.replyText().trim();
     if (!content) return;
-    this.support.reply(ticketId, content, this.internal()).subscribe({
-      next: () => { this.replyText.set(''); this.internal.set(false); this.toast.success(tr("Message envoyé.")); },
+    const files = this.files();
+    this.support.reply(ticketId, content, this.internal()).pipe(
+      switchMap((posted) => this.attachments.upload(ticketId, posted.id, files).pipe(map((failed) => ({ failed }))))
+    ).subscribe({
+      next: ({ failed }) => {
+        this.replyText.set(''); this.internal.set(false); this.files.set([]);
+        if (failed > 0) this.toast.warning(tr("Message envoyé"), tr("Certaines pièces jointes n’ont pas pu être envoyées."));
+        else this.toast.success(tr("Message envoyé."));
+      },
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Envoi impossible.")))
     });
   }

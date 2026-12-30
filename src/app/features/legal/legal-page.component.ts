@@ -6,6 +6,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { LegalInfoService } from '../../core/services/legal-info.service';
 import { SiteSettingsService } from '../../core/services/site-settings.service';
 import { LEGAL_PAGES, LegalPage, isLegalPage } from '../../core/utils/legal';
+import { TranslationService } from '../../core/i18n/translation.service';
 
 const TITLES: Record<LegalPage, string> = {
   mentions: 'legal.title.mentions',
@@ -23,7 +24,7 @@ const TITLES: Record<LegalPage, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-8">
-      <nav class="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Pages légales">
+      <nav class="mb-6 flex flex-wrap gap-2 text-sm" [attr.aria-label]="'Pages légales' | translate">
         @for (item of pages; track item.key) {
           <a [routerLink]="['/legal', item.key]" class="rounded-full border px-3 py-1"
              [class]="item.key === page() ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 text-ink-600 hover:border-ink-400'"
@@ -33,6 +34,10 @@ const TITLES: Record<LegalPage, string> = {
 
       <article class="prose-legal max-w-3xl space-y-4 text-sm leading-relaxed text-ink-700">
         <h1 class="font-display text-2xl font-black tracking-tight text-ink-900">{{ title() | translate }}</h1>
+
+        @if (translation.language() !== 'fr') {
+          <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="note">{{ "Traduction fournie pour information. En cas de divergence, la version française fait foi." | translate }}</p>
+        }
 
         @switch (page()) {
           @case ('mentions') {
@@ -44,7 +49,7 @@ const TITLES: Record<LegalPage, string> = {
               <li>{{ 'Siège social' | translate }} : {{ v(i()?.registeredAddress) }}</li>
               <li>{{ 'Téléphone' | translate }} : {{ v(i()?.phone) }}</li>
               <li>{{ 'E-mail' | translate }} : {{ v(i()?.email) }}</li>
-              <li>{{ 'RCS' | translate }} : {{ i()?.rcsNumber ? ((i()?.rcsCity ?? '') + ' ' + i()?.rcsNumber) : '—' }}</li>
+              <li>{{ 'RCS' | translate }} : {{ i()?.rcsNumber ? ((i()?.rcsCity ?? '') + ' ' + i()?.rcsNumber) : '-' }}</li>
               <li>{{ 'SIRET' | translate }} : {{ v(i()?.siret) }}</li>
               <li>{{ 'N° de TVA intracommunautaire' | translate }} : {{ v(i()?.vatNumber) }}</li>
             </ul>
@@ -142,6 +147,7 @@ const TITLES: Record<LegalPage, string> = {
 export class LegalPageComponent {
   private readonly legal = inject(LegalInfoService);
   readonly site = inject(SiteSettingsService);
+  readonly translation = inject(TranslationService);
   private readonly route = inject(ActivatedRoute);
 
   readonly pages = LEGAL_PAGES.map((key) => ({ key, title: TITLES[key] }));
@@ -154,7 +160,8 @@ export class LegalPageComponent {
   readonly title = computed(() => TITLES[this.page()]);
   readonly updated = computed(() => {
     const at = this.legal.info()?.updatedAt;
-    return at ? new Date(at).toLocaleDateString('fr-FR') : '—';
+    const lang = this.translation.language();
+    return at ? new Date(at).toLocaleDateString(lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-GB' : lang) : '-';
   });
 
   constructor() {
@@ -163,6 +170,6 @@ export class LegalPageComponent {
 
   /** Shows a dash for a missing value. */
   v(value: string | null | undefined): string {
-    return value && value.trim() ? value : '—';
+    return value && value.trim() ? value : '-';
   }
 }

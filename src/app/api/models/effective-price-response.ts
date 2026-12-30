@@ -8,5 +8,5 @@ export interface EffectivePriceResponse {
    * Effective price in the ISO currency's minor unit. Amount in the ISO 4217 currency's minor unit.
    */
   priceMinor: number;
-  priceSource: 'NEGOTIATED_VARIANT' | 'NEGOTIATED_PRODUCT' | 'GROUP_VARIANT' | 'GROUP_PRODUCT' | 'MULTI_PRICE' | 'PROMOTION' | 'CATALOG';
+  priceSource: 'NEGOTIATED_VARIANT' | 'NEGOTIATED_PRODUCT' | 'GROUP_VARIANT' | 'GROUP_PRODUCT' | 'MULTI_PRICE' | 'VOLUME_TIER' | 'PROMOTION' | 'CATALOG';
 }

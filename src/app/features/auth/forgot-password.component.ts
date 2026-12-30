@@ -35,7 +35,7 @@ import { IconComponent } from '../../shared/components/icon.component';
               </div>
             }
             <button class="btn-primary w-full" type="submit" [disabled]="submitting()">
-              {{ submitting() ? 'Envoi…' : t('Envoyer le lien') }}
+              {{ submitting() ? t('Envoi…') : t('Envoyer le lien') }}
             </button>
           </form>
           <p class="mt-5 text-center text-xs text-ink-500"><a routerLink="/auth/login" class="link">{{ 'Retour à la connexion' | translate }}</a></p>

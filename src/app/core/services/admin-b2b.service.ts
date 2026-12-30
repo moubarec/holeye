@@ -64,7 +64,9 @@ import { adminUserControllerGetCustomerCompany as getCustomerCompany } from '../
 import { adminCustomerGroupControllerUpdateCustomerGroup as updateCustomerGroup } from '../../api/fn/admin-users/admin-customer-group-controller-update-customer-group';
 import { userEnabledAdminControllerToggleEnabled as toggleEnabled } from '../../api/fn/admin-users/user-enabled-admin-controller-toggle-enabled';
 import { adminAccountErasureControllerEraseCustomer as eraseCustomer } from '../../api/fn/admin-users/admin-account-erasure-controller-erase-customer';
-import { AdminAccountErasureRequest } from '../../api/models';
+import { AdminAccountErasureRequest, AdminMfaDisableRequest, CreateStaffRequest } from '../../api/models';
+import { staffAccountAdminControllerCreateStaff as createStaffRequest } from '../../api/fn/admin-users/staff-account-admin-controller-create-staff';
+import { staffAccountAdminControllerDisableMfa as disableMfaRequest } from '../../api/fn/admin-users/staff-account-admin-controller-disable-mfa';
 import { adminUserControllerSetCustomerKybStatus as setCustomerKybStatus } from '../../api/fn/admin-users/admin-user-controller-set-customer-kyb-status';
 import { orderAdminControllerSearch as search } from '../../api/fn/admin-orders/order-admin-controller-search';
 import { orderAdminControllerSetAutoShipEnabled as setAutoShipEnabled } from '../../api/fn/admin-orders/order-admin-controller-set-auto-ship-enabled';
@@ -291,6 +293,24 @@ export class AdminB2bService {
     this.saving.set(true);
     return this.api.invoke(eraseCustomer, { userId, body }).pipe(
       tap(() => this.users.update((items) => items.filter((item) => item.id !== userId))),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  /** Creates a staff member (super admin only). The member gets an e-mail to choose a password. */
+  createStaff(body: CreateStaffRequest): Observable<UserDto> {
+    this.saving.set(true);
+    return this.api.invoke(createStaffRequest, { body }).pipe(
+      tap((user) => this.users.update((items) => [user, ...items])),
+      finalize(() => this.saving.set(false))
+    );
+  }
+
+  /** Disables the MFA of a user who lost the device (super admin only). */
+  disableUserMfa(userId: string, body: AdminMfaDisableRequest): Observable<void> {
+    this.saving.set(true);
+    return this.api.invoke(disableMfaRequest, { userId, body }).pipe(
+      tap(() => this.users.update((items) => items.map((item) => (item.id === userId ? { ...item, isMfaEnabled: false } : item)))),
       finalize(() => this.saving.set(false))
     );
   }

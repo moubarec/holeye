@@ -2,6 +2,7 @@ import { tr } from '../../core/i18n/translation.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { map, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { SupportTicketService } from '../../core/services/support-ticket.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -9,11 +10,13 @@ import { formatDate } from '../../core/utils/format';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { createAutoRefresh } from '../../core/utils/auto-refresh';
 import { SupportTicketDto } from '../../api/models';
+import { TicketAttachmentService } from '../../core/services/ticket-attachment.service';
+import { TicketAttachmentLinksComponent, TicketFilePickerComponent } from '../../shared/components/ticket-attachments.component';
 
 @Component({
   selector: "app-support-tickets",
   standalone: true,
-  imports: [TranslatePipe, FormsModule, RouterLink],
+  imports: [TranslatePipe, FormsModule, RouterLink, TicketAttachmentLinksComponent, TicketFilePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
@@ -42,7 +45,7 @@ import { SupportTicketDto } from '../../api/models';
                   <option value="URGENT">{{ 'Urgente' | translate }}</option>
                 </select>
               </div>
-              <button class="btn-primary" type="submit" [disabled]="tickets.saving()">{{ tickets.saving() ? 'Création…' : t('Créer le ticket') }}</button>
+              <button class="btn-primary" type="submit" [disabled]="tickets.saving()">{{ tickets.saving() ? t('Création…') : t('Créer le ticket') }}</button>
             </form>
           </div>
 
@@ -108,6 +111,7 @@ import { SupportTicketDto } from '../../api/models';
                 <div class="rounded-lg bg-ink-50 p-3 text-sm">
                   <p class="text-[11px] font-semibold text-ink-700">{{ m.senderName || t('Support') }} <span class="font-normal text-ink-400">· {{ formatDate(m.createdAt) }}</span></p>
                   <p class="mt-1 text-ink-800">{{ m.content }}</p>
+                  <app-ticket-attachment-links [messageId]="m.id" />
                 </div>
               } @empty {
                 <p class="text-sm text-ink-500">{{ 'Aucun message.' | translate }}</p>
@@ -116,6 +120,7 @@ import { SupportTicketDto } from '../../api/models';
             <form class="border-t border-ink-200 p-4" (submit)="send($event, ticket.id)">
               <label class="label" for="ticketReply">{{ 'Répondre' | translate }}</label>
               <textarea id="ticketReply" class="input min-h-24" name="message" [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
+              <div class="mt-2"><app-ticket-file-picker [(files)]="files" /></div>
               <div class="mt-3 flex justify-end"><button class="btn-primary" type="submit" [disabled]="sending() || !message().trim()">{{ 'Envoyer' | translate }}</button></div>
             </form>
           } @else {
@@ -141,6 +146,8 @@ export class SupportTicketsComponent implements OnDestroy {
   readonly priority = signal<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM');
   readonly message = signal('');
   readonly sending = signal(false);
+  readonly files = signal<File[]>([]);
+  private readonly attachments = inject(TicketAttachmentService);
 
   constructor() {
     this.tickets.load();
@@ -160,6 +167,7 @@ export class SupportTicketsComponent implements OnDestroy {
     const scrollTop = this.messagePanel()?.nativeElement.scrollTop ?? null;
     this.refresh();
     if (selectedId) {
+      this.attachments.load(selectedId).subscribe();
       this.tickets.loadMessages(selectedId).subscribe({
         complete: () => this.restoreScroll(scrollTop)
       });
@@ -182,7 +190,10 @@ export class SupportTicketsComponent implements OnDestroy {
   }
 
   select(ticket: SupportTicketDto): void {
-    if (ticket.id) this.tickets.select(ticket.id).subscribe();
+    if (!ticket.id) return;
+    this.files.set([]);
+    this.attachments.load(ticket.id).subscribe();
+    this.tickets.select(ticket.id).subscribe();
   }
 
   create(event: Event): void {
@@ -203,7 +214,7 @@ export class SupportTicketsComponent implements OnDestroy {
       orderId: orderId || undefined,
       priority: this.priority()
     }).subscribe({
-      next: (t) => { this.toast.success(tr("Ticket créé.")); this.subject.set(''); this.description.set(''); this.orderId.set(''); this.tickets.select(t.id).subscribe(); },
+      next: (t) => { this.toast.success(tr("Ticket créé.")); this.subject.set(''); this.description.set(''); this.orderId.set(''); this.tickets.select(t.id).subscribe(); this.attachments.items.set([]); },
       error: (err: unknown) => this.toast.error(apiErrorMessage(err, tr("Création du ticket impossible.")))
     });
   }
@@ -213,8 +224,15 @@ export class SupportTicketsComponent implements OnDestroy {
     const content = this.message().trim();
     if (!content || this.sending()) return;
     this.sending.set(true);
-    this.tickets.postMessage(ticketId, content).subscribe({
-      next: () => { this.sending.set(false); this.message.set(''); this.toast.success(tr("Message envoyé.")); },
+    const files = this.files();
+    this.tickets.postMessage(ticketId, content).pipe(
+      switchMap((posted) => this.attachments.upload(ticketId, posted.id, files).pipe(map((failed) => ({ failed }))))
+    ).subscribe({
+      next: ({ failed }) => {
+        this.sending.set(false); this.message.set(''); this.files.set([]);
+        if (failed > 0) this.toast.warning(tr("Message envoyé"), tr("Certaines pièces jointes n’ont pas pu être envoyées."));
+        else this.toast.success(tr("Message envoyé."));
+      },
       error: (err: unknown) => { this.sending.set(false); this.toast.error(apiErrorMessage(err, tr("Message non envoyé."))); }
     });
   }

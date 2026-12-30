@@ -18,6 +18,8 @@ import {
   ProductDto,
   ProductDtoRequest,
   ProductMediaDto,
+  ProductPriceTierDto,
+  Tier,
   ProductVariantDto,
   ProductVariantDtoRequest,
   SeoMetadataDto,
@@ -52,6 +54,8 @@ import { productDocumentControllerListByProduct as listProductDocuments } from '
 import { productDocumentControllerAddToProduct as addProductDocumentRequest } from '../../api/fn/product-documents/product-document-controller-add-to-product';
 import { productDocumentControllerDelete as deleteProductDocumentRequest } from '../../api/fn/product-documents/product-document-controller-delete';
 import { productDocumentControllerAddToVariant as addVariantDocumentRequest } from '../../api/fn/product-documents/product-document-controller-add-to-variant';
+import { productPriceTierControllerList as listPriceTiersRequest } from '../../api/fn/product-price-tiers/product-price-tier-controller-list';
+import { productPriceTierControllerReplace as replacePriceTiersRequest } from '../../api/fn/product-price-tiers/product-price-tier-controller-replace';
 import { productControllerSyncNow as syncProductsRequest } from '../../api/fn/products/product-controller-sync-now';
 import { seoMetadataControllerList as listSeoEntries } from '../../api/fn/seo-metadata/seo-metadata-controller-list';
 import { seoMetadataControllerCreate as createSeoRequest } from '../../api/fn/seo-metadata/seo-metadata-controller-create';
@@ -662,6 +666,16 @@ export class AdminCatalogService {
       }),
       finalize(() => this.saving.set(false))
     );
+  }
+
+  listPriceTiers(productId: string): Observable<ProductPriceTierDto[]> {
+    return this.api.invoke(listPriceTiersRequest, { productId });
+  }
+
+  /** Replaces all the volume price tiers of a product. */
+  replacePriceTiers(productId: string, tiers: Tier[]): Observable<ProductPriceTierDto[]> {
+    this.saving.set(true);
+    return this.api.invoke(replacePriceTiersRequest, { productId, body: { tiers } }).pipe(finalize(() => this.saving.set(false)));
   }
 
   loadVariants(productId: string): void {

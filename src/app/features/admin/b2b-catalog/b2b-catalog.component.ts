@@ -1,5 +1,6 @@
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
+import { validatePriceTiers } from '../../../core/utils/price-tiers';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -142,6 +143,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
                     <div class="flex min-w-[21rem] flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
                       <button class="btn-ghost btn-xs" type="button" (click)="startEditProduct(product)">{{ 'Modifier' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openVariants(product)">{{ 'Variantes' | translate }}</button>
+                      <button class="btn-ghost btn-xs" type="button" (click)="openPriceTiers(product)">{{ 'Paliers' | translate }}</button>
                       <button class="btn-ghost btn-xs" type="button" (click)="openMedia(product)">{{ 'Médias' | translate }}</button>
                       @if (product.status !== 'PUBLISHED') {
                         <button class="btn-ghost btn-xs" type="button" [disabled]="catalog.saving()" (click)="runAction(product, 'publish')">{{ 'Publier' | translate }}</button>
@@ -260,6 +262,32 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
         </div>
       }
 
+      @if (tierProduct(); as product) {
+        <div id="tiers-panel" class="card overflow-hidden scroll-mt-4">
+          <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+            <p class="section-title text-sm">{{ 'Paliers de prix —' | translate }} {{ product.name }}</p>
+            <button class="btn-ghost btn-xs" type="button" (click)="closePriceTiers()">{{ 'Fermer' | translate }}</button>
+          </div>
+          <div class="space-y-3 p-4">
+            <p class="text-[11px] text-ink-500">{{ 'À partir d’une quantité, le prix unitaire baisse du pourcentage indiqué. Une quantité plus grande doit donner une remise plus grande. Un prix négocié ou un prix de groupe reste prioritaire.' | translate }}</p>
+            @for (row of tierRows(); track $index) {
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="block"><span class="label">{{ 'À partir de (quantité)' | translate }}</span><input class="input input-sm mt-1 w-32 tabular-nums" type="number" min="2" step="1" [ngModel]="row.minQuantity" (ngModelChange)="setTierField($index, 'minQuantity', $event)" name="tierQty{{ $index }}" /></label>
+                <label class="block"><span class="label">{{ 'Remise (%)' | translate }}</span><input class="input input-sm mt-1 w-28 tabular-nums" type="number" min="0.01" max="90" step="0.01" [ngModel]="row.discountPercent" (ngModelChange)="setTierField($index, 'discountPercent', $event)" name="tierPct{{ $index }}" /></label>
+                <button class="btn-ghost btn-xs text-red-600" type="button" (click)="removeTierRow($index)">{{ 'Supprimer' | translate }}</button>
+              </div>
+            } @empty {
+              <p class="text-xs text-ink-500">{{ 'Aucun palier : le prix reste le même quelle que soit la quantité.' | translate }}</p>
+            }
+            @if (tierError()) { <p class="text-xs text-red-600" role="alert">{{ tierError() }}</p> }
+            <div class="flex gap-2">
+              <button class="btn-ghost btn-sm" type="button" [disabled]="tierRows().length >= 10" (click)="addTierRow()">{{ 'Ajouter un palier' | translate }}</button>
+              <button class="btn-primary btn-sm" type="button" [disabled]="catalog.saving()" (click)="savePriceTiers()">{{ 'Enregistrer les paliers' | translate }}</button>
+            </div>
+          </div>
+        </div>
+      }
+
       @if (variantProduct(); as product) {
         <div id="variants-panel" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
@@ -276,7 +304,7 @@ const FALLBACK_LOCALES: Array<{ code: string; name: string }> = [
                   <span class="block truncate font-medium text-ink-900">{{ variant.sku }}</span>
                   <span class="block truncate text-ink-500">{{ variantAttributesLabel(variant) }}</span>
                 </span>
-                <span class="tabular-nums text-ink-600">{{ variant.priceMinor != null ? moneyMinor(variant.priceMinor, variant.currency || product.currency) : 'prix produit' }}</span>
+                <span class="tabular-nums text-ink-600">{{ variant.priceMinor != null ? moneyMinor(variant.priceMinor, variant.currency || product.currency) : ('prix produit' | translate) }}</span>
                 <span class="tabular-nums text-ink-600">{{ 'stock' | translate }} {{ numberFr(variant.stock ?? 0) }}</span>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="variant.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-ink-100 text-ink-500'">{{ variant.isActive ? t('Active') : t('Inactive') }}</span>
                 <span class="flex gap-1">
@@ -1741,6 +1769,55 @@ export class B2bCatalogComponent {
         this.toast.success(editingId ? tr("Produit mis à jour.") : tr("Produit créé."));
         this.resetProductForm();
       },
+      error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
+    });
+  }
+
+  readonly tierProduct = signal<ProductDto | null>(null);
+  readonly tierRows = signal<{ minQuantity: number | null; discountPercent: number | null }[]>([]);
+  readonly tierError = signal('');
+
+  openPriceTiers(product: ProductDto): void {
+    if (!product.id) return;
+    this.tierProduct.set(product);
+    this.tierRows.set([]);
+    this.tierError.set('');
+    this.scrollToPanel("tiers-panel");
+    this.catalog.listPriceTiers(product.id).subscribe({
+      next: (tiers) => {
+        if (this.tierProduct()?.id !== product.id) return;
+        this.tierRows.set(tiers.map((tier) => ({ minQuantity: tier.minQuantity ?? null, discountPercent: tier.discountPercent ?? null })));
+      },
+      error: (error: unknown) => this.toast.error(tr("Chargement des paliers impossible"), apiErrorMessage(error))
+    });
+  }
+
+  closePriceTiers(): void {
+    this.tierProduct.set(null);
+    this.tierRows.set([]);
+    this.tierError.set('');
+  }
+
+  addTierRow(): void {
+    this.tierRows.update((rows) => [...rows, { minQuantity: null, discountPercent: null }]);
+  }
+
+  removeTierRow(index: number): void {
+    this.tierRows.update((rows) => rows.filter((_, i) => i !== index));
+  }
+
+  setTierField(index: number, field: 'minQuantity' | 'discountPercent', value: number | null): void {
+    this.tierRows.update((rows) => rows.map((row, i) => (i === index ? { ...row, [field]: value === null || value === ('' as unknown) ? null : Number(value) } : row)));
+  }
+
+  savePriceTiers(): void {
+    const product = this.tierProduct();
+    if (!product?.id) return;
+    const check = validatePriceTiers(this.tierRows());
+    this.tierError.set(check.error ?? '');
+    if (check.error) return;
+    this.catalog.replacePriceTiers(product.id, check.tiers).subscribe({
+      next: () => this.toast.success(tr("Paliers enregistrés.")),
       error: (error: unknown) => this.toast.error(tr("Enregistrement impossible"), apiErrorMessage(error))
     });
   }
