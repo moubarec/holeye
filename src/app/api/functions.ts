@@ -301,6 +301,12 @@ export type { AttributeOptionControllerCreate$Params as AttributeOptionControlle
 export { attributeOptionControllerCreate as attributeOptionControllerCreate } from './fn/attribute-options/attribute-option-controller-create';
 export type { UserRoleAdminControllerUpdateRole$Params as UserRoleAdminControllerUpdateRole$Params } from './fn/admin-users/user-role-admin-controller-update-role';
 export { userRoleAdminControllerUpdateRole as userRoleAdminControllerUpdateRole } from './fn/admin-users/user-role-admin-controller-update-role';
+export type { AdminUserControllerListUsers$Params as AdminUserControllerListUsers$Params } from './fn/admin-users/admin-user-controller-list-users';
+export { adminUserControllerListUsers as adminUserControllerListUsers } from './fn/admin-users/admin-user-controller-list-users';
+export type { StaffAccountAdminControllerCreateStaff$Params as StaffAccountAdminControllerCreateStaff$Params } from './fn/admin-users/staff-account-admin-controller-create-staff';
+export { staffAccountAdminControllerCreateStaff as staffAccountAdminControllerCreateStaff } from './fn/admin-users/staff-account-admin-controller-create-staff';
+export type { StaffAccountAdminControllerDisableMfa$Params as StaffAccountAdminControllerDisableMfa$Params } from './fn/admin-users/staff-account-admin-controller-disable-mfa';
+export { staffAccountAdminControllerDisableMfa as staffAccountAdminControllerDisableMfa } from './fn/admin-users/staff-account-admin-controller-disable-mfa';
 export type { AdminAccountErasureControllerEraseCustomer$Params as AdminAccountErasureControllerEraseCustomer$Params } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
 export { adminAccountErasureControllerEraseCustomer as adminAccountErasureControllerEraseCustomer } from './fn/admin-users/admin-account-erasure-controller-erase-customer';
 export type { AdminUserControllerSetCustomerKybStatus$Params as AdminUserControllerSetCustomerKybStatus$Params } from './fn/admin-users/admin-user-controller-set-customer-kyb-status';
@@ -309,8 +315,6 @@ export type { UserEnabledAdminControllerToggleEnabled$Params as UserEnabledAdmin
 export { userEnabledAdminControllerToggleEnabled as userEnabledAdminControllerToggleEnabled } from './fn/admin-users/user-enabled-admin-controller-toggle-enabled';
 export type { AdminCustomerGroupControllerUpdateCustomerGroup$Params as AdminCustomerGroupControllerUpdateCustomerGroup$Params } from './fn/admin-users/admin-customer-group-controller-update-customer-group';
 export { adminCustomerGroupControllerUpdateCustomerGroup as adminCustomerGroupControllerUpdateCustomerGroup } from './fn/admin-users/admin-customer-group-controller-update-customer-group';
-export type { AdminUserControllerListUsers$Params as AdminUserControllerListUsers$Params } from './fn/admin-users/admin-user-controller-list-users';
-export { adminUserControllerListUsers as adminUserControllerListUsers } from './fn/admin-users/admin-user-controller-list-users';
 export type { AdminUserControllerGetCustomerCompany$Params as AdminUserControllerGetCustomerCompany$Params } from './fn/admin-users/admin-user-controller-get-customer-company';
 export { adminUserControllerGetCustomerCompany as adminUserControllerGetCustomerCompany } from './fn/admin-users/admin-user-controller-get-customer-company';
 export type { UserRoleAdminControllerListUsers$Params as UserRoleAdminControllerListUsers$Params } from './fn/admin-users/user-role-admin-controller-list-users';
