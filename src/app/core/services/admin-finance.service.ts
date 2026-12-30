@@ -1,9 +1,11 @@
 import { tr } from '../i18n/translation.service';
 import { inject, Injectable, signal } from '@angular/core';
 import { Observable, forkJoin, finalize, map, tap } from "rxjs";
+import { apiErrorMessage } from '../utils/api-error';
 import { Api } from '../../api/api';
 import {
   AbandonedCartReportDto,
+  AdminInvoiceDto,
   CreateReportScheduleRequest,
   DashboardReportDto,
   PaymentDisputeDto,
@@ -14,6 +16,9 @@ import {
   RevenueReportDto,
   SettlementReportDto
 } from '../../api/models';
+import { adminInvoiceControllerList as listInvoices } from '../../api/fn/admin-finance/admin-invoice-controller-list';
+import { orderPaymentControllerPay as payOrderRequest } from '../../api/fn/orders/order-payment-controller-pay';
+import { randomUuid } from '../utils/uuid';
 import { paymentAdminControllerGetPayments as listPayments } from '../../api/fn/admin-payments/payment-admin-controller-get-payments';
 import { adminDisputeControllerListPage as listDisputes } from '../../api/fn/admin-disputes/admin-dispute-controller-list-page';
 import { adminDisputeControllerSubmitEvidence as submitEvidence } from '../../api/fn/admin-disputes/admin-dispute-controller-submit-evidence';
@@ -41,6 +46,12 @@ export class AdminFinanceService {
   readonly paymentPage = signal(0);
   readonly paymentTotalPages = signal(1);
   readonly paymentTotalElements = signal(0);
+  readonly invoices = signal<AdminInvoiceDto[]>([]);
+  readonly invoicePage = signal(0);
+  readonly invoiceTotalPages = signal(1);
+  readonly invoiceTotalElements = signal(0);
+  readonly invoicesLoading = signal(false);
+  readonly invoicesError = signal<string | null>(null);
   readonly disputes = signal<PaymentDisputeDto[]>([]);
   readonly disputePage = signal(0);
   readonly disputeTotalPages = signal(1);
@@ -86,6 +97,35 @@ export class AdminFinanceService {
         this.abandonedCarts.set(null);
       }
     });
+  }
+
+  loadInvoices(page = 0, filters: { query?: string; status?: string } = {}): void {
+    this.invoicePage.set(Math.max(0, page));
+    this.invoicesLoading.set(true);
+    this.invoicesError.set(null);
+    this.api.invoke(listInvoices, {
+      page: this.invoicePage(),
+      size: 20,
+      query: filters.query?.trim() || undefined,
+      status: filters.status || undefined
+    }).pipe(finalize(() => this.invoicesLoading.set(false))).subscribe({
+      next: (res) => {
+        this.invoices.set(res.content ?? []);
+        this.invoiceTotalPages.set(res.page?.totalPages ?? 1);
+        this.invoiceTotalElements.set(res.page?.totalElements ?? res.content?.length ?? 0);
+      },
+      error: (error: unknown) => {
+        this.invoices.set([]);
+        this.invoicesError.set(apiErrorMessage(error, tr("Liste des factures indisponible.")));
+      }
+    });
+  }
+
+  /** Records a bank-transfer payment for the order of an invoice. The back refuses an order that is not payable (409). */
+  markOrderPaid(orderId: string) {
+    this.saving.set(true);
+    return this.api.invoke(payOrderRequest, { id: orderId, 'Idempotency-Key': randomUuid(), body: { method: 'WIRE_TRANSFER' } })
+      .pipe(finalize(() => this.saving.set(false)));
   }
 
   loadPayments(page = this.paymentPage()): void {

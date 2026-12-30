@@ -7,7 +7,7 @@ import { AdminFinanceService, ReportFormat, ReportType } from '../../../core/ser
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
-import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models';
+import { AdminInvoiceDto, PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models';
 
 @Component({
   selector: "app-b2b-finance",
@@ -143,6 +143,44 @@ import { PaymentDisputeDto, ReportScheduleConfigDto } from '../../../api/models'
         </div>
       </div>
 
+      <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 bg-ink-50/70 px-4 py-2">
+          <p class="section-title text-sm">{{ 'Factures' | translate }}</p>
+          <div class="flex flex-wrap gap-1.5">
+            <input class="input input-sm w-48" name="invoiceQuery" [placeholder]="t('N° de facture, commande ou société')" [ngModel]="invoiceQuery()" (ngModelChange)="invoiceQuery.set($event)" (keydown.enter)="loadInvoices()" />
+            <select class="input input-sm w-auto" name="invoiceStatus" [attr.aria-label]="t('Statut')" [ngModel]="invoiceStatus()" (ngModelChange)="invoiceStatus.set($event); loadInvoices()">
+              <option value="">{{ 'Toutes' | translate }}</option>
+              <option value="AWAITING_PAYMENT">{{ 'En attente de paiement' | translate }}</option>
+              <option value="OVERDUE">{{ 'En retard' | translate }}</option>
+              <option value="SETTLED">{{ 'Réglées' | translate }}</option>
+            </select>
+            <button class="btn-secondary btn-xs" type="button" (click)="loadInvoices()">{{ 'Filtrer' | translate }}</button>
+          </div>
+        </div>
+        @if (finance.invoicesError()) { <p class="px-4 py-3 text-xs text-red-600" role="alert">{{ finance.invoicesError() }}</p> }
+        <div class="divide-y divide-ink-100">
+          @for (invoice of finance.invoices(); track invoice.id) {
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs">
+              <span class="w-32 shrink-0 font-semibold text-ink-900">{{ invoice.invoiceNumber || '—' }}</span>
+              <span class="min-w-0 flex-1 truncate text-ink-700">{{ invoice.buyerCompanyName || invoice.customerEmail || '—' }} <span class="font-mono text-[10px] text-ink-400">{{ invoice.orderNumber }}</span></span>
+              <span class="text-[10px] text-ink-500">{{ formatDate(invoice.issuedAt) }} → {{ formatDate(invoice.dueDate) }}</span>
+              <span class="w-24 shrink-0 text-right tabular-nums text-ink-900">{{ moneyMinor(invoice.totalMinor, invoice.currency) }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" [class]="invoice.overdue ? 'bg-red-100 text-red-700' : invoice.awaitingPayment ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'">{{ invoice.overdue ? t('En retard') : invoice.awaitingPayment ? t('En attente de paiement') : t('Réglée') }}</span>
+              @if (invoice.awaitingPayment) {
+                <button class="btn-outline btn-xs" type="button" [disabled]="finance.saving()" (click)="markPaid(invoice)">{{ 'Marquer payé' | translate }}</button>
+              }
+            </div>
+          } @empty { <p class="p-4 text-xs text-ink-500">{{ (finance.invoicesLoading() ? 'Chargement…' : 'Aucune facture.') | translate }}</p> }
+        </div>
+        <div class="flex items-center justify-between border-t border-ink-100 px-4 py-2">
+          <p class="text-[10px] text-ink-500">{{ 'Page' | translate }} {{ finance.invoicePage() + 1 }} / {{ finance.invoiceTotalPages() }} · {{ finance.invoiceTotalElements() }} {{ 'factures' | translate }}</p>
+          <span class="flex gap-1">
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.invoicePage() === 0" (click)="loadInvoices(finance.invoicePage() - 1)">{{ 'Précédent' | translate }}</button>
+            <button class="btn-ghost btn-xs" type="button" [disabled]="finance.invoicePage() + 1 >= finance.invoiceTotalPages()" (click)="loadInvoices(finance.invoicePage() + 1)">{{ 'Suivant' | translate }}</button>
+          </span>
+        </div>
+      </div>
+
       <div class="grid items-start gap-4 xl:grid-cols-2">
         <div class="card overflow-hidden">
           <div class="flex items-center justify-between border-b border-ink-200 bg-ink-50/70 px-4 py-2">
@@ -274,6 +312,8 @@ export class B2bFinanceComponent {
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
 
+  readonly invoiceQuery = signal('');
+  readonly invoiceStatus = signal('');
   readonly periodStart = signal('');
   readonly periodEnd = signal('');
   readonly reportType = signal<ReportType>("dashboard");
@@ -288,8 +328,25 @@ export class B2bFinanceComponent {
   readonly scheduleFormat = signal<ReportFormat>("csv");
   readonly scheduleRecipient = signal('');
 
+  loadInvoices(page = 0): void {
+    this.finance.loadInvoices(page, { query: this.invoiceQuery(), status: this.invoiceStatus() });
+  }
+
+  async markPaid(invoice: AdminInvoiceDto): Promise<void> {
+    if (!invoice.orderId) return;
+    if (!(await this.confirmDialog.confirm(`${tr("Marquer comme payée (virement) la commande")} ${invoice.orderNumber ?? ''} ?`))) return;
+    this.finance.markOrderPaid(invoice.orderId).subscribe({
+      next: () => {
+        this.toast.success(tr("Commande marquée comme payée."));
+        this.loadInvoices(this.finance.invoicePage());
+      },
+      error: (error: unknown) => this.toast.error(tr("Paiement non enregistré"), apiErrorMessage(error))
+    });
+  }
+
   constructor() {
     this.load();
+    this.loadInvoices();
     this.finance.loadPayments();
     this.finance.loadDisputes();
     this.finance.loadSchedules();

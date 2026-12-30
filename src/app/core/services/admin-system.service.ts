@@ -2,7 +2,8 @@ import { inject, Injectable, signal } from '@angular/core';
 import { tr } from '../i18n/translation.service';
 import { Api } from '../../api/api';
 import { Observable, finalize, tap } from "rxjs";
-import { OrderDto, OrderMessageDto, OrderStatusHistoryDto, ResolveBreachRequest, SlaBreachDto, SlaConfigDto, SlaConfigRequest, SystemHealthDto } from '../../api/models';
+import { apiErrorMessage } from '../utils/api-error';
+import { AuditLogDto, OrderDto, OrderMessageDto, OrderStatusHistoryDto, ResolveBreachRequest, SlaBreachDto, SlaConfigDto, SlaConfigRequest, SystemHealthDto } from '../../api/models';
 import { healthControllerHealth as getHealth } from '../../api/fn/health-controller/health-controller-health';
 import { cacheAdminControllerGetCacheNames as getCacheNames } from '../../api/fn/admin-cache/cache-admin-controller-get-cache-names';
 import { cacheAdminControllerEvictSingleCache as evictSingleCache } from '../../api/fn/admin-cache/cache-admin-controller-evict-single-cache';
@@ -18,6 +19,7 @@ import { slaAdminControllerUpdateConfig as updateSlaConfigRequest } from '../../
 import { slaAdminControllerDeleteConfig as deleteSlaConfigRequest } from '../../api/fn/admin-sla/sla-admin-controller-delete-config';
 import { slaAdminControllerListBreaches as listSlaBreaches } from '../../api/fn/admin-sla/sla-admin-controller-list-breaches';
 import { slaAdminControllerCountUnresolved as countUnresolvedBreaches } from '../../api/fn/admin-sla/sla-admin-controller-count-unresolved';
+import { auditLogAdminControllerSearch as searchAuditLog } from '../../api/fn/admin-audit/audit-log-admin-controller-search';
 import { slaAdminControllerResolveBreach as resolveBreachRequest } from '../../api/fn/admin-sla/sla-admin-controller-resolve-breach';
 
 @Injectable({ providedIn: "root" })
@@ -47,7 +49,36 @@ export class AdminSystemService {
   readonly slaBreachTotalPages = signal(1);
   readonly slaBreachTotalElements = signal(0);
   readonly unresolvedBreachCount = signal(0);
+  readonly auditEntries = signal<AuditLogDto[]>([]);
+  readonly auditPage = signal(0);
+  readonly auditTotalPages = signal(1);
+  readonly auditTotalElements = signal(0);
+  readonly auditError = signal<string | null>(null);
+  readonly auditLoading = signal(false);
   readonly saving = signal(false);
+
+  loadAuditLog(page = 0, filters: { entityType?: string; action?: string; userEmail?: string } = {}): void {
+    this.auditPage.set(Math.max(0, page));
+    this.auditLoading.set(true);
+    this.auditError.set(null);
+    this.api.invoke(searchAuditLog, {
+      page: this.auditPage(),
+      size: 20,
+      entityType: filters.entityType?.trim() || undefined,
+      action: (filters.action || undefined) as 'CREATE' | 'UPDATE' | 'DELETE' | 'VIEW' | 'LOGIN' | 'LOGOUT' | 'EMAIL_CHANGE' | undefined,
+      userEmail: filters.userEmail?.trim() || undefined
+    }).pipe(finalize(() => this.auditLoading.set(false))).subscribe({
+      next: (res) => {
+        this.auditEntries.set(res.content ?? []);
+        this.auditTotalPages.set(res.page?.totalPages ?? 1);
+        this.auditTotalElements.set(res.page?.totalElements ?? res.content?.length ?? 0);
+      },
+      error: (error: unknown) => {
+        this.auditEntries.set([]);
+        this.auditError.set(apiErrorMessage(error, tr("Journal d’audit indisponible.")));
+      }
+    });
+  }
 
   loadHealth(): void {
     this.healthError.set(null);
