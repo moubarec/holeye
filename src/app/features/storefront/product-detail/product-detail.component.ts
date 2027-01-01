@@ -205,13 +205,6 @@ import {
               <h1 class="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-ink-900 sm:text-3xl">
                 {{ product.name }}
               </h1>
-              <p class="mt-2 text-sm leading-relaxed text-ink-600">{{ product.description }}</p>
-
-              <div class="mt-4 flex flex-wrap gap-1.5">
-                @for (tag of product.tags ?? []; track tag) {
-                  <span class="chip cursor-default">{{ tag }}</span>
-                }
-              </div>
 
               <!-- Prix -->
               <div class="card mt-5 overflow-hidden rounded-3xl">
@@ -339,6 +332,27 @@ import {
                 </div>
               </div>
 
+              @if (product.description || (product.tags?.length ?? 0) > 0) {
+                <div class="card mt-4 rounded-3xl p-4">
+                  @if (product.description) {
+                    <p class="section-title text-sm">{{ 'Description' | translate }}</p>
+                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-600" [class.line-clamp-4]="!descriptionExpanded() && hasLongDescription()">{{ product.description }}</p>
+                    @if (hasLongDescription()) {
+                      <button type="button" class="btn-outline btn-xs mt-3" [attr.aria-expanded]="descriptionExpanded()" (click)="descriptionExpanded.set(!descriptionExpanded())">
+                        {{ (descriptionExpanded() ? 'Réduire' : 'Lire la suite') | translate }}
+                      </button>
+                    }
+                  }
+                  @if ((product.tags?.length ?? 0) > 0) {
+                    <div class="flex flex-wrap gap-1.5" [class.mt-3]="product.description" [class.border-t]="product.description" [class.border-ink-100]="product.description" [class.pt-3]="product.description">
+                      @for (tag of product.tags ?? []; track tag) {
+                        <span class="chip cursor-default">{{ tag }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
               <!-- Spécifications -->
               <div class="card mt-4 p-4">
                 <p class="section-title text-sm">{{ 'specs.title' | translate }}</p>
@@ -434,6 +448,11 @@ export class ProductDetailComponent {
   readonly numberFr = numberFr;
 
   readonly quantity = signal(1);
+  readonly descriptionExpanded = signal(false);
+  readonly hasLongDescription = computed(() => {
+    const description = this.catalog.product()?.description ?? '';
+    return description.length > 260 || description.split('\n').length > 4;
+  });
   readonly selectedVariantId = signal('');
   readonly selectedAttributeValues = signal<AttributeSelection>({});
   readonly selectedMediaIndex = signal(0);
@@ -535,6 +554,7 @@ export class ProductDetailComponent {
       this.selectedVariantId.set('');
       this.selectedAttributeValues.set({});
       this.selectedMediaIndex.set(0);
+      this.descriptionExpanded.set(false);
       this.effective.set(null);
       this.quantity.set(1);
       this.catalog.loadProduct(id);

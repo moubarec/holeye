@@ -14736,5 +14736,19 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "No se pudo eliminar.",
     "it": "Eliminazione non riuscita.",
     "nl": "Verwijderen mislukt."
+  },
+  "Lire la suite": {
+    "en": "Read more",
+    "de": "Mehr lesen",
+    "es": "Leer más",
+    "it": "Leggi di più",
+    "nl": "Lees meer"
+  },
+  "Réduire": {
+    "en": "Show less",
+    "de": "Weniger anzeigen",
+    "es": "Mostrar menos",
+    "it": "Mostra meno",
+    "nl": "Minder weergeven"
   }
 };
