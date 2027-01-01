@@ -1,10 +1,23 @@
+import { tr } from '../i18n/translation.service';
+
 /** Placeholder values the checkout sends when the real carrier is chosen later by the server. */
 const PLACEHOLDER_CARRIERS = new Set(['SERVER', 'SERVEUR']);
+
+const METHOD_LABELS: Record<string, string> = {
+  standard: 'Standard',
+  express: 'Express',
+  overnight: 'Overnight',
+  relay: 'Point relais',
+  pickup: 'Retrait',
+  home: 'Domicile'
+};
 
 /** "standard" -> "Standard". Empty values give an empty string. */
 export function shippingMethodLabel(method: string | null | undefined): string {
   const value = (method ?? '').trim();
-  return value ? value.charAt(0).toUpperCase() + value.slice(1) : '';
+  if (!value) return '';
+  const key = value.toLowerCase();
+  return tr(METHOD_LABELS[key] ?? (value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()));
 }
 
 /**

@@ -1,7 +1,7 @@
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { tr } from '../../../core/i18n/translation.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { OrderService } from '../../../core/services/order.service';
@@ -98,7 +98,7 @@ import { finalize } from "rxjs";
               <div class="mt-3 space-y-2 text-xs">
                 <div class="flex items-center justify-between gap-2"><span class="text-ink-500">{{ 'Commande' | translate }}</span><app-status-badge kind="order" [status]="order.status" /></div>
                 <div class="flex items-center justify-between gap-2"><span class="text-ink-500">{{ 'Paiement' | translate }}</span><app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" /></div>
-                <div class="flex justify-between gap-2"><span class="text-ink-500">{{ 'Transport' | translate }}</span><span class="font-semibold text-ink-900">{{ carrierLabel(order.shippingCarrier, order.shippingMethod) }}</span></div>
+                <div class="flex items-center justify-between gap-3"><span class="shrink-0 text-ink-500">{{ 'Transport' | translate }}</span><span class="text-right font-semibold text-ink-900">{{ carrierLabel(order.shippingCarrier, order.shippingMethod) }}</span></div>
                 @if (order.customerPoNumber) { <div class="flex justify-between gap-2"><span class="text-ink-500">{{ 'N° PO' | translate }}</span><span class="font-semibold text-ink-900">{{ order.customerPoNumber }}</span></div> }
               </div>
               @if (orders.allowedTransitions()?.allowedStatuses?.length) {
@@ -260,7 +260,6 @@ import { finalize } from "rxjs";
               @if (canRequestReturn(order.status) || canRequestExchange()) {
                 <div class="mt-4 border-t border-ink-100 pt-3 space-y-3">
                   @if (canRequestReturn(order.status)) {
-                  @if (canRequestReturn(order.status)) {
                   <div>
                     <p class="text-xs font-semibold text-ink-800">{{ 'Demander un retour' | translate }}</p>
                     <form class="mt-2 space-y-2" (submit)="requestReturn($event, order)">
@@ -389,10 +388,12 @@ export class OrderDetailComponent implements OnDestroy {
     effect(() => {
       const id = this.id();
       if (!id) return;
-      this.orders.loadOne(id);
-      this.orders.loadTracking(id);
-      this.orders.loadComplianceDocuments(id);
-      this.orders.loadPostPurchase(id);
+      untracked(() => {
+        this.orders.loadOne(id);
+        this.orders.loadTracking(id);
+        this.orders.loadComplianceDocuments(id);
+        this.orders.loadPostPurchase(id);
+      });
     });
   }
 
