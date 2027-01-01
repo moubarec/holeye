@@ -46,7 +46,7 @@ import { IconComponent } from './icon.component';
               <dt class="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-500">{{ 'checkout.bank_transfer.iban' | translate }}</dt>
               <dd class="flex min-w-0 flex-wrap items-center gap-2">
                 <span class="break-all font-mono text-[13px] font-bold text-ink-900">{{ bank.iban }}</span>
-                <button type="button" class="btn-ghost btn-xs" (click)="copyIban(bank.iban)">
+                <button type="button" class="btn-outline btn-xs" (click)="copyIban(bank.iban)">
                   <app-icon name="clipboard" [size]="12" />{{ 'checkout.bank_transfer.copy_iban' | translate }}
                 </button>
               </dd>
