@@ -114,7 +114,7 @@ import { BankTransferInstructionsComponent } from '../../../shared/components/ba
             <svg class="h-4 w-4 text-sage-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
             <p class="text-sm font-bold text-ink-900">{{ 'Paiement sécurisé' | translate }}</p>
             @if (paymentStatus()) {
-              <app-status-badge kind="payment" [status]="paymentStatus() || undefined" />
+              <app-status-badge kind="payment" [status]="paymentStatus() || undefined" view="customer" />
             }
             @if (paymentFlow.polling()) {
               <span class="inline-flex items-center gap-1.5 text-[11px] text-brass-800">
@@ -195,8 +195,8 @@ import { BankTransferInstructionsComponent } from '../../../shared/components/ba
               <h2 class="mt-4 font-display text-2xl font-black tracking-tight">{{ 'Commande confirmée' | translate }}</h2>
               <p class="mt-1.5 text-sm text-ink-300">{{ 'Merci ! Votre commande' | translate }} <span class="font-mono font-semibold text-white" [title]="order.id">{{ orderLabel(order) }}</span> {{ 'a été enregistrée.' | translate }}</p>
               <div class="mt-4 flex flex-wrap gap-2">
-                <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
-                <app-status-badge kind="order" [status]="order.status" />
+                <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" view="customer" />
+                <app-status-badge kind="order" [status]="order.status" view="customer" />
               </div>
               @if (order.customerPoNumber) {
                 <p class="mt-3 text-xs text-ink-300">{{ 'Référence commande (PO) :' | translate }}<span class="font-semibold text-white">{{ order.customerPoNumber }}</span></p>

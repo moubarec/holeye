@@ -1,6 +1,12 @@
 import { tr } from '../../core/i18n/translation.service';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
+  customerOrderStatusLabel,
+  customerOrderStatusTone,
+  customerPaymentStatusLabel,
+  customerPaymentStatusTone,
+  customerShipmentStatusLabel,
+  customerShipmentStatusTone,
   kybStatusLabel,
   kybStatusTone,
   orderStatusLabel,
@@ -14,6 +20,7 @@ import {
 } from '../../core/utils/format';
 
 export type BadgeKind = "order" | "quote" | "kyb" | "payment" | "shipment" | "custom";
+export type BadgeView = "staff" | "customer";
 
 @Component({
   selector: "app-status-badge",
@@ -29,40 +36,44 @@ export type BadgeKind = "order" | "quote" | "kyb" | "payment" | "shipment" | "cu
 export class StatusBadgeComponent {
   readonly status = input<string | undefined>(undefined);
   readonly kind = input<BadgeKind>("custom");
+  /** Staff screens see detailed operational statuses; customer screens see generic milestones. */
+  readonly view = input<BadgeView>("staff");
   readonly customLabel = input<string | undefined>(undefined);
   readonly customTone = input<string | undefined>(undefined);
 
   readonly label = computed(() => {
     if (this.customLabel()) return this.customLabel();
+    const customer = this.view() === 'customer';
     switch (this.kind()) {
       case 'order':
-        return orderStatusLabel(this.status());
+        return customer ? customerOrderStatusLabel(this.status()) : orderStatusLabel(this.status());
       case 'quote':
         return quoteStatusLabel(this.status());
       case 'kyb':
         return kybStatusLabel(this.status());
       case 'payment':
-        return paymentStatusLabel(this.status());
+        return customer ? customerPaymentStatusLabel(this.status()) : paymentStatusLabel(this.status());
       case 'shipment':
-        return shipmentStatusLabel(this.status());
+        return customer ? customerShipmentStatusLabel(this.status()) : shipmentStatusLabel(this.status());
       default:
-        return this.status() ?? '—';
+        return this.status() ?? '-';
     }
   });
 
   readonly tone = computed(() => {
     if (this.customTone()) return this.customTone();
+    const customer = this.view() === 'customer';
     switch (this.kind()) {
       case 'order':
-        return orderStatusTone(this.status());
+        return customer ? customerOrderStatusTone(this.status()) : orderStatusTone(this.status());
       case 'quote':
         return quoteStatusTone(this.status());
       case 'kyb':
         return kybStatusTone(this.status());
       case 'payment':
-        return paymentStatusTone(this.status());
+        return customer ? customerPaymentStatusTone(this.status()) : paymentStatusTone(this.status());
       case 'shipment':
-        return shipmentStatusTone(this.status());
+        return customer ? customerShipmentStatusTone(this.status()) : shipmentStatusTone(this.status());
       default:
         return "bg-ink-100 text-ink-700";
     }

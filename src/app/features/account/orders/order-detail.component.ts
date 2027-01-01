@@ -11,7 +11,7 @@ import { CheckoutPaymentMethod } from '../../../core/services/payment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { downloadBlob, exchangeStatusLabel, exchangeStatusTone, formatDate, moneyMinor, numberFr, returnStatusLabel, returnStatusTone } from '../../../core/utils/format';
+import { customerOrderStatusLabel, customerShipmentStatusLabel, downloadBlob, exchangeStatusLabel, exchangeStatusTone, formatDate, moneyMinor, numberFr, returnStatusLabel, returnStatusTone } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
 import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { carrierLabel } from '../../../core/utils/carrier';
@@ -65,7 +65,7 @@ import { finalize } from "rxjs";
             <section class="card overflow-hidden">
               <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
                 <p class="section-title text-sm">{{ 'Articles' | translate }}</p>
-                <app-status-badge kind="order" [status]="order.status" />
+                <app-status-badge kind="order" [status]="order.status" view="customer" />
               </div>
               <div class="divide-y divide-ink-100">
                 @for (item of order.items ?? []; track item.id) {
@@ -95,8 +95,8 @@ import { finalize } from "rxjs";
             <section class="card p-4">
               <p class="section-title text-sm">{{ 'Statuts' | translate }}</p>
               <div class="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                <div class="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-2.5 py-2"><span class="text-ink-500">{{ 'Commande' | translate }}</span><app-status-badge kind="order" [status]="order.status" /></div>
-                <div class="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-2.5 py-2"><span class="text-ink-500">{{ 'Paiement' | translate }}</span><app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" /></div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-2.5 py-2"><span class="text-ink-500">{{ 'Commande' | translate }}</span><app-status-badge kind="order" [status]="order.status" view="customer" /></div>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-2.5 py-2"><span class="text-ink-500">{{ 'Paiement' | translate }}</span><app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" view="customer" /></div>
                 <div class="flex items-center justify-between gap-3 rounded-lg bg-ink-50 px-2.5 py-2"><span class="shrink-0 text-ink-500">{{ 'Transport' | translate }}</span><span class="truncate text-right font-semibold text-ink-900">{{ carrierLabel(order.shippingCarrier, order.shippingMethod) }}</span></div>
                 @if (order.customerPoNumber) {
                   <div class="flex items-center justify-between gap-2 rounded-lg bg-ink-50 px-2.5 py-2"><span class="text-ink-500">{{ 'N° PO' | translate }}</span><span class="truncate font-semibold text-ink-900">{{ order.customerPoNumber }}</span></div>
@@ -178,7 +178,7 @@ import { finalize } from "rxjs";
                     <div class="mt-3 space-y-2">
                       @for (shipment of tracking.shipments; track shipment.id) {
                         <div class="rounded-lg bg-ink-50 p-2.5 text-[11px]">
-                          <div class="flex items-center justify-between gap-2"><span class="font-semibold text-ink-800">{{ shipment.carrier || t('Transporteur') }}</span><app-status-badge kind="shipment" [status]="shipment.status" /></div>
+                          <div class="flex items-center justify-between gap-2"><span class="font-semibold text-ink-800">{{ shipment.carrier || t('Transporteur') }}</span><app-status-badge kind="shipment" [status]="shipment.status" view="customer" /></div>
                           <p class="mt-1 text-ink-500">{{ shipment.shippingMethodLabel || shipment.serviceCode || t('Livraison standard') }}</p>
                           @if (shipment.trackingNumber) { <p class="mt-1 font-mono text-[10px] text-ink-500">{{ shipment.trackingNumber }}</p> }
                           @if (shipment.trackingUrl) {
@@ -193,7 +193,7 @@ import { finalize } from "rxjs";
                           @if (shipment.lastTrackingSyncAt) { <p class="mt-1 text-[10px] text-ink-400">{{ 'Dernière synchro :' | translate }} {{ formatDate(shipment.lastTrackingSyncAt) }}</p> }
                           <div class="mt-2 space-y-1 border-l border-ink-200 pl-2">
                             @for (event of shipment.trackingEvents ?? []; track event.id) {
-                              <p class="text-ink-600"><span class="font-semibold">{{ event.status }}</span> · {{ event.description || event.location || t('Étape de suivi') }} <span class="text-ink-400">— {{ formatDate(event.occurredAt) }}</span></p>
+                              <p class="text-ink-600"><span class="font-semibold">{{ customerShipmentStatusLabel(event.status) }}</span> · {{ event.description || event.location || t('Étape de suivi') }} <span class="text-ink-400">— {{ formatDate(event.occurredAt) }}</span></p>
                             }
                           </div>
                         </div>
@@ -210,11 +210,10 @@ import { finalize } from "rxjs";
               <section class="card p-4">
                 <p class="section-title text-sm">{{ 'Historique' | translate }}</p>
                 <div class="mt-3 max-h-72 space-y-2 overflow-auto pr-1">
-                  @for (h of orders.history(); track h.changedAt + '-' + h.status) {
+                  @for (h of customerHistory(); track h.key) {
                     <div class="text-[11px] text-ink-600">
-                      <span class="font-semibold text-ink-800">{{ h.status }}</span>
+                      <span class="font-semibold text-ink-800">{{ h.label }}</span>
                       <span class="text-ink-400"> · {{ formatDate(h.changedAt ?? undefined) }}</span>
-                      @if (h.reason) { <p class="text-ink-500">{{ h.reason }}</p> }
                     </div>
                   } @empty {
                     <p class="text-xs text-ink-500">{{ 'Aucun historique.' | translate }}</p>
@@ -278,7 +277,7 @@ import { finalize } from "rxjs";
                     <div class="rounded-lg border border-ink-200 bg-ink-50/40 p-2.5">
                       <div class="flex items-center justify-between gap-2">
                         <span class="font-semibold text-ink-800">{{ 'Remboursement' | translate }}</span>
-                        <app-status-badge kind="payment" [status]="r.status" />
+                        <app-status-badge kind="payment" [status]="r.status" view="customer" />
                       </div>
                       <p class="mt-1 text-ink-600">{{ moneyMinor(r.refundedAmountMinor ?? r.amountMinor, r.currency ?? order.currency) }}</p>
                       @if (r.reason) { <p class="mt-1 text-ink-500">{{ r.reason }}</p> }
@@ -391,6 +390,25 @@ export class OrderDetailComponent implements OnDestroy {
   readonly returnStatusTone = returnStatusTone;
   readonly exchangeStatusLabel = exchangeStatusLabel;
   readonly exchangeStatusTone = exchangeStatusTone;
+  readonly customerShipmentStatusLabel = customerShipmentStatusLabel;
+  /**
+   * Customer order timeline: hides internal workflow steps and reasons (fraud/manual review,
+   * validation, picking, packing, partial shipment) and collapses repeated generic milestones.
+   */
+  readonly customerHistory = computed(() => {
+    const internalOnly = new Set(['MANUAL_REVIEW', 'FRAUD_REVIEW', 'ON_HOLD', 'VALIDATED', 'PICKING', 'PACKED', 'PARTIALLY_SHIPPED']);
+    const seen = new Set<string>();
+    const result: { key: string; label: string; changedAt?: string }[] = [];
+    for (const entry of this.orders.history() ?? []) {
+      const rawStatus = (entry.status ?? '').toUpperCase();
+      if (!rawStatus || internalOnly.has(rawStatus)) continue;
+      const label = customerOrderStatusLabel(rawStatus);
+      if (seen.has(label)) continue;
+      seen.add(label);
+      result.push({ key: `${entry.changedAt ?? ''}-${label}`, label, changedAt: entry.changedAt ?? undefined });
+    }
+    return result;
+  });
 
   constructor() {
     this.destroyRef.onDestroy(() => {

@@ -301,6 +301,133 @@ export function shipmentStatusTone(status: string | undefined): string {
   return SHIPMENT_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
 }
 
+/**
+ * Customer-facing statuses intentionally collapse internal workflow steps (fraud review,
+ * picking, packing, partial shipment, label purchase, ...) into generic milestones.
+ * Admin/staff screens keep using the detailed mappings above.
+ */
+const CUSTOMER_ORDER_STATUS_LABELS: Record<string, string> = {
+  CREATED: 'Attente paiement',
+  PENDING_PAYMENT: 'Attente paiement',
+  MANUAL_REVIEW: 'En cours',
+  FRAUD_REVIEW: 'En cours',
+  ON_HOLD: 'En cours',
+  PAID: 'En préparation',
+  VALIDATED: 'En préparation',
+  PICKING: 'En préparation',
+  PACKED: 'En préparation',
+  PARTIALLY_SHIPPED: 'Expédiée',
+  SHIPPED: 'Expédiée',
+  DELIVERED: 'Livrée',
+  PARTIALLY_REFUNDED: 'Remboursée part.',
+  CLOSED: 'Clôturée',
+  RETURN_REQUESTED: 'Retour demandé',
+  RETURNED: 'Retournée',
+  EXCHANGE_PENDING: 'Échange en cours',
+  EXCHANGED: 'Échangée',
+  CANCELLED: 'Annulée',
+  REFUNDED: 'Remboursée'
+};
+
+const CUSTOMER_ORDER_STATUS_TONES: Record<string, string> = {
+  CREATED: 'bg-amber-100 text-amber-800',
+  PENDING_PAYMENT: 'bg-amber-100 text-amber-800',
+  MANUAL_REVIEW: 'bg-amber-100 text-amber-800',
+  FRAUD_REVIEW: 'bg-amber-100 text-amber-800',
+  ON_HOLD: 'bg-amber-100 text-amber-800',
+  PAID: 'bg-steel-100 text-steel-800',
+  VALIDATED: 'bg-steel-100 text-steel-800',
+  PICKING: 'bg-steel-100 text-steel-800',
+  PACKED: 'bg-steel-100 text-steel-800',
+  PARTIALLY_SHIPPED: 'bg-steel-100 text-steel-800',
+  SHIPPED: 'bg-steel-100 text-steel-800',
+  DELIVERED: 'bg-emerald-100 text-emerald-800',
+  PARTIALLY_REFUNDED: 'bg-orange-100 text-orange-800',
+  CLOSED: 'bg-ink-100 text-ink-600',
+  RETURN_REQUESTED: 'bg-orange-100 text-orange-800',
+  RETURNED: 'bg-orange-100 text-orange-800',
+  EXCHANGE_PENDING: 'bg-brass-100 text-brass-800',
+  EXCHANGED: 'bg-emerald-100 text-emerald-800',
+  CANCELLED: 'bg-red-100 text-red-700',
+  REFUNDED: 'bg-orange-100 text-orange-800'
+};
+
+const CUSTOMER_PAYMENT_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Paiement en attente',
+  SUCCEEDED: 'Payé',
+  FAILED: 'Échec paiement',
+  CANCELLED: 'Paiement annulé',
+  REFUNDED: 'Remboursé',
+  PARTIALLY_REFUNDED: 'Remboursé partiellement',
+  DISPUTED: 'En cours',
+  CHARGEBACK_LOST: 'En cours',
+  CHARGEBACK_WON: 'En cours'
+};
+
+const CUSTOMER_PAYMENT_STATUS_TONES: Record<string, string> = {
+  PENDING: 'bg-amber-100 text-amber-800',
+  SUCCEEDED: 'bg-emerald-100 text-emerald-800',
+  FAILED: 'bg-red-100 text-red-700',
+  CANCELLED: 'bg-ink-200 text-ink-600',
+  REFUNDED: 'bg-orange-100 text-orange-800',
+  PARTIALLY_REFUNDED: 'bg-orange-100 text-orange-800',
+  DISPUTED: 'bg-amber-100 text-amber-800',
+  CHARGEBACK_LOST: 'bg-amber-100 text-amber-800',
+  CHARGEBACK_WON: 'bg-amber-100 text-amber-800'
+};
+
+const CUSTOMER_SHIPMENT_STATUS_LABELS: Record<string, string> = {
+  ALLOCATED: 'En préparation',
+  LABEL_PURCHASED: 'En préparation',
+  SHIPPED: 'Expédié',
+  IN_TRANSIT: 'En transit',
+  DELIVERED: 'Livré',
+  EXCEPTION: 'Incident',
+  VOIDED: 'Annulé',
+  CANCELLED: 'Annulé'
+};
+
+const CUSTOMER_SHIPMENT_STATUS_TONES: Record<string, string> = {
+  ALLOCATED: 'bg-steel-100 text-steel-800',
+  LABEL_PURCHASED: 'bg-steel-100 text-steel-800',
+  SHIPPED: 'bg-steel-100 text-steel-800',
+  IN_TRANSIT: 'bg-steel-100 text-steel-800',
+  DELIVERED: 'bg-emerald-100 text-emerald-800',
+  EXCEPTION: 'bg-red-100 text-red-700',
+  VOIDED: 'bg-ink-200 text-ink-600',
+  CANCELLED: 'bg-ink-200 text-ink-600'
+};
+
+export function customerOrderStatusLabel(status: string | undefined): string {
+  if (!status) return tr('Inconnu');
+  return tr(CUSTOMER_ORDER_STATUS_LABELS[status] ?? 'En cours');
+}
+
+export function customerOrderStatusTone(status: string | undefined): string {
+  if (!status) return 'bg-ink-100 text-ink-600';
+  return CUSTOMER_ORDER_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
+}
+
+export function customerPaymentStatusLabel(status: string | undefined): string {
+  if (!status) return '—';
+  return tr(CUSTOMER_PAYMENT_STATUS_LABELS[status] ?? 'En cours');
+}
+
+export function customerPaymentStatusTone(status: string | undefined): string {
+  if (!status) return 'bg-ink-100 text-ink-600';
+  return CUSTOMER_PAYMENT_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
+}
+
+export function customerShipmentStatusLabel(status: string | undefined): string {
+  if (!status) return '—';
+  return tr(CUSTOMER_SHIPMENT_STATUS_LABELS[status] ?? 'En cours');
+}
+
+export function customerShipmentStatusTone(status: string | undefined): string {
+  if (!status) return 'bg-ink-100 text-ink-600';
+  return CUSTOMER_SHIPMENT_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
+}
+
 export function kybStatusLabel(status: string | undefined): string {
   if (!status) return tr('Non démarré');
   return tr(KYB_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());

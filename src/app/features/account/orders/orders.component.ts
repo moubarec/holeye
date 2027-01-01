@@ -10,7 +10,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { OrderDto, ProductDocumentDto } from '../../../api/models';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { downloadBlob, formatDate, moneyMinor, numberFr, orderStatusLabel } from '../../../core/utils/format';
+import { customerOrderStatusLabel, downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
 import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { carrierLabel, shippingMethodLabel } from '../../../core/utils/carrier';
@@ -124,7 +124,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-2">
                         <a class="font-mono text-xs font-bold text-ink-900 hover:underline" [routerLink]="['/account/orders', order.id]" [title]="order.id" (click)="$event.stopPropagation()">{{ orderLabel(order) }}</a>
-                        <app-status-badge kind="order" [status]="order.status" />
+                        <app-status-badge kind="order" [status]="order.status" view="customer" />
                       </div>
                       <p class="mt-0.5 text-[11px] text-ink-500">
                         {{ formatDate(order.createdAt) }} · {{ order.items?.length ?? 0 }} article(s)
@@ -140,7 +140,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/50 px-4 py-2 text-[10px] text-ink-500">
                   <span class="flex items-center gap-1"><app-icon name="truck" [size]="11" /> {{ shippingMethodLabel(order.shippingMethod) || t('Livraison') }}</span>
                   @if (order.paymentStatus) {
-                    <app-status-badge kind="payment" [status]="order.paymentStatus" />
+                    <app-status-badge kind="payment" [status]="order.paymentStatus" view="customer" />
                   }
                   @if (order.reverseChargeApplied) {
                     <span class="flex items-center gap-1 text-steel-700"><app-icon name="shield" [size]="11" />{{ 'Autoliquidation' | translate }}</span>
@@ -169,7 +169,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                       <p class="section-title text-sm" [title]="order.id">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
                       <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
                     </div>
-                    <app-status-badge kind="order" [status]="order.status" />
+                    <app-status-badge kind="order" [status]="order.status" view="customer" />
                   </div>
                 </div>
 
@@ -177,7 +177,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
                   <div class="grid grid-cols-2 gap-2 text-xs">
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
                       <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'Paiement' | translate }}</p>
-                      <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" />
+                      <app-status-badge kind="payment" [status]="order.paymentStatus ?? undefined" view="customer" />
                     </div>
                     <div class="rounded-lg border border-ink-200 px-2.5 py-2">
                       <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'Transporteur' | translate }}</p>
@@ -377,7 +377,7 @@ export class OrdersComponent {
     this.orders.cancelOrder(order.id).subscribe({
       next: (updated) => {
         this.selected.set(updated);
-        this.toast.info(tr("Commande annulée"), `${order.id} — ${orderStatusLabel(updated.status ?? undefined)}`);
+        this.toast.info(tr("Commande annulée"), `${order.id} — ${customerOrderStatusLabel(updated.status ?? undefined)}`);
       },
       error: (error: unknown) => this.toast.error(tr("Annulation impossible"), apiErrorMessage(error))
     });
