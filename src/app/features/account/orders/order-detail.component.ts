@@ -101,9 +101,6 @@ import { finalize } from "rxjs";
                 <div class="flex items-center justify-between gap-3"><span class="shrink-0 text-ink-500">{{ 'Transport' | translate }}</span><span class="text-right font-semibold text-ink-900">{{ carrierLabel(order.shippingCarrier, order.shippingMethod) }}</span></div>
                 @if (order.customerPoNumber) { <div class="flex justify-between gap-2"><span class="text-ink-500">{{ 'N° PO' | translate }}</span><span class="font-semibold text-ink-900">{{ order.customerPoNumber }}</span></div> }
               </div>
-              @if (orders.allowedTransitions()?.allowedStatuses?.length) {
-                <p class="mt-3 text-[11px] text-ink-500">{{ 'Transitions autorisées :' | translate }}<span class="font-semibold text-ink-700">{{ orders.allowedTransitions()?.allowedStatuses?.join(', ') }}</span></p>
-              }
               <div class="mt-4 grid gap-2">
                 @if (canPay(order)) {
                   <button type="button" class="btn-primary w-full" [disabled]="paymentFlow.busy()" (click)="pay(order)">{{ 'Payer en ligne' | translate }}</button>
