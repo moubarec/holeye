@@ -74,29 +74,29 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
       </div>
 
       <!-- Header -->
-      <header class="sticky top-0 z-40 border-b border-ink-200/70 bg-white/85 shadow-[0_10px_32px_-26px_rgba(15,23,42,0.5)] backdrop-blur-xl">
+      <header class="sticky top-0 z-40 border-b border-white/10 bg-ink-950/95 text-white shadow-[0_18px_42px_-28px_rgba(2,6,23,0.95)] backdrop-blur-xl">
         <div class="container-page flex h-16 items-center gap-3">
-          <button type="button" class="btn-ghost -ml-2 p-2 lg:hidden" (click)="mobileOpen.set(!mobileOpen())" [attr.aria-label]="'Ouvrir la navigation' | translate">
+          <button type="button" class="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 lg:hidden" (click)="mobileOpen.set(!mobileOpen())" [attr.aria-label]="'Ouvrir la navigation' | translate">
             <app-icon [name]="mobileOpen() ? 'x' : 'menu'" [size]="20" />
           </button>
 
           <a routerLink="/" class="flex shrink-0 items-center gap-2.5" (click)="mobileOpen.set(false)">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 text-brass-300 shadow-md ring-1 ring-brass-300/30">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brass-300 via-brass-400 to-brass-600 text-ink-950 shadow-[0_10px_24px_-12px_rgba(192,134,63,0.9)] ring-1 ring-brass-200/60">
               <app-icon name="sparkles" [size]="20" />
             </span>
             <span class="leading-none">
-              <span class="block font-display text-[17px] font-black tracking-tight text-ink-900">{{ site.siteName() }}</span>
-              <span class="mt-1 hidden text-[9px] font-bold uppercase tracking-[0.18em] text-ink-500 sm:block">{{ 'site.header_subline' | translate }}</span>
+              <span class="block font-display text-[17px] font-black tracking-tight text-white">{{ site.siteName() }}</span>
+              <span class="mt-1 hidden text-[9px] font-bold uppercase tracking-[0.18em] text-ink-400 sm:block">{{ 'site.header_subline' | translate }}</span>
             </span>
           </a>
 
           <!-- Bascule univers -->
-          <div class="ml-2 hidden items-center rounded-xl border border-ink-200 bg-ink-50 p-0.5 md:flex">
+          <div class="ml-2 hidden items-center rounded-xl border border-white/10 bg-white/5 p-0.5 md:flex">
             @for (item of universe.universes(); track item.id) {
               <button
                 type="button"
                 class="rounded-lg px-3 py-1.5 text-[11px] font-bold transition"
-                [class]="universe.universe() === item.id ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-800'"
+                [class]="universe.universe() === item.id ? 'bg-brass-300 text-ink-950 shadow-sm' : 'text-ink-300 hover:bg-white/10 hover:text-white'"
                 (click)="switchUniverse(item.id)"
               >
                 {{ 'universe.' + item.id + '.short_label' | translate }}
@@ -105,10 +105,10 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
           </div>
 
           <!-- Langue / devise -->
-          <div class="ml-2 hidden items-center rounded-xl border border-ink-200 bg-ink-50 p-0.5 md:flex">
+          <div class="ml-2 hidden items-center rounded-xl border border-white/10 bg-white/5 p-0.5 md:flex">
             <select
               id="languageSelect"
-              class="cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-[11px] font-bold text-ink-700 outline-none transition hover:bg-ink-100 focus:bg-ink-100"
+              class="cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-[11px] font-bold text-ink-200 outline-none transition hover:bg-white/10 focus:bg-white/10 [&>option]:text-ink-900"
               [attr.aria-label]="'shell.language' | translate"
               [ngModel]="locale.language()"
               (ngModelChange)="switchLanguage($event)"
@@ -141,13 +141,13 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               </span>
               <input
                 type="search"
-                class="input h-10 border-ink-200/80 bg-ink-50/80 pl-9 pr-9 shadow-inner focus:bg-white"
+                class="input h-10 border-white/10 bg-white/10 pl-9 pr-9 text-white placeholder:text-ink-400 shadow-inner focus:border-brass-400/60 focus:bg-white/15 focus:ring-brass-400/20"
                 [placeholder]="'Rechercher…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 name="globalSearch"
               />
-              <kbd class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-ink-200 bg-ink-50 px-1.5 py-0.5 text-[10px] font-bold text-ink-400 2xl:block">↵</kbd>
+              <kbd class="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-ink-400 2xl:block">↵</kbd>
             </div>
           </form>
 
@@ -165,14 +165,14 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
           </nav>
 
           <div class="ml-auto flex items-center gap-1.5 xl:ml-0">
-            <a routerLink="/quick-order" class="btn-ghost hidden p-2 sm:inline-flex xl:hidden" [title]="'Commande rapide par SKU' | translate">
+            <a routerLink="/quick-order" class="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white sm:inline-flex xl:hidden" [title]="'Commande rapide par SKU' | translate">
               <app-icon name="clipboard" [size]="18" />
             </a>
-            <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-800 shadow-sm transition hover:-translate-y-px hover:border-brass-300 hover:shadow-md">
+            <a routerLink="/cart" class="relative inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:border-brass-300/50 hover:bg-white/10 hover:shadow-md">
               <app-icon name="cart" [size]="18" />
               <span class="hidden sm:inline">{{ 'shell.cart' | translate }}</span>
               @if (cart.itemCount() > 0) {
-                <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-black text-ink-950 shadow-sm ring-2 ring-white">
+                <span class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brass-400 px-1 text-[10px] font-black text-ink-950 shadow-sm ring-2 ring-ink-950">
                   {{ cart.itemCount() }}
                 </span>
               }
@@ -182,20 +182,20 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               <div class="relative">
                 <button
                   type="button"
-                  class="flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-1.5 py-1.5 transition hover:border-ink-400 hover:bg-ink-50 md:gap-2 md:border-transparent md:bg-transparent"
+                  class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-1.5 py-1.5 transition hover:border-white/20 hover:bg-white/10 md:gap-2"
                   (click)="accountOpen.set(!accountOpen())"
                   [attr.aria-expanded]="accountOpen()"
                   aria-haspopup="menu"
                   [attr.aria-label]="'shell.my_profile' | translate"
                 >
-                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-[11px] font-bold text-brass-200">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brass-300 text-[11px] font-bold text-ink-950 shadow-sm">
                     {{ userInitials() }}
                   </span>
                   <span class="hidden text-left leading-tight md:block">
-                    <span class="block max-w-28 truncate text-xs font-bold text-ink-900">{{ auth.displayName() }}</span>
-                    <span class="block text-[10px] text-ink-500">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</span>
+                    <span class="block max-w-28 truncate text-xs font-bold text-white">{{ auth.displayName() }}</span>
+                    <span class="block text-[10px] text-ink-400">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</span>
                   </span>
-                  <app-icon name="chevron-down" [size]="14" class="text-ink-500 transition md:text-ink-400" [class.rotate-180]="accountOpen()" />
+                  <app-icon name="chevron-down" [size]="14" class="text-ink-300 transition" [class.rotate-180]="accountOpen()" />
                 </button>
                 @if (accountOpen()) {
                   <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>
@@ -233,20 +233,20 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                 }
               </div>
             } @else {
-              <a routerLink="/auth/register" class="btn-outline hidden px-3 py-2 sm:inline-flex">{{ 'Créer un compte' | translate }}</a>
-              <a routerLink="/auth/login" class="btn-primary hidden px-3 py-2 sm:inline-flex">{{ 'shell.login' | translate }}</a>
+              <a routerLink="/auth/register" class="btn hidden border border-white/15 bg-white/5 px-3 py-2 text-white hover:border-white/25 hover:bg-white/10 sm:inline-flex">{{ 'Créer un compte' | translate }}</a>
+              <a routerLink="/auth/login" class="btn-accent hidden px-3 py-2 sm:inline-flex">{{ 'shell.login' | translate }}</a>
               <!-- Mobile : une icône utilisateur ouvre les deux actions -->
               <div class="relative sm:hidden">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-xl border border-ink-300 bg-white px-2.5 py-2 text-ink-800"
+                  class="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-white transition hover:bg-white/10"
                   (click)="accountOpen.set(!accountOpen())"
                   [attr.aria-expanded]="accountOpen()"
                   aria-haspopup="menu"
                   [attr.aria-label]="'shell.login' | translate"
                 >
                   <app-icon name="user" [size]="18" />
-                  <app-icon name="chevron-down" [size]="14" class="text-ink-500 transition" [class.rotate-180]="accountOpen()" />
+                  <app-icon name="chevron-down" [size]="14" class="text-ink-300 transition" [class.rotate-180]="accountOpen()" />
                 </button>
                 @if (accountOpen()) {
                   <button type="button" class="fixed inset-0 z-40 cursor-default" (click)="accountOpen.set(false)" [attr.aria-label]="'Fermer le menu compte' | translate"></button>

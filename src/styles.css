@@ -136,11 +136,11 @@ input[type='radio'] {
   }
 
   .nav-link {
-    @apply rounded-xl px-3 py-2 text-sm font-semibold text-ink-600 transition duration-150 hover:bg-ink-100/80 hover:text-ink-900;
+    @apply rounded-xl px-3 py-2 text-sm font-semibold text-ink-300 transition duration-150 hover:bg-white/10 hover:text-white;
   }
 
   .nav-link-active {
-    @apply bg-ink-900 text-white shadow-sm ring-1 ring-ink-900/10 hover:bg-ink-800 hover:text-white;
+    @apply bg-white/10 text-white shadow-sm ring-1 ring-white/15 hover:bg-white/15 hover:text-white;
   }
 
   .btn {
@@ -265,23 +265,38 @@ input[type='radio'] {
   }
 
   .product-card {
-    @apply card flex flex-col overflow-hidden transition duration-200;
+    @apply card relative flex flex-col overflow-hidden rounded-3xl transition duration-300;
+  }
+  .product-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 1.5rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
   .product-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(174, 182, 198, 0.9);
-    box-shadow: 0 24px 48px -22px rgba(15, 23, 42, 0.42);
+    transform: translateY(-5px);
+    border-color: rgba(192, 134, 63, 0.45);
+    box-shadow: 0 30px 60px -26px rgba(15, 23, 42, 0.5);
   }
   .product-card-media {
-    @apply block overflow-hidden rounded-xl bg-ink-50 p-2.5 pb-0;
+    @apply relative m-2.5 mb-0 block overflow-hidden rounded-2xl bg-gradient-to-br from-ink-100 via-ink-50 to-white ring-1 ring-ink-200/60;
+  }
+  .product-card-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 55%, rgba(15, 23, 42, 0.1) 100%);
   }
   .product-card-media img,
   .product-card-media app-product-visual > * {
-    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .product-card:hover .product-card-media img,
   .product-card:hover .product-card-media app-product-visual > * {
-    transform: scale(1.035);
+    transform: scale(1.055);
   }
 
   .table-dense {
