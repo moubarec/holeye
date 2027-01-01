@@ -28,15 +28,15 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="page-hero flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="eyebrow">{{ 'Mon compte' | translate }}</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Mes commandes' | translate }}</h1>
-          <p class="mt-1 max-w-2xl text-sm text-ink-500">{{ 'Suivez vos expéditions, téléchargez vos factures PDF, réapprovisionnez votre panier et consultez les documents de conformité.' | translate }}</p>
+          <p class="eyebrow text-brass-300">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">{{ 'Mes commandes' | translate }}</h1>
+          <p class="mt-1 max-w-2xl text-sm text-ink-300">{{ 'Suivez vos expéditions, téléchargez vos factures PDF, réapprovisionnez votre panier et consultez les documents de conformité.' | translate }}</p>
         </div>
-        <div class="flex gap-2">
-          <a routerLink="/quick-order" class="btn-outline"><app-icon name="clipboard" [size]="15" />{{ 'Commande rapide' | translate }}</a>
-          <a routerLink="/catalog" class="btn-primary"><app-icon name="search" [size]="15" />{{ 'Catalogue' | translate }}</a>
+        <div class="flex flex-wrap gap-2">
+          <a routerLink="/quick-order" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10"><app-icon name="clipboard" [size]="15" />{{ 'Commande rapide' | translate }}</a>
+          <a routerLink="/catalog" class="btn-accent"><app-icon name="search" [size]="15" />{{ 'Catalogue' | translate }}</a>
         </div>
       </div>
 
@@ -53,7 +53,7 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
         }
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center gap-3">
+      <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-ink-200/70 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-sm">
         <label class="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500" for="orderStatus">{{ 'Statut' | translate }}</label>
         <select id="orderStatus" class="input input-sm" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter">
           <option value="ALL">{{ 'Tous' | translate }}</option>
@@ -111,9 +111,9 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
           <div class="space-y-3">
             @for (order of filteredOrders(); track order.id) {
               <article
-                class="card cursor-pointer overflow-hidden transition hover:border-ink-300 hover:shadow-lift"
+                class="card cursor-pointer overflow-hidden rounded-3xl transition duration-200 hover:-translate-y-0.5 hover:border-brass-300/70 hover:shadow-lift"
                 [class.ring-2]="selected()?.id === order.id"
-                [class.ring-ink-900]="selected()?.id === order.id"
+                [class.ring-brass-400]="selected()?.id === order.id"
                 (click)="select(order)"
               >
                 <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -162,12 +162,12 @@ type OrderFilter = 'ALL' | 'OPEN' | 'SHIPPED' | 'CLOSED';
 
           <aside class="lg:sticky lg:top-20">
             @if (selected(); as order) {
-              <div class="card overflow-hidden">
-                <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
+              <div class="card overflow-hidden rounded-3xl">
+                <div class="border-b border-white/10 bg-gradient-to-r from-ink-950 via-ink-900 to-[#18243b] px-4 py-4">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="section-title text-sm" [title]="order.id">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
-                      <p class="mt-0.5 text-[11px] text-ink-500">{{ formatDate(order.createdAt) }}</p>
+                      <p class="section-title text-sm text-white" [title]="order.id">{{ 'Commande' | translate }} {{ orderLabel(order) }}</p>
+                      <p class="mt-0.5 text-[11px] text-ink-300">{{ formatDate(order.createdAt) }}</p>
                     </div>
                     <app-status-badge kind="order" [status]="order.status" view="customer" />
                   </div>

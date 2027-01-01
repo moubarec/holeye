@@ -25,15 +25,15 @@ import { companyIdForStorage, companyIdFormat, countryFromVat, isValidCompanyId 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="page-hero flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="eyebrow">{{ 'Mon compte' | translate }}</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Profil société' | translate }}</h1>
-          <p class="mt-1 max-w-2xl text-sm text-ink-500">{{ 'Renseignez vos identifiants légaux, validez votre TVA intracommunautaire et gérez vos adresses de livraison et de facturation.' | translate }}</p>
+          <p class="eyebrow text-brass-300">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">{{ 'Profil société' | translate }}</h1>
+          <p class="mt-1 max-w-2xl text-sm text-ink-300">{{ 'Renseignez vos identifiants légaux, validez votre TVA intracommunautaire et gérez vos adresses de livraison et de facturation.' | translate }}</p>
         </div>
-        <div class="flex gap-2">
-          <a routerLink="/account/orders" class="btn-outline"><app-icon name="box" [size]="15" />{{ 'Commandes' | translate }}</a>
-          <a routerLink="/account/quotes" class="btn-outline"><app-icon name="file" [size]="15" />{{ 'Devis' | translate }}</a>
+        <div class="flex flex-wrap gap-2">
+          <a routerLink="/account/orders" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10"><app-icon name="box" [size]="15" />{{ 'Commandes' | translate }}</a>
+          <a routerLink="/account/quotes" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10"><app-icon name="file" [size]="15" />{{ 'Devis' | translate }}</a>
         </div>
       </div>
 

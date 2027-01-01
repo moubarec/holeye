@@ -266,7 +266,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
 
         <!-- Résultats -->
         <section class="min-w-0">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200/70 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-sm">
             <div>
               <p class="text-sm font-bold text-ink-900">
                 {{ t('catalog.references_count', { count: catalog.pageInfo().totalElements }) }}
@@ -322,7 +322,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
           }
 
           @if (catalog.loading()) {
-            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               @for (i of [1, 2, 3, 4, 5, 6]; track i) {
                 <div class="card overflow-hidden p-3">
                   <div class="skeleton aspect-[4/3] w-full rounded-xl"></div>
@@ -347,7 +347,7 @@ import { CatalogFilters } from '../../../core/models/ui.models';
               (action)="resetFilters()"
             />
           } @else {
-            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               @for (product of catalog.visibleProducts(); track product.id) {
                 <article class="product-card group">
                   <a [routerLink]="['/product', product.id]" class="product-card-media">

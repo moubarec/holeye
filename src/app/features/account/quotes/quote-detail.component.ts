@@ -7,7 +7,7 @@ import { QuoteService } from '../../../core/services/quote.service';
 import { CartService } from '../../../core/services/cart.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { formatDate, money, moneyMinor, numberFr } from '../../../core/utils/format';
+import { formatDate, money, moneyMinor, numberFr, quoteStatusLabel } from '../../../core/utils/format';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
 @Component({
@@ -17,23 +17,23 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <a routerLink="/account/quotes" class="text-xs font-semibold text-ink-500 hover:text-ink-900">{{ '← Retour aux devis' | translate }}</a>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="eyebrow">{{ 'Mon compte' | translate }}</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Détail devis' | translate }}</h1>
+      <div class="page-hero flex flex-wrap items-end justify-between gap-4">
+        <div class="min-w-0">
+          <a routerLink="/account/quotes" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-300 transition hover:text-white">{{ '← Retour aux devis' | translate }}</a>
+          <p class="eyebrow mt-3 text-brass-300">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">{{ 'Détail devis' | translate }}</h1>
           @if (quotes.current(); as quote) {
-            <p class="mt-1 text-sm text-ink-500">{{ quote.id }} · {{ formatDate(quote.createdAt) }}</p>
+            <p class="mt-1 text-sm text-ink-300"><span class="font-mono">{{ quote.id }}</span> · {{ formatDate(quote.createdAt) }}</p>
           }
         </div>
         @if (quotes.current(); as quote) {
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             @if (quote.status === 'SENT') {
-              <button type="button" class="btn-primary" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'accept')">{{ 'Accepter le devis' | translate }}</button>
-              <button type="button" class="btn-outline" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'decline')">{{ 'Refuser le devis' | translate }}</button>
+              <button type="button" class="btn-accent" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'accept')">{{ 'Accepter le devis' | translate }}</button>
+              <button type="button" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10" [disabled]="quotes.saving()" (click)="respond(quote.id!, 'decline')">{{ 'Refuser le devis' | translate }}</button>
             }
-            <button type="button" class="btn-outline" [disabled]="quotes.saving() || isClosed(quote.status)" (click)="addToCart(quote.id!)">{{ 'Ajouter au panier' | translate }}</button>
-            <button type="button" class="btn-primary" [disabled]="quotes.saving() || quote.status !== 'ACCEPTED'" [attr.title]="quote.status !== 'ACCEPTED' ? t('Le devis doit être accepté pour être converti.') : null" (click)="convertToOrder(quote.id!)">{{ 'Convertir en commande' | translate }}</button>
+            <button type="button" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10" [disabled]="quotes.saving() || isClosed(quote.status)" (click)="addToCart(quote.id!)">{{ 'Ajouter au panier' | translate }}</button>
+            <button type="button" class="btn-accent" [disabled]="quotes.saving() || quote.status !== 'ACCEPTED'" [attr.title]="quote.status !== 'ACCEPTED' ? t('Le devis doit être accepté pour être converti.') : null" (click)="convertToOrder(quote.id!)">{{ 'Convertir en commande' | translate }}</button>
           </div>
         }
       </div>
@@ -42,9 +42,9 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         <div class="mt-4 skeleton h-64 rounded-2xl"></div>
       } @else {
         @if (quotes.current(); as quote) {
-          <div class="mt-4 card overflow-hidden">
-            <div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-ink-50/70 px-4 py-3">
-              <p class="section-title text-sm">{{ 'Lignes' | translate }}</p>
+          <div class="card mt-4 overflow-hidden rounded-3xl">
+            <div class="flex items-center justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-ink-950 via-ink-900 to-[#18243b] px-4 py-4">
+              <p class="section-title text-sm text-white">{{ 'Lignes' | translate }}</p>
               <app-status-badge kind="quote" [status]=\"quote.status\" />
             </div>
             <div class="divide-y divide-ink-100">
@@ -66,9 +66,9 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               <div class="border-t border-ink-200 p-4 text-sm text-ink-700"><p class=\"font-semibold text-ink-900\">{{ 'Notes' | translate }}</p><p class=\"mt-1\">{{ quote.notes }}</p></div>
             }
             @if (quote.status !== 'CONVERTED' && quote.status !== 'DECLINED') {
-              <div class="mt-4 p-3 rounded-xl border border-brass-200 bg-brass-50">
-                <p class=\"font-semibold text-ink-900\">{{ 'Statut' | translate }}</p>
-                <p class=\"text-ink-600 small\">{{ quote.status }}</p>
+              <div class="m-4 rounded-2xl border border-brass-200 bg-gradient-to-br from-brass-50 to-white p-3.5">
+                <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-brass-800">{{ 'Statut' | translate }}</p>
+                <p class="mt-1 text-sm font-semibold text-ink-800">{{ quoteStatusLabel(quote.status ?? undefined) }}</p>
               </div>
             }
           </div>
@@ -91,6 +91,7 @@ export class QuoteDetailComponent {
   readonly money = money;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
+  readonly quoteStatusLabel = quoteStatusLabel;
 
   constructor() {
     effect(() => { const id = this.id(); if (id) this.quotes.loadOne(id); });

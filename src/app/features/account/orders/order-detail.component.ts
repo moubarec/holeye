@@ -30,24 +30,24 @@ import { finalize } from "rxjs";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="page-hero flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
-          <a routerLink="/account/orders" class="btn-outline btn-sm">
+          <a routerLink="/account/orders" class="btn btn-sm border border-white/15 bg-white/5 text-white transition hover:border-white/25 hover:bg-white/10">
             <span>{{ '← Retour aux commandes' | translate }}</span>
           </a>
-          <p class="eyebrow mt-3">{{ 'Mon compte' | translate }}</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Détail commande' | translate }}</h1>
+          <p class="eyebrow mt-3 text-brass-300">{{ 'Mon compte' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">{{ 'Détail commande' | translate }}</h1>
           @if (orders.current(); as order) {
-            <p class="mt-1 text-sm text-ink-500"><span class="font-mono font-semibold text-ink-700" [title]="order.id">{{ orderLabel(order) }}</span> · {{ formatDate(order.createdAt) }}</p>
+            <p class="mt-1 text-sm text-ink-300"><span class="font-mono font-semibold text-white" [title]="order.id">{{ orderLabel(order) }}</span> · {{ formatDate(order.createdAt) }}</p>
           }
         </div>
         @if (orders.current(); as order) {
           <div class="flex flex-wrap gap-2">
             @if (isInvoiceAvailable(order.status)) {
-              <button type="button" class="btn-outline" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id!)">
+              <button type="button" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10" [disabled]="orders.downloadingInvoiceId() === order.id" (click)="downloadInvoice(order.id!)">
                 <app-icon name="download" [size]="15" />{{ 'Facture PDF' | translate }}</button>
             }
-            <button type="button" class="btn-primary" [disabled]="orders.busy()" (click)="reorder(order.id!)">
+            <button type="button" class="btn-accent" [disabled]="orders.busy()" (click)="reorder(order.id!)">
               <app-icon name="cart" [size]="15" />{{ 'Réapprovisionner' | translate }}</button>
           </div>
         }

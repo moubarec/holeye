@@ -94,12 +94,12 @@ import {
           <div class="grid gap-4 lg:grid-cols-[1.02fr_1fr] xl:gap-10">
             <!-- Visuel + conformité -->
             <div class="lg:sticky lg:top-24 lg:self-start">
-              <div class="overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-2 shadow-card ring-1 ring-ink-950/[0.02]">
+              <div class="overflow-hidden rounded-3xl border border-ink-200/70 bg-gradient-to-br from-white via-ink-50/60 to-ink-100/60 p-3 shadow-lift ring-1 ring-ink-950/[0.03]">
                 @if (selectedMediaImage(); as image) {
                   <img
                     [src]="image.url"
                     [alt]="image.altText || product.name"
-                    class="aspect-[4/3] w-full rounded-xl object-cover"
+                    class="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm"
                   />
                 } @else {
                   <app-product-visual [product]="product" ratio="4 / 3" rounded="xl" [showLabel]="true" />
@@ -139,21 +139,21 @@ import {
               }
 
               <div class="mt-3 grid grid-cols-3 gap-2">
-                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
+                <div class="rounded-2xl border border-ink-200/70 bg-gradient-to-br from-white to-ink-50/70 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'specs.moq' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(minimumQuantity()) }}</p>
                 </div>
-                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
+                <div class="rounded-2xl border border-ink-200/70 bg-gradient-to-br from-white to-ink-50/70 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.stock' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ numberFr(selectedVariant()?.stock ?? product.stock) }} {{ 'spec.units' | translate }}</p>
                 </div>
-                <div class="rounded-xl border border-ink-200 bg-white/90 px-3 py-2.5 shadow-sm">
+                <div class="rounded-2xl border border-ink-200/70 bg-gradient-to-br from-white to-ink-50/70 px-3 py-2.5 shadow-sm">
                   <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{{ 'spec.vat' | translate }}</p>
                   <p class="mt-0.5 text-xs font-bold text-ink-900">{{ product.taxRate ?? defaultVatRate() }} %</p>
                 </div>
               </div>
 
-              <div class="card mt-4 p-4">
+              <div class="card mt-4 rounded-3xl p-4">
                 <div class="flex items-center justify-between">
                   <p class="section-title text-sm">{{ 'compliance.title' | translate }}</p>
                   <span class="badge bg-sage-100 text-sage-800">
@@ -214,8 +214,8 @@ import {
               </div>
 
               <!-- Prix -->
-              <div class="card mt-5 overflow-hidden">
-                <div class="bg-ink-950 px-4 py-3.5 text-white">
+              <div class="card mt-5 overflow-hidden rounded-3xl">
+                <div class="relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-[#18243b] px-5 py-4 text-white">
                   <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
                       <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-400">{{ 'price.effective_price' | translate }}</p>

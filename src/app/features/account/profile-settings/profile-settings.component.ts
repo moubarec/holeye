@@ -17,11 +17,11 @@ import { NotificationPreferenceDto } from '../../../api/models';
   imports: [TranslatePipe, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-page space-y-4 py-4">
-      <div>
-        <p class="eyebrow">{{ 'Compte' | translate }}</p>
-        <h1 class="mt-1 font-display text-2xl font-black text-ink-900">{{ 'Profil et sécurité' | translate }}</h1>
-        <p class="mt-0.5 text-sm text-ink-500">{{ 'Gérez vos informations personnelles, mot de passe, MFA et notifications.' | translate }}</p>
+    <div class="container-page space-y-4 py-6">
+      <div class="page-hero">
+        <p class="eyebrow text-brass-300">{{ 'Compte' | translate }}</p>
+        <h1 class="mt-1 font-display text-2xl font-black text-white sm:text-3xl">{{ 'Profil et sécurité' | translate }}</h1>
+        <p class="mt-1 text-sm text-ink-300">{{ 'Gérez vos informations personnelles, mot de passe, MFA et notifications.' | translate }}</p>
       </div>
 
       <div class="grid items-start gap-4 xl:grid-cols-2">

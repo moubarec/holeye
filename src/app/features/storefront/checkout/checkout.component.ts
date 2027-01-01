@@ -45,13 +45,13 @@ import { BankTransferInstructionsComponent } from '../../../shared/components/ba
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page py-6 pb-28 lg:pb-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="page-hero flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="eyebrow">{{ 'Commande' | translate }}</p>
-          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Finaliser votre commande' | translate }}</h1>
-          <p class="mt-1 text-sm text-ink-500">{{ 'Livraison, paiement et revue HT / TVA en quatre étapes.' | translate }}</p>
+          <p class="eyebrow text-brass-300">{{ 'Commande' | translate }}</p>
+          <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">{{ 'Finaliser votre commande' | translate }}</h1>
+          <p class="mt-1 text-sm text-ink-300">{{ 'Livraison, paiement et revue HT / TVA en quatre étapes.' | translate }}</p>
         </div>
-        <a routerLink="/cart" class="btn-ghost">
+        <a routerLink="/cart" class="btn border border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10">
           <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Retour au panier' | translate }}</a>
       </div>
 
@@ -188,7 +188,7 @@ import { BankTransferInstructionsComponent } from '../../../shared/components/ba
         <!-- Confirmation -->
         <div class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <div class="card overflow-hidden">
-            <div class="bg-ink-950 px-6 py-8 text-white">
+            <div class="relative overflow-hidden bg-gradient-to-br from-[#080d17] via-ink-950 to-[#162238] px-6 py-8 text-white">
               <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                 <app-icon name="check" [size]="26" />
               </span>
@@ -691,8 +691,8 @@ import { BankTransferInstructionsComponent } from '../../../shared/components/ba
 
           <!-- Récapitulatif latéral -->
           <aside class="lg:sticky lg:top-20">
-            <div class="card overflow-hidden">
-              <div class="border-b border-ink-200 bg-gradient-to-r from-ink-950 to-ink-900 px-4 py-3.5">
+            <div class="card overflow-hidden rounded-3xl">
+              <div class="border-b border-white/10 bg-gradient-to-r from-ink-950 via-ink-900 to-[#18243b] px-4 py-4">
                 <p class="font-display text-sm font-bold tracking-tight text-white">{{ 'Votre commande' | translate }}</p>
               </div>
               <div class="space-y-2.5 p-4 text-sm">
