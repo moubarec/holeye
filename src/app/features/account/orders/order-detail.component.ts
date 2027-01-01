@@ -244,7 +244,7 @@ import { finalize } from "rxjs";
                       <span class="font-semibold text-ink-800">{{ 'Remboursement' | translate }}</span>
                       <app-status-badge kind="payment" [status]="r.status" />
                     </div>
-                    <p class="mt-1 text-ink-600">{{ moneyMinor(r.amountMinor ?? r.refundedAmountMinor, r.currency ?? order.currency) }}</p>
+                    <p class="mt-1 text-ink-600">{{ moneyMinor(r.refundedAmountMinor ?? r.amountMinor, r.currency ?? order.currency) }}</p>
                     @if (r.reason) { <p class="mt-1 text-ink-500">{{ r.reason }}</p> }
                     @if (r.refundedAt) { <p class="mt-1 text-ink-400">{{ formatDate(r.refundedAt, true) }}</p> }
                   </div>

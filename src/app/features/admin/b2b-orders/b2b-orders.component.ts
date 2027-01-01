@@ -315,7 +315,9 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                       @if (refundRestock()) {
                         <label class="flex items-center gap-2 text-[10px] text-ink-600"><input type="checkbox" [checked]="refundRestockDamaged()" (change)="refundRestockDamaged.set($any($event.target).checked)" />{{ 'Stock comme endommagé' | translate }}</label>
                       }
-                      <button class="btn-outline btn-xs text-red-600" type="button" [disabled]="admin.saving()" (click)="refund(order)">{{ 'Rembourser la commande' | translate }}</button>
+                      @if (remainingRefundableMinor(order) > 0) {
+                        <button class="btn-outline btn-xs text-red-600" type="button" [disabled]="admin.saving()" (click)="refund(order)">{{ 'Rembourser la commande' | translate }}</button>
+                      }
                       @if (adminRefunds().length) {
                         <div class="rounded-lg border border-ink-200 p-2 space-y-1">
                           <div class="flex items-center justify-between gap-2">
@@ -324,7 +326,7 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                           </div>
                           @for (r of adminRefunds(); track r.id) {
                             <div class="text-[10px] text-ink-600">
-                              <span class="font-semibold">{{ r.status }}</span> · {{ moneyMinor(r.amountMinor ?? r.refundedAmountMinor, r.currency ?? order.currency) }} · {{ formatDate(r.refundedAt) }}
+                              <span class="font-semibold">{{ r.status }}</span> · {{ moneyMinor(r.refundedAmountMinor ?? r.amountMinor, r.currency ?? order.currency) }} · {{ formatDate(r.refundedAt) }}
                               @if (r.reason) { <span class="text-ink-500">— {{ r.reason }}</span> }
                               @if (r.reference) { <span class="font-mono text-ink-400">[{{ r.reference }}]</span> }
                             </div>
@@ -346,10 +348,17 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                           <div class="flex items-center justify-between gap-2">
                             <span class="min-w-0 truncate font-semibold">{{ 'Retour' | translate }} {{ r.status }} · {{ r.id }}</span>
                           <span class="flex flex-wrap gap-1 justify-end">
-                            <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'approve', order)">{{ 'Approuver' | translate }}</button>
-                            <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'receive', order)">{{ 'Reçu' | translate }}</button>
-                            <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'refund', order)">{{ 'Rembourser' | translate }}</button>
-                            <button class="btn-ghost text-[10px] text-red-600" (click)="decideReturn(r.id!, 'reject', order)">{{ 'Rejeter' | translate }}</button>
+                            @if (r.status === 'REQUESTED') {
+                              <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'approve', order)">{{ 'Approuver' | translate }}</button>
+                              <button class="btn-ghost text-[10px] text-red-600" (click)="decideReturn(r.id!, 'reject', order)">{{ 'Rejeter' | translate }}</button>
+                            }
+                            @if (r.status === 'APPROVED') {
+                              <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'receive', order)">{{ 'Reçu' | translate }}</button>
+                              <button class="btn-ghost text-[10px] text-red-600" (click)="decideReturn(r.id!, 'reject', order)">{{ 'Rejeter' | translate }}</button>
+                            }
+                            @if (r.status === 'RECEIVED') {
+                              <button class="btn-ghost text-[10px]" (click)="decideReturn(r.id!, 'refund', order)">{{ 'Rembourser' | translate }}</button>
+                            }
                           </span>
                           </div>
                           @if (r.reason) { <p class="text-ink-600">{{ 'Motif :' | translate }} {{ r.reason }}</p> }
@@ -737,12 +746,18 @@ export class B2bOrdersComponent {
     });
   }
 
+  remainingRefundableMinor(order: OrderDto): number {
+    const total = order.totalMinor ?? 0;
+    const refunded = order.refundedAmountMinor ?? 0;
+    return Math.max(total - refunded, 0);
+  }
+
   async partialRefund(order: OrderDto): Promise<void> {
     if (!order.id) return;
     const major = Number(String(this.partialRefundAmount()).replace(',', '.'));
     const amountMinor = majorToMinor(major, order.currency ?? 'EUR') ?? 0;
     if (!Number.isFinite(major) || amountMinor <= 0) { this.toast.warning(tr("Indiquez un montant valide.")); return; }
-    if (order.totalMinor != null && amountMinor > order.totalMinor) { this.toast.warning(tr("Le montant dépasse le total de la commande.")); return; }
+    if (amountMinor > this.remainingRefundableMinor(order)) { this.toast.warning(tr("Le montant dépasse le total de la commande.")); return; }
     if (!(await this.confirmAction(tr("Confirmer le remboursement partiel ?")))) return;
     this.admin.partialRefund(order.id, {
       amountMinor,
@@ -834,7 +849,6 @@ export class B2bOrdersComponent {
     if (!order.id) return;
     if (!(await this.confirmAction(tr("Confirmer le remboursement intégral de cette commande ?")))) return;
     this.admin.refundOrder(order.id, {
-      amountMinor: order.totalMinor ?? undefined,
       currency: order.currency ?? 'EUR',
       reason: this.refundReason().trim() || tr("Remboursement admin"),
       reference: this.refundReference().trim() || `admin-${order.id}-${Date.now()}`,
@@ -864,7 +878,7 @@ export class B2bOrdersComponent {
       : action === "receive" ? this.admin.receiveReturn(id)
       : this.admin.refundReturn(id);
     const labels: Record<string, string> = { approve: tr("Retour approuvé."), reject: tr("Retour rejeté."), receive: tr("Retour marqué reçu."), refund: tr("Retour remboursé.") };
-    req.subscribe({ next: () => { this.toast.success(labels[action]); this.loadAdminDetails(order); }, error: (error: unknown) => this.toast.error(tr("Action retour impossible"), apiErrorMessage(error)) });
+    req.subscribe({ next: () => { this.toast.success(labels[action]); this.admin.loadAll(); this.loadAdminDetails(order); }, error: (error: unknown) => this.toast.error(tr("Action retour impossible"), apiErrorMessage(error)) });
   }
 
   decideExchange(id: string, action: "approve" | "reject" | "process" | "ship" | "complete" | "cancel", order: OrderDto): void {

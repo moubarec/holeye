@@ -291,7 +291,8 @@ export class B2bSupportOrdersComponent implements OnDestroy {
   async refund(order: OrderDto): Promise<void> {
     const amountText = this.refundAmount().trim();
     const amountMinor = amountText ? majorToMinor(Number(amountText.replace(',', '.')), order.currency) : null;
-    if (amountText && (amountMinor === null || amountMinor <= 0 || (order.totalMinor != null && amountMinor > order.totalMinor))) {
+    const remainingMinor = Math.max((order.totalMinor ?? 0) - (order.refundedAmountMinor ?? 0), 0);
+    if (amountText && (amountMinor === null || amountMinor <= 0 || amountMinor > remainingMinor)) {
       this.toast.warning(tr("Montant de remboursement invalide."));
       return;
     }
