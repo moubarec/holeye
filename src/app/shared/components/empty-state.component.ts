@@ -8,18 +8,21 @@ import { IconComponent, IconName } from './icon.component';
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-ink-300 bg-gradient-to-b from-white to-ink-50/60 px-6 py-14 text-center shadow-sm">
-      <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-500 ring-1 ring-ink-200/80 shadow-sm">
-        <app-icon [name]="icon()" [size]="26" />
+    <div class="relative isolate flex flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border border-dashed border-ink-300/90 bg-gradient-to-b from-white via-white to-ink-50/70 px-6 py-14 text-center shadow-card">
+      <div class="pointer-events-none absolute -top-24 left-1/2 -z-10 h-52 w-52 -translate-x-1/2 rounded-full bg-brass-200/35 blur-3xl"></div>
+      <span class="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-white to-ink-100 text-ink-600 shadow-card ring-1 ring-brass-200/70">
+        <app-icon [name]="icon()" [size]="28" />
       </span>
-      <div>
+      <div class="relative">
         <p class="font-display text-lg font-bold tracking-tight text-ink-900">{{ title() }}</p>
         @if (message()) {
           <p class="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-500">{{ message() }}</p>
         }
       </div>
       @if (actionLabel()) {
-        <button type="button" class="btn-primary mt-1" (click)="action.emit()">{{ actionLabel() }}</button>
+        <button type="button" class="btn-primary relative mt-1" (click)="action.emit()">
+          {{ actionLabel() }}<app-icon name="arrow-right" [size]="15" />
+        </button>
       }
     </div>
   `

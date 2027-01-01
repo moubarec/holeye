@@ -61,9 +61,9 @@ import { IconComponent } from '../../shared/components/icon.component';
       </section>
 
       <!-- Formulaire -->
-      <section class="flex items-center justify-center px-5 py-10 sm:px-10">
-        <div class="w-full max-w-md">
-          <a routerLink="/" class="mb-8 flex items-center gap-2 text-sm font-semibold text-ink-500 hover:text-ink-900 lg:hidden">
+      <section class="relative flex items-center justify-center px-5 py-10 sm:px-10">
+        <div class="relative w-full max-w-md rounded-3xl border border-ink-200/70 bg-white/90 p-6 shadow-lift ring-1 ring-ink-950/[0.03] backdrop-blur-sm sm:p-8">
+          <a routerLink="/" class="btn-outline btn-sm mb-6 lg:hidden">
             <app-icon name="arrow-right" [size]="15" class="rotate-180" />{{ 'Retour à la boutique' | translate }}</a>
 
           <div class="mb-7">

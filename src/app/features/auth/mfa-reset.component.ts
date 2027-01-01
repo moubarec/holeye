@@ -13,8 +13,8 @@ import { IconComponent } from '../../shared/components/icon.component';
   imports: [TranslatePipe, FormsModule, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="flex min-h-screen items-center justify-center bg-ink-50 px-5 py-12">
-      <section class="w-full max-w-md rounded-2xl border border-ink-200 bg-white p-8 shadow-sm">
+    <main class="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12">
+      <section class="w-full max-w-md rounded-3xl border border-ink-200/70 bg-white/90 p-7 shadow-lift ring-1 ring-ink-950/[0.03] backdrop-blur-sm sm:p-8">
         <p class="eyebrow">{{ 'Sécurité' | translate }}</p>
         <h1 class="mt-2 font-display text-2xl font-black text-ink-900">{{ 'Réinitialiser l’authentification 2FA' | translate }}</h1>
 

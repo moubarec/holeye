@@ -59,8 +59,8 @@ module.exports = {
         display: ['Manrope', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
       },
       boxShadow: {
-        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -16px rgba(15, 23, 42, 0.18)',
-        lift: '0 22px 48px -20px rgba(15, 23, 42, 0.4)'
+        card: '0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 28px -18px rgba(15, 23, 42, 0.2)',
+        lift: '0 26px 56px -24px rgba(15, 23, 42, 0.48)'
       },
       borderRadius: {
         xl2: '1.1rem'

@@ -74,15 +74,15 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
       </div>
 
       <!-- Header -->
-      <header class="sticky top-0 z-40 border-b border-ink-200/80 bg-white/90 shadow-sm backdrop-blur-xl">
+      <header class="sticky top-0 z-40 border-b border-ink-200/70 bg-white/85 shadow-[0_10px_32px_-26px_rgba(15,23,42,0.5)] backdrop-blur-xl">
         <div class="container-page flex h-16 items-center gap-3">
           <button type="button" class="btn-ghost -ml-2 p-2 lg:hidden" (click)="mobileOpen.set(!mobileOpen())" [attr.aria-label]="'Ouvrir la navigation' | translate">
             <app-icon [name]="mobileOpen() ? 'x' : 'menu'" [size]="20" />
           </button>
 
           <a routerLink="/" class="flex shrink-0 items-center gap-2.5" (click)="mobileOpen.set(false)">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-950 text-brass-300 shadow-md ring-1 ring-brass-300/25">
-              <app-icon name="sparkles" [size]="19" />
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 text-brass-300 shadow-md ring-1 ring-brass-300/30">
+              <app-icon name="sparkles" [size]="20" />
             </span>
             <span class="leading-none">
               <span class="block font-display text-[17px] font-black tracking-tight text-ink-900">{{ site.siteName() }}</span>
@@ -141,7 +141,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               </span>
               <input
                 type="search"
-                class="input h-10 bg-ink-50/70 pl-9 pr-9 focus:bg-white"
+                class="input h-10 border-ink-200/80 bg-ink-50/80 pl-9 pr-9 shadow-inner focus:bg-white"
                 [placeholder]="'Rechercher…' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
@@ -205,23 +205,23 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
                       <p class="truncate text-xs text-ink-500">{{ auth.user()?.email }}</p>
                       <p class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-brass-700">{{ auth.user()?.customerGroup === 'WHOLESALE' ? ('account.customer_group_wholesale' | translate) : ('account.customer_group_b2b' | translate) }}</p>
                     </div>
-                    <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                    <a routerLink="/account/profile" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                       <app-icon name="user" [size]="16" /> {{ 'shell.my_profile' | translate }}
                     </a>
-                    <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                    <a routerLink="/account/company" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                       <app-icon name="building" [size]="16" /> {{ 'shell.company_profile' | translate }}
                     </a>
-                    <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                    <a routerLink="/account/support" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                       <app-icon name="mail" [size]="16" /> {{ 'shell.support' | translate }}
                     </a>
-                    <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                    <a routerLink="/account/quotes" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                       <app-icon name="file" [size]="16" /> {{ 'shell.my_quotes' | translate }}
                     </a>
-                    <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                    <a routerLink="/account/orders" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                       <app-icon name="box" [size]="16" /> {{ 'shell.my_orders' | translate }}
                     </a>
                     @if (auth.isAdmin()) {
-                      <a routerLink="/admin" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-700 hover:bg-ink-50" (click)="accountOpen.set(false)">
+                      <a routerLink="/admin" class="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 hover:text-ink-900" (click)="accountOpen.set(false)">
                         <app-icon name="settings" [size]="16" /> {{ 'shell.back_office' | translate }}
                       </a>
                     }
@@ -262,7 +262,7 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
 
         <!-- Mobile nav -->
         @if (mobileOpen()) {
-          <div class="border-t border-ink-200 bg-white px-4 py-3 lg:hidden">
+          <div class="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-ink-200 bg-white/95 px-4 py-4 shadow-lift backdrop-blur-xl lg:hidden">
             <form class="mb-3 flex items-center" (submit)="submitSearch($event)">
               <div class="relative w-full">
                 <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"><app-icon name="search" [size]="16" /></span>
@@ -303,29 +303,29 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
               </select>
             </div>
             <nav class="grid gap-1">
-              <a routerLink="/catalog" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+              <a routerLink="/catalog" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                 <app-icon name="search" [size]="17" /> {{ 'shell.catalogue' | translate }}
               </a>
-              <a routerLink="/quick-order" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+              <a routerLink="/quick-order" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                 <app-icon name="clipboard" [size]="17" /> {{ 'shell.quick_order' | translate }}
               </a>
-              <a routerLink="/cart" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+              <a routerLink="/cart" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                 <app-icon name="cart" [size]="17" /> {{ 'shell.cart' | translate }} ({{ cart.itemCount() }})
               </a>
               @if (auth.isAuthenticated()) {
-                <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                <a routerLink="/account/quotes" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                   <app-icon name="file" [size]="17" /> {{ 'shell.my_quotes' | translate }}
                 </a>
-                <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                <a routerLink="/account/orders" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                   <app-icon name="box" [size]="17" /> {{ 'shell.my_orders' | translate }}
                 </a>
-                <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                <a routerLink="/account/support" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                   <app-icon name="mail" [size]="17" /> {{ 'shell.support' | translate }}
                 </a>
-                <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                <a routerLink="/account/profile" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                   <app-icon name="user" [size]="17" /> {{ 'shell.my_profile' | translate }}
                 </a>
-                <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" (click)="mobileOpen.set(false)">
+                <a routerLink="/account/company" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink-800 transition hover:bg-ink-50 hover:text-ink-900" (click)="mobileOpen.set(false)">
                   <app-icon name="building" [size]="17" /> {{ 'shell.company_profile' | translate }}
                 </a>
               } @else {
@@ -341,44 +341,44 @@ import { CurrencyInfo, LocaleInfo } from '../api/models';
         <router-outlet />
       </main>
 
-      <footer class="border-t border-ink-200 bg-gradient-to-b from-white to-ink-50/70">
-        <div class="container-page grid gap-6 py-8 md:grid-cols-4">
+      <footer class="border-t border-white/5 bg-gradient-to-b from-ink-950 via-ink-950 to-[#0d1524] text-ink-300">
+        <div class="container-page grid gap-8 py-10 md:grid-cols-4">
           <div class="md:col-span-2">
-            <div class="flex items-center gap-2">
-              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-950 text-brass-300"><app-icon name="sparkles" [size]="16" /></span>
-              <span class="font-display text-base font-black text-ink-900">{{ site.siteName() }}</span>
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-300 to-brass-500 text-ink-950 shadow-md ring-1 ring-brass-200/40"><app-icon name="sparkles" [size]="17" /></span>
+              <span class="font-display text-base font-black tracking-tight text-white">{{ site.siteName() }}</span>
             </div>
-            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-500">{{ 'site.footer_description' | translate }}</p>
-            <p class="mt-3 text-xs text-ink-400">{{ site.legalName() }}@if (legalInfo.companyLine()) { · {{ legalInfo.companyLine() }} }</p>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-ink-400">{{ 'site.footer_description' | translate }}</p>
+            <p class="mt-3 text-xs text-ink-500">{{ site.legalName() }}@if (legalInfo.companyLine()) { · {{ legalInfo.companyLine() }} }</p>
           </div>
           <div>
-            <p class="eyebrow">{{ 'Catalogue' | translate }}</p>
-            <ul class="mt-3 space-y-2 text-sm text-ink-600">
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="hover:text-ink-900">{{ 'universe.jewelry.label' | translate }}</a></li>
-              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="hover:text-ink-900">{{ 'universe.beauty.label' | translate }}</a></li>
-              <li><a routerLink="/quick-order" class="hover:text-ink-900">{{ 'Commande rapide par SKU' | translate }}</a></li>
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-300">{{ 'Catalogue' | translate }}</p>
+            <ul class="mt-3 space-y-2 text-sm text-ink-400">
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'jewelry' }" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'universe.jewelry.label' | translate }}</a></li>
+              <li><a routerLink="/catalog" [queryParams]="{ universe: 'beauty' }" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'universe.beauty.label' | translate }}</a></li>
+              <li><a routerLink="/quick-order" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Commande rapide par SKU' | translate }}</a></li>
             </ul>
           </div>
           <div>
-            <p class="eyebrow">{{ 'Compte' | translate }}</p>
-            <ul class="mt-3 space-y-2 text-sm text-ink-600">
-              <li><a routerLink="/account/company" class="hover:text-ink-900">{{ 'Profil société & TVA' | translate }}</a></li>
-              <li><a routerLink="/contact" class="hover:text-ink-900">{{ 'Contact support' | translate }}</a></li>
-              <li><a routerLink="/account/quotes" class="hover:text-ink-900">{{ 'Devis B2B' | translate }}</a></li>
-              <li><a routerLink="/account/orders" class="hover:text-ink-900">{{ 'Commandes & factures' | translate }}</a></li>
-              <li><a [href]="'mailto:' + ('shell.support_mail' | translate)" class="hover:text-ink-900">{{ 'shell.support_mail' | translate }}</a></li>
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-300">{{ 'Compte' | translate }}</p>
+            <ul class="mt-3 space-y-2 text-sm text-ink-400">
+              <li><a routerLink="/account/company" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Profil société & TVA' | translate }}</a></li>
+              <li><a routerLink="/contact" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Contact support' | translate }}</a></li>
+              <li><a routerLink="/account/quotes" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Devis B2B' | translate }}</a></li>
+              <li><a routerLink="/account/orders" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Commandes & factures' | translate }}</a></li>
+              <li><a [href]="'mailto:' + ('shell.support_mail' | translate)" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'shell.support_mail' | translate }}</a></li>
             </ul>
           </div>
         </div>
-        <div class="border-t border-ink-100">
-          <div class="container-page flex flex-wrap items-center justify-between gap-2 py-4 text-[11px] text-ink-400">
-            <span>© {{ year }} {{ site.legalName() }} — {{ 'Tous droits réservés.' | translate }}</span>
+        <div class="border-t border-white/10">
+          <div class="container-page flex flex-wrap items-center justify-between gap-3 py-4 text-[11px] text-ink-500">
+            <span>© {{ year }} {{ site.legalName() }} - {{ 'Tous droits réservés.' | translate }}</span>
             <nav class="flex flex-wrap gap-x-4 gap-y-1" [attr.aria-label]="'Informations légales' | translate">
-              <a routerLink="/legal/mentions" class="hover:text-ink-700">{{ 'Mentions légales' | translate }}</a>
-              <a routerLink="/legal/cgv" class="hover:text-ink-700">{{ 'CGV' | translate }}</a>
-              <a routerLink="/legal/confidentialite" class="hover:text-ink-700">{{ 'Confidentialité' | translate }}</a>
-              <a routerLink="/legal/cookies" class="hover:text-ink-700">{{ 'Cookies' | translate }}</a>
-              <a routerLink="/legal/accessibilite" class="hover:text-ink-700">{{ 'Accessibilité' | translate }}</a>
+              <a routerLink="/legal/mentions" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Mentions légales' | translate }}</a>
+              <a routerLink="/legal/cgv" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'CGV' | translate }}</a>
+              <a routerLink="/legal/confidentialite" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Confidentialité' | translate }}</a>
+              <a routerLink="/legal/cookies" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Cookies' | translate }}</a>
+              <a routerLink="/legal/accessibilite" class="transition hover:text-white hover:underline hover:underline-offset-4">{{ 'Accessibilité' | translate }}</a>
             </nav>
             <span>{{ 'site.footer_vat_note' | translate }}</span>
           </div>
