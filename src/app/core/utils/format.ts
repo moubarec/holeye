@@ -321,6 +321,64 @@ export function quoteStatusTone(status: string | undefined): string {
   return QUOTE_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
 }
 
+const RETURN_STATUS_LABELS: Record<string, string> = {
+  REQUESTED: 'Demandé',
+  APPROVED: 'Approuvé',
+  RECEIVED: 'Reçu',
+  REFUNDED: 'Remboursé',
+  REJECTED: 'Refusé',
+  CANCELLED: 'Annulé'
+};
+
+const RETURN_STATUS_TONES: Record<string, string> = {
+  REQUESTED: 'bg-amber-100 text-amber-800',
+  APPROVED: 'bg-steel-100 text-steel-800',
+  RECEIVED: 'bg-emerald-100 text-emerald-800',
+  REFUNDED: 'bg-orange-100 text-orange-800',
+  REJECTED: 'bg-red-100 text-red-700',
+  CANCELLED: 'bg-ink-200 text-ink-600'
+};
+
+const EXCHANGE_STATUS_LABELS: Record<string, string> = {
+  REQUESTED: 'Demandé',
+  APPROVED: 'Approuvé',
+  PROCESSING: 'En cours',
+  SHIPPED: 'Expédié',
+  COMPLETED: 'Terminé',
+  REJECTED: 'Refusé',
+  CANCELLED: 'Annulé'
+};
+
+const EXCHANGE_STATUS_TONES: Record<string, string> = {
+  REQUESTED: 'bg-amber-100 text-amber-800',
+  APPROVED: 'bg-steel-100 text-steel-800',
+  PROCESSING: 'bg-brass-100 text-brass-800',
+  SHIPPED: 'bg-steel-100 text-steel-800',
+  COMPLETED: 'bg-emerald-100 text-emerald-800',
+  REJECTED: 'bg-red-100 text-red-700',
+  CANCELLED: 'bg-ink-200 text-ink-600'
+};
+
+export function returnStatusLabel(status: string | undefined): string {
+  if (!status) return '-';
+  return tr(RETURN_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
+}
+
+export function returnStatusTone(status: string | undefined): string {
+  if (!status) return 'bg-ink-100 text-ink-600';
+  return RETURN_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
+}
+
+export function exchangeStatusLabel(status: string | undefined): string {
+  if (!status) return '-';
+  return tr(EXCHANGE_STATUS_LABELS[status] ?? status.replaceAll('_', ' ').toLowerCase());
+}
+
+export function exchangeStatusTone(status: string | undefined): string {
+  if (!status) return 'bg-ink-100 text-ink-600';
+  return EXCHANGE_STATUS_TONES[status] ?? 'bg-ink-100 text-ink-600';
+}
+
 export function priceSourceLabel(source: string | undefined): { label: string; tone: string; key: string } {
   if (!source) return { label: 'Catalogue', tone: 'bg-ink-100 text-ink-600', key: 'price_source.catalog' };
   const normalized = source.toUpperCase();

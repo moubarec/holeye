@@ -11,7 +11,7 @@ import { CheckoutPaymentMethod } from '../../../core/services/payment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MediaApiService } from '../../../core/services/media-api.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { downloadBlob, formatDate, moneyMinor, numberFr } from '../../../core/utils/format';
+import { downloadBlob, exchangeStatusLabel, exchangeStatusTone, formatDate, moneyMinor, numberFr, returnStatusLabel, returnStatusTone } from '../../../core/utils/format';
 import { orderLabel } from '../../../core/utils/order-ref';
 import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
 import { carrierLabel } from '../../../core/utils/carrier';
@@ -217,21 +217,50 @@ import { finalize } from "rxjs";
               <p class="section-title text-sm">{{ 'Retours / échanges / remboursements' | translate }}</p>
               <div class="mt-3 space-y-2 text-[11px]">
                 @for (r of orders.returns(); track r.id) {
-                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">{{ 'Retour' | translate }} {{ r.status }}</span> <span class="text-ink-400">{{ formatDate(r.createdAt) }}</span>@if (r.reason) { <div class="text-ink-500">{{ r.reason }}</div> }</div>
+                  <div class="rounded-lg border border-ink-100 p-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-ink-800">{{ 'Retour' | translate }}</span>
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="returnStatusTone(r.status)">{{ returnStatusLabel(r.status) }}</span>
+                    </div>
+                    <p class="mt-1 text-ink-400">{{ formatDate(r.createdAt, true) }}</p>
+                    @if (r.reason) { <p class="mt-1 text-ink-600"><span class="font-medium">{{ 'Motif' | translate }}:</span> {{ r.reason }}</p> }
+                    @if (r.items?.length) {
+                      <p class="mt-1 text-ink-500">{{ r.items!.length }} {{ 'article(s)' | translate }}</p>
+                    }
+                  </div>
                 }
                 @for (e of orders.exchanges(); track e.id) {
-                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">{{ 'Échange' | translate }} {{ e.status }}</span> <span class="text-ink-400">{{ formatDate(e.createdAt) }}</span></div>
+                  <div class="rounded-lg border border-ink-100 p-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-ink-800">{{ 'Échange' | translate }}</span>
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" [class]="exchangeStatusTone(e.status)">{{ exchangeStatusLabel(e.status) }}</span>
+                    </div>
+                    <p class="mt-1 text-ink-400">{{ formatDate(e.createdAt, true) }}</p>
+                    @if (e.reason) { <p class="mt-1 text-ink-600"><span class="font-medium">{{ 'Motif' | translate }}:</span> {{ e.reason }}</p> }
+                    @if (e.replacementOrderId) { <p class="mt-1 text-ink-500">{{ 'Commande de remplacement' | translate }}: {{ e.replacementOrderId }}</p> }
+                    @if (e.items?.length) { <p class="mt-1 text-ink-500">{{ e.items!.length }} {{ 'article(s)' | translate }}</p> }
+                  </div>
                 }
                 @for (r of orders.refunds(); track r.id) {
-                  <div class="rounded-lg border border-ink-100 p-2"><span class="font-semibold">{{ 'Remboursement' | translate }} {{ r.status }}</span> <span class="text-ink-400">{{ moneyMinor(r.amountMinor ?? r.refundedAmountMinor, r.currency ?? order.currency) }}</span></div>
+                  <div class="rounded-lg border border-ink-100 p-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-ink-800">{{ 'Remboursement' | translate }}</span>
+                      <app-status-badge kind="payment" [status]="r.status" />
+                    </div>
+                    <p class="mt-1 text-ink-600">{{ moneyMinor(r.amountMinor ?? r.refundedAmountMinor, r.currency ?? order.currency) }}</p>
+                    @if (r.reason) { <p class="mt-1 text-ink-500">{{ r.reason }}</p> }
+                    @if (r.refundedAt) { <p class="mt-1 text-ink-400">{{ formatDate(r.refundedAt, true) }}</p> }
+                  </div>
                 }
                 @if (orders.returns().length === 0 && orders.exchanges().length === 0 && orders.refunds().length === 0) {
                   <p class="text-xs text-ink-500">{{ 'Aucun retour, échange ou remboursement.' | translate }}</p>
                 }
               </div>
 
-              @if (canRequestReturn(order.status)) {
+              @if (canRequestReturn(order.status) || canRequestExchange()) {
                 <div class="mt-4 border-t border-ink-100 pt-3 space-y-3">
+                  @if (canRequestReturn(order.status)) {
+                  @if (canRequestReturn(order.status)) {
                   <div>
                     <p class="text-xs font-semibold text-ink-800">{{ 'Demander un retour' | translate }}</p>
                     <form class="mt-2 space-y-2" (submit)="requestReturn($event, order)">
@@ -246,10 +275,12 @@ import { finalize } from "rxjs";
                       }
                       <input class="input input-sm" name="returnReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="returnReason()" (ngModelChange)="returnReason.set($event)" />
                       <input class="input input-sm" name="returnNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="returnNotes()" (ngModelChange)="returnNotes.set($event)" />
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? t('Envoi…') : t('Demander un retour') }}</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingReturn() || !(order.items?.length)">{{ submittingReturn() ? t('Envoi.') : t('Demander un retour') }}</button>
                     </form>
                   </div>
+                  }
 
+                  @if (canRequestExchange()) {
                   <div class="border-t border-ink-100 pt-3">
                     <p class="text-xs font-semibold text-ink-800">{{ 'Demander un échange' | translate }}</p>
                     <form class="mt-2 space-y-2" (submit)="requestExchange($event, order)">
@@ -271,10 +302,11 @@ import { finalize } from "rxjs";
                         <input class="input input-sm" name="exchangeReason" [attr.aria-label]="t('Motif (optionnel)')" [placeholder]="t('Motif (optionnel)')" [ngModel]="exchangeReason()" (ngModelChange)="exchangeReason.set($event)" />
                         <input class="input input-sm" name="exchangeNotes" [attr.aria-label]="t('Notes (optionnelles)')" [placeholder]="t('Notes (optionnelles)')" [ngModel]="exchangeNotes()" (ngModelChange)="exchangeNotes.set($event)" />
                       </div>
-                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? t('Envoi…') : t('Demander un échange') }}</button>
+                      <button class="btn-secondary btn-sm" type="submit" [disabled]="orders.busy() || submittingExchange() || !(order.items?.length)">{{ submittingExchange() ? t('Envoi.') : t('Demander un échange') }}</button>
                     </form>
-                    <p class="mt-1 text-[10px] text-ink-500">{{ 'Saisissez l’ID du produit de remplacement pour chaque ligne sélectionnée (amélioration UX catalogue à faire).' | translate }}</p>
+                    <p class="mt-1 text-[10px] text-ink-500">{{ "Saisissez l'ID du produit de remplacement pour chaque ligne sélectionnée (amélioration UX catalogue à faire)." | translate }}</p>
                   </div>
+                  }
                 </div>
               }
             </section>
@@ -338,6 +370,10 @@ export class OrderDetailComponent implements OnDestroy {
   readonly carrierLabel = carrierLabel;
   readonly moneyMinor = moneyMinor;
   readonly numberFr = numberFr;
+  readonly returnStatusLabel = returnStatusLabel;
+  readonly returnStatusTone = returnStatusTone;
+  readonly exchangeStatusLabel = exchangeStatusLabel;
+  readonly exchangeStatusTone = exchangeStatusTone;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -452,7 +488,17 @@ export class OrderDetailComponent implements OnDestroy {
   }
 
   canRequestReturn(status?: string): boolean {
-    return ['DELIVERED', 'CLOSED', 'PARTIALLY_SHIPPED', 'SHIPPED'].includes((status ?? '').toUpperCase());
+    const allowed = this.orders.allowedTransitions()?.allowedStatuses;
+    if (allowed?.length) {
+      return allowed.includes('RETURN_REQUESTED' as any) || allowed.includes('EXCHANGE_PENDING' as any);
+    }
+    return ['DELIVERED', 'PARTIALLY_SHIPPED', 'SHIPPED'].includes((status ?? '').toUpperCase());
+  }
+
+  canRequestExchange(): boolean {
+    const allowed = this.orders.allowedTransitions()?.allowedStatuses;
+    if (allowed?.length) return allowed.includes('EXCHANGE_PENDING' as any);
+    return false;
   }
 
   setReturnQuantity(itemId: string, value: string | number): void {
@@ -549,3 +595,8 @@ export class OrderDetailComponent implements OnDestroy {
     });
   }
 }
+
+
+
+
+
