@@ -10,6 +10,11 @@ export interface ShipOrderRequest {
   carrier?: string;
   packages?: Array<ShipmentPackageRequest>;
   preferredWarehouseId?: string;
+
+  /**
+   * Shipping provider code chosen by the admin: boxtal, placeholder, live-carrier or manual. Defaults to the configured provider.
+   */
+  provider?: string;
   rateSelectionStrategy?: 'CHEAPEST' | 'FASTEST' | 'MANUAL';
   selectedRateId?: string;
   serviceCode?: string;
@@ -17,4 +22,5 @@ export interface ShipOrderRequest {
   shippingLabelUrl?: string;
   splitByWarehouse?: boolean;
   trackingNumber?: string;
+  trackingUrl?: string;
 }

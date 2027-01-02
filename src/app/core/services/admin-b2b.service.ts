@@ -28,6 +28,7 @@ import {
   QuoteDto,
   RefundRequest,
   ShipOrderRequest,
+  ShippingProviderOptionDto,
   ShippingConfigDto,
   ShippingConfigDtoRequest,
   PickupRelayDto,
@@ -114,6 +115,7 @@ import { shipmentAdminControllerUpdateShipment as updateShipment } from '../../a
 import { shipmentAdminControllerVoidShipment as voidShipment } from '../../api/fn/admin-shipments/shipment-admin-controller-void-shipment';
 import { shipmentAdminControllerAddTrackingEvent as addTrackingEvent } from '../../api/fn/admin-shipments/shipment-admin-controller-add-tracking-event';
 import { shipmentAdminControllerQuoteRates as quoteShippingRates } from '../../api/fn/admin-shipments/shipment-admin-controller-quote-rates';
+import { shipmentAdminControllerListShippingProviders as listShippingProvidersFn } from '../../api/fn/admin-shipments/shipment-admin-controller-list-shipping-providers';
 import { shippingConfigControllerList as listShippingConfig } from '../../api/fn/shipping-config/shipping-config-controller-list';
 import { shippingConfigControllerUpsert as upsertShippingConfig } from '../../api/fn/shipping-config/shipping-config-controller-upsert';
 import { boxtalAdminControllerGetConfig as getBoxtalConfig } from '../../api/fn/admin-boxtal/boxtal-admin-controller-get-config';
@@ -407,14 +409,18 @@ export class AdminB2bService {
       );
   }
 
-  runOrderAction(orderId: string, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release", payload?: { reason?: string; carrier?: string; trackingNumber?: string }) {
+  listShippingProviders(): Observable<ShippingProviderOptionDto[]> {
+    return this.api.invoke(listShippingProvidersFn, {});
+  }
+
+  runOrderAction(orderId: string, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release", payload?: { reason?: string; carrier?: string; trackingNumber?: string; provider?: string }) {
     this.saving.set(true);
     let req$: Observable<any>;
     switch (action) {
       case 'validate': req$ = this.api.invoke(validateOrder, { id: orderId }); break;
       case 'pick': req$ = this.api.invoke(pickOrder, { id: orderId }); break;
       case 'pack': req$ = this.api.invoke(packOrder, { id: orderId }); break;
-      case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber } }); break;
+      case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber, provider: payload?.provider } }); break;
       case 'deliver': req$ = this.api.invoke(deliverOrder, { id: orderId }); break;
       case 'close': req$ = this.api.invoke(closeOrder, { id: orderId }); break;
       case 'hold': req$ = this.api.invoke(holdOrder, { id: orderId, body: { reason: payload?.reason || tr("Mise en attente back-office") } }); break;

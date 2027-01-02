@@ -14750,5 +14750,138 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "Mostrar menos",
     "it": "Mostra meno",
     "nl": "Minder weergeven"
+  },
+  "Prestataire de livraison": {
+    "en": "Shipping provider",
+    "de": "Versanddienstleister",
+    "es": "Proveedor de envío",
+    "it": "Fornitore di spedizione",
+    "nl": "Verzendpartner"
+  },
+  "Livraison manuelle : aucune étiquette Boxtal ne sera générée. Renseignez le transporteur et le n° de suivi si vous les avez.": {
+    "en": "Manual shipping: no Boxtal label will be generated. Enter the carrier and tracking number if you have them.",
+    "de": "Manueller Versand: Es wird kein Boxtal-Etikett erstellt. Geben Sie den Spediteur und die Sendungsnummer ein, falls vorhanden.",
+    "es": "Envío manual: no se generará ninguna etiqueta Boxtal. Introduzca el transportista y el número de seguimiento si los tiene.",
+    "it": "Spedizione manuale: non verrà generata alcuna etichetta Boxtal. Inserisci il corriere e il numero di tracking se disponibili.",
+    "nl": "Handmatige verzending: er wordt geen Boxtal-label aangemaakt. Vul de vervoerder en het trackingnummer in als u die heeft."
+  },
+  "Prestataire sélectionné :": {
+    "en": "Selected provider:",
+    "de": "Ausgewählter Anbieter:",
+    "es": "Proveedor seleccionado:",
+    "it": "Fornitore selezionato:",
+    "nl": "Geselecteerde provider:"
+  },
+  "La simulation de tarifs et la création d’étiquette utiliseront ce prestataire.": {
+    "en": "Rate quotes and label creation will use this provider.",
+    "de": "Tarifberechnung und Etiketterstellung verwenden diesen Anbieter.",
+    "es": "La simulación de tarifas y la creación de etiquetas usarán este proveedor.",
+    "it": "La simulazione delle tariffe e la creazione dell'etichetta utilizzeranno questo fornitore.",
+    "nl": "Tarievensimulatie en labelaanmaak gebruiken deze provider."
+  },
+  "Livraison manuelle : aucune simulation de tarif n’est nécessaire. Utilisez « Expédier » depuis la commande.": {
+    "en": "Manual shipping: no rate simulation is needed. Use “Ship” from the order.",
+    "de": "Manueller Versand: Keine Tarifberechnung erforderlich. Verwenden Sie „Versenden“ in der Bestellung.",
+    "es": "Envío manual: no se necesita simulación de tarifas. Use «Enviar» desde el pedido.",
+    "it": "Spedizione manuale: non è necessaria alcuna simulazione delle tariffe. Usa «Spedisci» dall'ordine.",
+    "nl": "Handmatige verzending: er is geen tarievensimulatie nodig. Gebruik “Verzenden” vanuit de bestelling."
+  },
+  "défaut": {
+    "en": "default",
+    "de": "Standard",
+    "es": "predeterminado",
+    "it": "predefinito",
+    "nl": "standaard"
+  },
+  "désactivé": {
+    "en": "disabled",
+    "de": "deaktiviert",
+    "es": "desactivado",
+    "it": "disattivato",
+    "nl": "uitgeschakeld"
+  },
+  "Destinataire": {
+    "en": "Recipient",
+    "de": "Empfänger",
+    "es": "Destinatario",
+    "it": "Destinatario",
+    "nl": "Ontvanger"
+  },
+  "Dates": {
+    "en": "Dates",
+    "de": "Daten",
+    "es": "Fechas",
+    "it": "Date",
+    "nl": "Datums"
+  },
+  "Étiquette": {
+    "en": "Label",
+    "de": "Etikett",
+    "es": "Etiqueta",
+    "it": "Etichetta",
+    "nl": "Label"
+  },
+  "Aucun envoi Boxtal.": {
+    "en": "No Boxtal shipments.",
+    "de": "Keine Boxtal-Sendungen.",
+    "es": "Ningún envío Boxtal.",
+    "it": "Nessuna spedizione Boxtal.",
+    "nl": "Geen Boxtal-zendingen."
+  },
+  "Synchroniser depuis Boxtal": {
+    "en": "Sync from Boxtal",
+    "de": "Von Boxtal synchronisieren",
+    "es": "Sincronizar desde Boxtal",
+    "it": "Sincronizza da Boxtal",
+    "nl": "Synchroniseren vanuit Boxtal"
+  },
+  "Synchronisation…": {
+    "en": "Syncing…",
+    "de": "Synchronisierung…",
+    "es": "Sincronizando…",
+    "it": "Sincronizzazione…",
+    "nl": "Synchroniseren…"
+  },
+  "statut, suivi et étiquette synchronisés depuis Boxtal.": {
+    "en": "status, tracking and label synced from Boxtal.",
+    "de": "Status, Tracking und Etikett von Boxtal synchronisiert.",
+    "es": "estado, seguimiento y etiqueta sincronizados desde Boxtal.",
+    "it": "stato, tracciamento ed etichetta sincronizzati da Boxtal.",
+    "nl": "status, tracking en label gesynchroniseerd vanuit Boxtal."
+  },
+  "Rechercher commande, suivi, transporteur…": {
+    "en": "Search order, tracking, carrier…",
+    "de": "Bestellung, Tracking, Spediteur suchen…",
+    "es": "Buscar pedido, seguimiento, transportista…",
+    "it": "Cerca ordine, tracking, corriere…",
+    "nl": "Zoek bestelling, tracking, vervoerder…"
+  },
+  "Envois Boxtal indisponibles": {
+    "en": "Boxtal shipments unavailable",
+    "de": "Boxtal-Sendungen nicht verfügbar",
+    "es": "Envíos Boxtal no disponibles",
+    "it": "Spedizioni Boxtal non disponibili",
+    "nl": "Boxtal-zendingen niet beschikbaar"
+  },
+  "Synchronisation Boxtal partielle": {
+    "en": "Partial Boxtal synchronization",
+    "de": "Teilweise Boxtal-Synchronisierung",
+    "es": "Sincronización Boxtal parcial",
+    "it": "Sincronizzazione Boxtal parziale",
+    "nl": "Gedeeltelijke Boxtal-synchronisatie"
+  },
+  "Envois Boxtal synchronisés": {
+    "en": "Boxtal shipments synced",
+    "de": "Boxtal-Sendungen synchronisiert",
+    "es": "Envíos Boxtal sincronizados",
+    "it": "Spedizioni Boxtal sincronizzate",
+    "nl": "Boxtal-zendingen gesynchroniseerd"
+  },
+  "Synchronisation Boxtal impossible": {
+    "en": "Boxtal synchronization failed",
+    "de": "Boxtal-Synchronisierung fehlgeschlagen",
+    "es": "Sincronización Boxtal imposible",
+    "it": "Sincronizzazione Boxtal non riuscita",
+    "nl": "Boxtal-synchronisatie mislukt"
   }
 };

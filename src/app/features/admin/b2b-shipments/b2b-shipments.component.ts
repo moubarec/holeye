@@ -10,7 +10,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, majorToMinor, minorToMajor, moneyMinor } from '../../../core/utils/format';
 import { externalHttpUrl } from '../../../core/utils/safe-url';
 import { relayCarrierLabel } from '../../../core/utils/relay-carrier';
-import { BoxtalConfigDto, BoxtalShipmentDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
+import { BoxtalConfigDto, BoxtalShipmentDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingProviderOptionDto, ShippingRateQuoteDto } from '../../../api/models';
 
 @Component({
   selector: "app-b2b-shipments",
@@ -126,6 +126,27 @@ import { BoxtalConfigDto, BoxtalShipmentDto, PickupRelayDto, PickupRelayRequest,
         </div>
       </div>
 
+      <div class="card flex flex-wrap items-end gap-3 p-4">
+        <label class="block min-w-[16rem] flex-1">
+          <span class="label">{{ 'Prestataire de livraison' | translate }}</span>
+          <select class="input input-sm w-full" [ngModel]="shipProvider()" (ngModelChange)="shipProvider.set($event)" name="shipProvider">
+            @for (provider of shippingProviders(); track provider.code) {
+              <option [value]="provider.code" [disabled]="!provider.enabled">{{ provider.label }}{{ provider.defaultProvider ? ' — ' + ('défaut' | translate) : '' }}{{ !provider.enabled ? ' (' + ('désactivé' | translate) + ')' : '' }}</option>
+            }
+          </select>
+        </label>
+        <div class="min-w-[14rem] flex-1 text-[11px] leading-relaxed text-ink-500">
+          @if (selectedShippingProvider(); as provider) {
+            @if (provider.manual) {
+              <p class="rounded-lg border border-brass-200 bg-brass-50 px-2.5 py-2 text-brass-900">{{ 'Livraison manuelle : aucune étiquette Boxtal ne sera générée. Renseignez le transporteur et le n° de suivi si vous les avez.' | translate }}</p>
+            } @else {
+              <p>{{ 'Prestataire sélectionné :' | translate }} <span class="font-semibold text-ink-700">{{ provider.label }}</span></p>
+              <p class="mt-0.5">{{ 'La simulation de tarifs et la création d’étiquette utiliseront ce prestataire.' | translate }}</p>
+            }
+          }
+        </div>
+      </div>
+
       @if (rates().length) {
         <div class="card overflow-hidden">
           <div class="border-b border-ink-200 bg-ink-50/70 px-4 py-3">
@@ -168,7 +189,11 @@ import { BoxtalConfigDto, BoxtalShipmentDto, PickupRelayDto, PickupRelayRequest,
           }
         </div>
       } @else if (orderId().trim()) {
-        <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? t('Calcul…') : t('Simuler les tarifs d’expédition') }}</button>
+        @if (selectedShippingProvider()?.manual) {
+          <p class="rounded-xl border border-brass-200 bg-brass-50 px-3 py-2 text-xs text-brass-900">{{ 'Livraison manuelle : aucune simulation de tarif n’est nécessaire. Utilisez « Expédier » depuis la commande.' | translate }}</p>
+        } @else {
+          <button class="btn-outline" type="button" [disabled]="quoteLoading()" (click)="quoteRates()">{{ quoteLoading() ? t('Calcul…') : t('Simuler les tarifs d’expédition') }}</button>
+        }
       }
 
       <div class="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
@@ -414,6 +439,10 @@ export class B2bShipmentsComponent {
   readonly configValue = signal('');
   readonly boxtalConfig = signal<BoxtalConfigDto | null>(null);
   readonly boxtalResult = signal<any>(null);
+  readonly shippingProviders = signal<ShippingProviderOptionDto[]>([]);
+  readonly shipProvider = signal('');
+  readonly selectedShippingProvider = computed(() =>
+    this.shippingProviders().find((provider) => provider.code === this.shipProvider()) ?? null);
   readonly boxtalShipments = signal<BoxtalShipmentDto[]>([]);
   readonly boxtalShipmentsLoading = signal(false);
   readonly boxtalShipmentsRefreshing = signal(false);
@@ -449,9 +478,26 @@ export class B2bShipmentsComponent {
 
   constructor() {
     this.loadShippingConfig();
+    this.loadShippingProviders();
     this.loadBoxtalConfig();
     this.loadBoxtalShipments();
     this.admin.loadAdminPickupRelays();
+  }
+
+  loadShippingProviders(): void {
+    this.admin.listShippingProviders().subscribe({
+      next: (items) => {
+        const providers = items ?? [];
+        this.shippingProviders.set(providers);
+        const current = this.shipProvider();
+        if (!current || !providers.some((provider) => provider.code === current && provider.enabled)) {
+          const preferred = providers.find((provider) => provider.defaultProvider && provider.enabled)
+            ?? providers.find((provider) => provider.enabled);
+          this.shipProvider.set(preferred?.code ?? '');
+        }
+      },
+      error: () => this.shippingProviders.set([])
+    });
   }
 
   editRelay(relay: PickupRelayDto): void {
@@ -558,7 +604,8 @@ export class B2bShipmentsComponent {
     this.admin.quoteShippingRates(id, {
       carrier: this.carrier().trim() || undefined,
       serviceCode: this.serviceCode().trim() || undefined,
-      rateSelectionStrategy: this.rateStrategy()
+      rateSelectionStrategy: this.rateStrategy(),
+      provider: this.shipProvider().trim() || undefined
     }).subscribe({
       next: (items) => this.rates.set(items ?? []),
       error: (error: unknown) => { this.quoteLoading.set(false); this.toast.error(tr("Tarifs indisponibles"), apiErrorMessage(error)); },
@@ -582,7 +629,8 @@ export class B2bShipmentsComponent {
       serviceCode: rate.serviceCode ?? (this.serviceCode().trim() || undefined),
       selectedRateId: rate.externalRateId ?? undefined,
       rateSelectionStrategy: rate.externalRateId ? 'MANUAL' : this.rateStrategy(),
-      preferredWarehouseId: rate.warehouseId ?? undefined
+      preferredWarehouseId: rate.warehouseId ?? undefined,
+      provider: this.shipProvider().trim() || undefined
     }).subscribe({
       next: () => {
         this.toast.success(tr("Commande expédiée avec le tarif sélectionné."));

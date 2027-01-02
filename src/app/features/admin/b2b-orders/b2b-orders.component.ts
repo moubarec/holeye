@@ -9,7 +9,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { matchesOrderNumber, orderLabel } from '../../../core/utils/order-ref';
 import { isInvoiceAvailable } from '../../../core/utils/invoice-availability';
-import { OrderDto, RefundHistoryDto } from '../../../api/models';
+import { OrderDto, RefundHistoryDto, ShippingProviderOptionDto } from '../../../api/models';
 import { formatDate, majorToMinor, minorToMajor, money, moneyMinor, numberFr, orderStatusLabel, paymentMethodLabel } from '../../../core/utils/format';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
@@ -256,6 +256,21 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                   @if (detailTab() === 'logistics') {
                     <div class="rounded-lg border border-ink-200 p-3 space-y-2">
                       <p class="label">{{ 'Expédition' | translate }}</p>
+                      <label class="block">
+                        <span class="label">{{ 'Prestataire de livraison' | translate }}</span>
+                        <select class="input input-sm w-full" [ngModel]="shipProvider()" (ngModelChange)="shipProvider.set($event)" name="shipProvider">
+                          @for (provider of shippingProviders(); track provider.code) {
+                            <option [value]="provider.code" [disabled]="!provider.enabled">{{ provider.label }}{{ provider.defaultProvider ? ' — ' + ('défaut' | translate) : '' }}{{ !provider.enabled ? ' (' + ('désactivé' | translate) + ')' : '' }}</option>
+                          }
+                        </select>
+                      </label>
+                      @if (selectedShippingProvider()?.manual) {
+                        <p class="rounded-lg border border-brass-200 bg-brass-50 px-2.5 py-2 text-[10px] leading-relaxed text-brass-900">
+                          {{ 'Livraison manuelle : aucune étiquette Boxtal ne sera générée. Renseignez le transporteur et le n° de suivi si vous les avez.' | translate }}
+                        </p>
+                      } @else if (selectedShippingProvider(); as provider) {
+                        <p class="text-[10px] text-ink-500">{{ 'Prestataire sélectionné :' | translate }} <span class="font-semibold text-ink-700">{{ provider.label }}</span></p>
+                      }
                       <div class="grid grid-cols-2 gap-2">
                         <input class="input input-sm" [placeholder]="t('Transporteur')" [ngModel]="shipCarrier()" (ngModelChange)="shipCarrier.set($event)" name="shipCarrier" />
                         <input class="input input-sm" [placeholder]="t('N° suivi')" [ngModel]="shipTracking()" (ngModelChange)="shipTracking.set($event)" name="shipTracking" />
@@ -488,6 +503,10 @@ export class B2bOrdersComponent {
   readonly adminPayMethod = signal<'WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER'>('WIRE_TRANSFER');
   readonly shipCarrier = signal('');
   readonly shipTracking = signal('');
+  readonly shippingProviders = signal<ShippingProviderOptionDto[]>([]);
+  readonly shipProvider = signal('');
+  readonly selectedShippingProvider = computed(() =>
+    this.shippingProviders().find((provider) => provider.code === this.shipProvider()) ?? null);
   readonly holdReason = signal('');
   readonly adminMessages = signal<any[]>([]);
   readonly adminReturns = signal<any[]>([]);
@@ -552,6 +571,7 @@ export class B2bOrdersComponent {
 
   constructor() {
     if (this.admin.orders().length === 0) this.admin.loadAll();
+    this.loadShippingProviders();
     effect(() => {
       const list = this.admin.orders();
       if (list.length === 0) return;
@@ -639,6 +659,22 @@ export class B2bOrdersComponent {
     });
   }
 
+  loadShippingProviders(): void {
+    this.admin.listShippingProviders().subscribe({
+      next: (items) => {
+        const providers = items ?? [];
+        this.shippingProviders.set(providers);
+        const current = this.shipProvider();
+        if (!current || !providers.some((provider) => provider.code === current && provider.enabled)) {
+          const preferred = providers.find((provider) => provider.defaultProvider && provider.enabled)
+            ?? providers.find((provider) => provider.enabled);
+          this.shipProvider.set(preferred?.code ?? '');
+        }
+      },
+      error: () => this.shippingProviders.set([])
+    });
+  }
+
   actionAllowed(action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release" | "cancel"): boolean {
     const targets: Record<typeof action, string[]> = {
       validate: ['VALIDATED'], pick: ['PICKING'], pack: ['PACKED'], ship: ['SHIPPED'],
@@ -670,7 +706,7 @@ export class B2bOrdersComponent {
 
   runAction(order: OrderDto, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release"): void {
     if (!order.id) return;
-    this.admin.runOrderAction(order.id, action, { reason: this.holdReason().trim() || undefined, carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined }).subscribe({
+    this.admin.runOrderAction(order.id, action, { reason: this.holdReason().trim() || undefined, carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, provider: this.shipProvider().trim() || undefined }).subscribe({
       next: () => {
         this.toast.success(tr("Action effectuée."));
         this.admin.loadAll();
@@ -814,7 +850,7 @@ export class B2bOrdersComponent {
     if (items.length === 0) { this.toast.warning(tr("Sélectionnez au moins une ligne à expédier.")); return; }
     this.admin.partialShip(order.id, {
       items,
-      shipping: { carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined }
+      shipping: { carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, provider: this.shipProvider().trim() || undefined }
     }).subscribe({
       next: () => { this.toast.success(tr("Expédition partielle créée.")); this.admin.loadAll(); this.loadAdminDetails(order); },
       error: (error: unknown) => this.toast.error(tr("Expédition partielle impossible"), apiErrorMessage(error))

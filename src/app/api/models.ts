@@ -231,6 +231,7 @@ export type { ShipmentUpdateRequest } from './models/shipment-update-request';
 export type { ShipOrderRequest } from './models/ship-order-request';
 export type { ShippingConfigDto } from './models/shipping-config-dto';
 export type { ShippingConfigDtoRequest } from './models/shipping-config-dto-request';
+export type { ShippingProviderOptionDto } from './models/shipping-provider-option-dto';
 export type { ShippingRateQuoteDto } from './models/shipping-rate-quote-dto';
 export type { SiteSettingsDto } from './models/site-settings-dto';
 export type { SiteSettingsUpdateRequest } from './models/site-settings-update-request';

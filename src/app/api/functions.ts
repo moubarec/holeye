@@ -379,6 +379,8 @@ export type { ShipmentAdminControllerSyncTracking$Params as ShipmentAdminControl
 export { shipmentAdminControllerSyncTracking as shipmentAdminControllerSyncTracking } from './fn/admin-shipments/shipment-admin-controller-sync-tracking';
 export type { ShipmentAdminControllerQuoteRates$Params as ShipmentAdminControllerQuoteRates$Params } from './fn/admin-shipments/shipment-admin-controller-quote-rates';
 export { shipmentAdminControllerQuoteRates as shipmentAdminControllerQuoteRates } from './fn/admin-shipments/shipment-admin-controller-quote-rates';
+export type { ShipmentAdminControllerListShippingProviders$Params as ShipmentAdminControllerListShippingProviders$Params } from './fn/admin-shipments/shipment-admin-controller-list-shipping-providers';
+export { shipmentAdminControllerListShippingProviders as shipmentAdminControllerListShippingProviders } from './fn/admin-shipments/shipment-admin-controller-list-shipping-providers';
 export type { ShipmentAdminControllerGetTracking$Params as ShipmentAdminControllerGetTracking$Params } from './fn/admin-shipments/shipment-admin-controller-get-tracking';
 export { shipmentAdminControllerGetTracking as shipmentAdminControllerGetTracking } from './fn/admin-shipments/shipment-admin-controller-get-tracking';
 export type { ShipmentAdminControllerListOrderShipments$Params as ShipmentAdminControllerListOrderShipments$Params } from './fn/admin-shipments/shipment-admin-controller-list-order-shipments';
