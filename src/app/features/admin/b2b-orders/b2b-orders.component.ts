@@ -268,18 +268,24 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                         <p class="rounded-lg border border-brass-200 bg-brass-50 px-2.5 py-2 text-[10px] leading-relaxed text-brass-900">
                           {{ 'Livraison manuelle : aucune étiquette Boxtal ne sera générée. Renseignez le transporteur et le n° de suivi si vous les avez.' | translate }}
                         </p>
+                      } @else if (automaticBoxtal()) {
+                        <p class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[10px] leading-relaxed text-emerald-900">
+                          {{ 'Boxtal est automatique : le transporteur, le tarif et l’étiquette sont choisis automatiquement, et le numéro de suivi est récupéré dès qu’il est disponible. Aucune saisie n’est nécessaire.' | translate }}
+                        </p>
                       } @else if (selectedShippingProvider(); as provider) {
                         <p class="text-[10px] text-ink-500">{{ 'Prestataire sélectionné :' | translate }} <span class="font-semibold text-ink-700">{{ provider.label }}</span></p>
                       }
-                      <div class="grid grid-cols-2 gap-2">
-                        <input class="input input-sm" [placeholder]="t('Transporteur')" [ngModel]="shipCarrier()" (ngModelChange)="shipCarrier.set($event)" name="shipCarrier" />
-                        <input class="input input-sm" [placeholder]="t('N° suivi')" [ngModel]="shipTracking()" (ngModelChange)="shipTracking.set($event)" name="shipTracking" />
-                      </div>
-                      @if (selectedShippingProvider()?.manual) {
-                        <label class="block">
-                          <span class="label">{{ 'URL de suivi' | translate }}</span>
-                          <input type="url" class="input input-sm w-full" placeholder="https://..." [ngModel]="shipTrackingUrl()" (ngModelChange)="shipTrackingUrl.set($event)" name="shipTrackingUrl" />
-                        </label>
+                      @if (!automaticBoxtal()) {
+                        <div class="grid grid-cols-2 gap-2">
+                          <input class="input input-sm" [placeholder]="t('Transporteur')" [ngModel]="shipCarrier()" (ngModelChange)="shipCarrier.set($event)" name="shipCarrier" />
+                          <input class="input input-sm" [placeholder]="t('N° suivi')" [ngModel]="shipTracking()" (ngModelChange)="shipTracking.set($event)" name="shipTracking" />
+                        </div>
+                        @if (selectedShippingProvider()?.manual) {
+                          <label class="block">
+                            <span class="label">{{ 'URL de suivi' | translate }}</span>
+                            <input type="url" class="input input-sm w-full" placeholder="https://..." [ngModel]="shipTrackingUrl()" (ngModelChange)="shipTrackingUrl.set($event)" name="shipTrackingUrl" />
+                          </label>
+                        }
                       }
                       <button class="btn-primary btn-xs" type="button" [disabled]="admin.saving() || !actionAllowed('ship')" (click)="runAction(order,'ship')">{{ 'Expédier' | translate }}</button>
                       @if (order.items?.length) {
@@ -514,6 +520,8 @@ export class B2bOrdersComponent {
   readonly shipProvider = signal('');
   readonly selectedShippingProvider = computed(() =>
     this.shippingProviders().find((provider) => provider.code === this.shipProvider()) ?? null);
+  readonly automaticBoxtal = computed(() =>
+    (this.selectedShippingProvider()?.code ?? '').toLowerCase() === 'boxtal');
   readonly holdReason = signal('');
   readonly adminMessages = signal<any[]>([]);
   readonly adminReturns = signal<any[]>([]);

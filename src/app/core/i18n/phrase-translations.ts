@@ -14883,5 +14883,12 @@ export const PHRASE_TRANSLATIONS: Record<string, Partial<Record<PhraseLangCode, 
     "es": "Sincronización Boxtal imposible",
     "it": "Sincronizzazione Boxtal non riuscita",
     "nl": "Boxtal-synchronisatie mislukt"
+  },
+  "Boxtal est automatique : le transporteur, le tarif et l’étiquette sont choisis automatiquement, et le numéro de suivi est récupéré dès qu’il est disponible. Aucune saisie n’est nécessaire.": {
+    "en": "Boxtal is automatic: the carrier, rate and label are selected automatically, and the tracking number is retrieved as soon as it is available. No manual input is needed.",
+    "de": "Boxtal ist automatisch: Spediteur, Tarif und Etikett werden automatisch ausgewählt und die Sendungsnummer wird abgerufen, sobald sie verfügbar ist. Keine manuelle Eingabe erforderlich.",
+    "es": "Boxtal es automático: el transportista, la tarifa y la etiqueta se seleccionan automáticamente, y el número de seguimiento se obtiene en cuanto esté disponible. No se requiere introducir datos.",
+    "it": "Boxtal è automatico: corriere, tariffa ed etichetta vengono selezionati automaticamente e il numero di tracking viene recuperato non appena disponibile. Non è necessario inserire dati.",
+    "nl": "Boxtal is automatisch: de vervoerder, het tarief en het label worden automatisch gekozen en het trackingnummer wordt opgehaald zodra het beschikbaar is. Handmatige invoer is niet nodig."
   }
 };
