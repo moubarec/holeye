@@ -413,14 +413,14 @@ export class AdminB2bService {
     return this.api.invoke(listShippingProvidersFn, {});
   }
 
-  runOrderAction(orderId: string, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release", payload?: { reason?: string; carrier?: string; trackingNumber?: string; provider?: string }) {
+  runOrderAction(orderId: string, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release", payload?: { reason?: string; carrier?: string; trackingNumber?: string; trackingUrl?: string; provider?: string }) {
     this.saving.set(true);
     let req$: Observable<any>;
     switch (action) {
       case 'validate': req$ = this.api.invoke(validateOrder, { id: orderId }); break;
       case 'pick': req$ = this.api.invoke(pickOrder, { id: orderId }); break;
       case 'pack': req$ = this.api.invoke(packOrder, { id: orderId }); break;
-      case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber, provider: payload?.provider } }); break;
+      case 'ship': req$ = this.api.invoke(shipOrder, { id: orderId, body: { carrier: payload?.carrier, trackingNumber: payload?.trackingNumber, trackingUrl: payload?.trackingUrl, provider: payload?.provider } }); break;
       case 'deliver': req$ = this.api.invoke(deliverOrder, { id: orderId }); break;
       case 'close': req$ = this.api.invoke(closeOrder, { id: orderId }); break;
       case 'hold': req$ = this.api.invoke(holdOrder, { id: orderId, body: { reason: payload?.reason || tr("Mise en attente back-office") } }); break;

@@ -275,6 +275,12 @@ type OrderDetailTab = 'summary' | 'workflow' | 'logistics' | 'after_sales' | 'co
                         <input class="input input-sm" [placeholder]="t('Transporteur')" [ngModel]="shipCarrier()" (ngModelChange)="shipCarrier.set($event)" name="shipCarrier" />
                         <input class="input input-sm" [placeholder]="t('N° suivi')" [ngModel]="shipTracking()" (ngModelChange)="shipTracking.set($event)" name="shipTracking" />
                       </div>
+                      @if (selectedShippingProvider()?.manual) {
+                        <label class="block">
+                          <span class="label">{{ 'URL de suivi' | translate }}</span>
+                          <input type="url" class="input input-sm w-full" placeholder="https://..." [ngModel]="shipTrackingUrl()" (ngModelChange)="shipTrackingUrl.set($event)" name="shipTrackingUrl" />
+                        </label>
+                      }
                       <button class="btn-primary btn-xs" type="button" [disabled]="admin.saving() || !actionAllowed('ship')" (click)="runAction(order,'ship')">{{ 'Expédier' | translate }}</button>
                       @if (order.items?.length) {
                         <div class="rounded-lg border border-ink-200 p-2 space-y-1">
@@ -503,6 +509,7 @@ export class B2bOrdersComponent {
   readonly adminPayMethod = signal<'WIRE_TRANSFER' | 'INVOICE' | 'NET_30' | 'NET_60' | 'OTHER'>('WIRE_TRANSFER');
   readonly shipCarrier = signal('');
   readonly shipTracking = signal('');
+  readonly shipTrackingUrl = signal('');
   readonly shippingProviders = signal<ShippingProviderOptionDto[]>([]);
   readonly shipProvider = signal('');
   readonly selectedShippingProvider = computed(() =>
@@ -706,7 +713,7 @@ export class B2bOrdersComponent {
 
   runAction(order: OrderDto, action: "validate" | "pick" | "pack" | "ship" | "deliver" | "close" | "hold" | "release"): void {
     if (!order.id) return;
-    this.admin.runOrderAction(order.id, action, { reason: this.holdReason().trim() || undefined, carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, provider: this.shipProvider().trim() || undefined }).subscribe({
+    this.admin.runOrderAction(order.id, action, { reason: this.holdReason().trim() || undefined, carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, trackingUrl: this.shipTrackingUrl().trim() || undefined, provider: this.shipProvider().trim() || undefined }).subscribe({
       next: () => {
         this.toast.success(tr("Action effectuée."));
         this.admin.loadAll();
@@ -850,7 +857,7 @@ export class B2bOrdersComponent {
     if (items.length === 0) { this.toast.warning(tr("Sélectionnez au moins une ligne à expédier.")); return; }
     this.admin.partialShip(order.id, {
       items,
-      shipping: { carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, provider: this.shipProvider().trim() || undefined }
+      shipping: { carrier: this.shipCarrier().trim() || undefined, trackingNumber: this.shipTracking().trim() || undefined, trackingUrl: this.shipTrackingUrl().trim() || undefined, provider: this.shipProvider().trim() || undefined }
     }).subscribe({
       next: () => { this.toast.success(tr("Expédition partielle créée.")); this.admin.loadAll(); this.loadAdminDetails(order); },
       error: (error: unknown) => this.toast.error(tr("Expédition partielle impossible"), apiErrorMessage(error))
