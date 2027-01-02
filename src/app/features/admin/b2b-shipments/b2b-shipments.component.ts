@@ -10,7 +10,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatDate, majorToMinor, minorToMajor, moneyMinor } from '../../../core/utils/format';
 import { externalHttpUrl } from '../../../core/utils/safe-url';
 import { relayCarrierLabel } from '../../../core/utils/relay-carrier';
-import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
+import { BoxtalConfigDto, BoxtalShipmentDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, ShippingConfigDto, ShippingRateQuoteDto } from '../../../api/models';
 
 @Component({
   selector: "app-b2b-shipments",
@@ -24,6 +24,90 @@ import { BoxtalConfigDto, PickupRelayDto, PickupRelayRequest, ShipmentDto, Shipp
         <h1 class="mt-1 font-display text-2xl font-black tracking-tight text-ink-900">{{ 'Expéditions & suivi' | translate }}</h1>
         <p class="mt-1 text-sm text-ink-500">{{ 'Consultez une expédition par identifiant ou par commande, mettez à jour le suivi et simulez les tarifs.' | translate }}</p>
       </div>
+
+      <section class="card overflow-hidden">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-ink-200 bg-gradient-to-r from-ink-50 to-white px-4 py-3.5">
+          <div>
+            <p class="eyebrow">Boxtal</p>
+            <h2 class="mt-0.5 font-display text-lg font-black tracking-tight text-ink-900">{{ 'Expéditions' | translate }} Boxtal</h2>
+            <p class="mt-0.5 text-xs text-ink-500">{{ boxtalShipments().length }} envoi(s) — {{ 'statut, suivi et étiquette synchronisés depuis Boxtal.' | translate }}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input class="input input-sm w-56" [placeholder]="t('Rechercher commande, suivi, transporteur…')" [ngModel]="boxtalSearch()" (ngModelChange)="boxtalSearch.set($event)" name="boxtalSearch" />
+            <button class="btn-secondary btn-sm" type="button" [disabled]="boxtalShipmentsRefreshing()" (click)="refreshBoxtalShipments()">
+              {{ boxtalShipmentsRefreshing() ? t('Synchronisation…') : t('Synchroniser depuis Boxtal') }}
+            </button>
+          </div>
+        </div>
+        @if (boxtalShipmentsLoading()) {
+          <div class="space-y-2 p-4">
+            @for (i of [1, 2, 3]; track i) { <div class="skeleton h-10 w-full rounded-lg"></div> }
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="table-dense min-w-[960px]">
+              <thead>
+                <tr>
+                  <th>{{ 'Commande' | translate }}</th>
+                  <th>{{ 'Destinataire' | translate }}</th>
+                  <th>Boxtal</th>
+                  <th>{{ 'Transporteur' | translate }}</th>
+                  <th>{{ 'N° de suivi' | translate }}</th>
+                  <th>{{ 'Statut' | translate }}</th>
+                  <th>{{ 'Dates' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of visibleBoxtalShipments(); track row.id) {
+                  <tr>
+                    <td>
+                      <p class="font-mono text-xs font-bold text-ink-900">{{ row.orderNumber || '-' }}</p>
+                      <p class="text-[10px] text-ink-400">{{ row.orderStatus || '-' }}</p>
+                    </td>
+                    <td>
+                      <p class="text-xs font-semibold text-ink-800">{{ row.recipientName || '-' }}</p>
+                      <p class="text-[10px] text-ink-500">{{ row.recipientPostalCode || '' }} {{ row.recipientCity || '' }}</p>
+                    </td>
+                    <td>
+                      <p class="font-mono text-[10px] font-semibold text-ink-700">{{ row.externalShipmentId || '-' }}</p>
+                      @if (row.externalTrackingStatus) { <p class="mt-0.5 text-[10px] text-ink-400">Boxtal : {{ row.externalTrackingStatus }}</p> }
+                    </td>
+                    <td>
+                      <p class="text-xs font-semibold text-ink-800">{{ row.carrier || row.shippingMethodLabel || '-' }}</p>
+                      <p class="text-[10px] text-ink-500">{{ row.shippingMethodLabel || row.serviceName || row.serviceCode || '' }}</p>
+                    </td>
+                    <td>
+                      @if (row.trackingNumber) { <span class="font-mono text-[11px] text-ink-800">{{ row.trackingNumber }}</span> } @else { <span class="text-ink-400">-</span> }
+                      @if (row.shippingCostMinor != null) { <p class="mt-0.5 text-[10px] text-ink-500">{{ moneyMinor(row.shippingCostMinor, row.currency ?? 'EUR') }}</p> }
+                    </td>
+                    <td><span class="badge bg-ink-100 text-ink-700">{{ row.status }}</span></td>
+                    <td class="whitespace-nowrap text-[10px] text-ink-500">
+                      <p>{{ formatDate(row.createdAt) }}</p>
+                      @if (row.deliveredAt) { <p class="text-emerald-700">{{ formatDate(row.deliveredAt) }}</p> }
+                    </td>
+                    <td>
+                      <div class="flex flex-wrap justify-end gap-1.5">
+                        @if (externalHttpUrl(row.shippingLabelUrl); as label) {
+                          <a class="btn-outline btn-xs" [href]="label" target="_blank" rel="noopener noreferrer">{{ 'Étiquette' | translate }}</a>
+                        }
+                        @if (externalHttpUrl(row.trackingUrl); as tracking) {
+                          <a class="btn-outline btn-xs" [href]="tracking" target="_blank" rel="noopener noreferrer">{{ 'Suivre le colis' | translate }}</a>
+                        }
+                        <button class="btn-secondary btn-xs" type="button" (click)="openBoxtalShipment(row)">{{ 'Détail' | translate }}</button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8" class="px-4 py-8 text-center text-xs text-ink-500">{{ 'Aucun envoi Boxtal.' | translate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
 
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="card p-4">
@@ -330,6 +414,18 @@ export class B2bShipmentsComponent {
   readonly configValue = signal('');
   readonly boxtalConfig = signal<BoxtalConfigDto | null>(null);
   readonly boxtalResult = signal<any>(null);
+  readonly boxtalShipments = signal<BoxtalShipmentDto[]>([]);
+  readonly boxtalShipmentsLoading = signal(false);
+  readonly boxtalShipmentsRefreshing = signal(false);
+  readonly boxtalSearch = signal('');
+  readonly visibleBoxtalShipments = computed(() => {
+    const query = this.boxtalSearch().trim().toLowerCase();
+    if (!query) return this.boxtalShipments();
+    return this.boxtalShipments().filter((row) => [
+      row.orderNumber, row.externalShipmentId, row.externalTrackingStatus, row.trackingNumber,
+      row.carrier, row.serviceName, row.serviceCode, row.recipientName, row.recipientCity, row.status
+    ].some((value) => (value ?? '').toLowerCase().includes(query)));
+  });
   readonly syncCountry = signal('FR');
   readonly syncPostalCode = signal('75011');
   readonly relays = signal<PickupRelayDto[]>([]);
@@ -354,6 +450,7 @@ export class B2bShipmentsComponent {
   constructor() {
     this.loadShippingConfig();
     this.loadBoxtalConfig();
+    this.loadBoxtalShipments();
     this.admin.loadAdminPickupRelays();
   }
 
@@ -622,6 +719,55 @@ export class B2bShipmentsComponent {
     this.admin.getBoxtalConfig().subscribe({
       next: (config) => this.boxtalConfig.set(config ?? null),
       error: (error: unknown) => this.toast.error(tr("Configuration Boxtal indisponible"), apiErrorMessage(error))
+    });
+  }
+
+  loadBoxtalShipments(): void {
+    this.boxtalShipmentsLoading.set(true);
+    this.admin.listBoxtalShipments().subscribe({
+      next: (items) => {
+        this.boxtalShipments.set(items ?? []);
+        this.boxtalShipmentsLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.boxtalShipments.set([]);
+        this.boxtalShipmentsLoading.set(false);
+        this.toast.error(tr("Envois Boxtal indisponibles"), apiErrorMessage(error));
+      }
+    });
+  }
+
+  refreshBoxtalShipments(): void {
+    if (this.boxtalShipmentsRefreshing()) return;
+    this.boxtalShipmentsRefreshing.set(true);
+    this.admin.refreshBoxtalShipments().subscribe({
+      next: (result) => {
+        this.boxtalShipmentsRefreshing.set(false);
+        const message = `${result.refreshed}/${result.total} envoi(s) mis à jour${result.failed ? `, ${result.failed} échec(s)` : ''}.`;
+        if (result.failed > 0) {
+          this.toast.warning(tr("Synchronisation Boxtal partielle"), message);
+        } else {
+          this.toast.success(tr("Envois Boxtal synchronisés"), message);
+        }
+        this.loadBoxtalShipments();
+      },
+      error: (error: unknown) => {
+        this.boxtalShipmentsRefreshing.set(false);
+        this.toast.error(tr("Synchronisation Boxtal impossible"), apiErrorMessage(error));
+      }
+    });
+  }
+
+  openBoxtalShipment(row: BoxtalShipmentDto): void {
+    this.admin.getShipment(row.id).subscribe({
+      next: (shipment) => {
+        this.selected.set(shipment);
+        this.shipments.update((items) => (items.some((x) => x.id === shipment.id)
+          ? items.map((x) => (x.id === shipment.id ? shipment : x))
+          : [shipment, ...items]));
+        this.fillForm(shipment);
+      },
+      error: (error: unknown) => this.toast.error(tr("Expédition introuvable"), apiErrorMessage(error))
     });
   }
 

@@ -30,6 +30,8 @@ export type { B2BCompanyProfileDtoRequest } from './models/b-2-b-company-profile
 export type { BankTransferInstructionsDto } from './models/bank-transfer-instructions-dto';
 export type { BoxtalConfigDto } from './models/boxtal-config-dto';
 export type { BoxtalRelaySyncRequest } from './models/boxtal-relay-sync-request';
+export type { BoxtalShipmentDto } from './models/boxtal-shipment-dto';
+export type { BoxtalShipmentRefreshResultDto } from './models/boxtal-shipment-refresh-result-dto';
 export type { BrandDto } from './models/brand-dto';
 export type { BrandDtoRequest } from './models/brand-dto-request';
 export type { BrandFacet } from './models/brand-facet';

@@ -727,8 +727,12 @@ export type { WarehouseDashboardControllerListWavesPage$Params as WarehouseDashb
 export { warehouseDashboardControllerListWavesPage as warehouseDashboardControllerListWavesPage } from './fn/admin-warehouse/warehouse-dashboard-controller-list-waves-page';
 export type { BoxtalAdminControllerTestConnection$Params as BoxtalAdminControllerTestConnection$Params } from './fn/admin-boxtal/boxtal-admin-controller-test-connection';
 export { boxtalAdminControllerTestConnection as boxtalAdminControllerTestConnection } from './fn/admin-boxtal/boxtal-admin-controller-test-connection';
+export type { BoxtalAdminControllerRefreshShipments$Params as BoxtalAdminControllerRefreshShipments$Params } from './fn/admin-boxtal/boxtal-admin-controller-refresh-shipments';
+export { boxtalAdminControllerRefreshShipments as boxtalAdminControllerRefreshShipments } from './fn/admin-boxtal/boxtal-admin-controller-refresh-shipments';
 export type { BoxtalAdminControllerSyncRelays$Params as BoxtalAdminControllerSyncRelays$Params } from './fn/admin-boxtal/boxtal-admin-controller-sync-relays';
 export { boxtalAdminControllerSyncRelays as boxtalAdminControllerSyncRelays } from './fn/admin-boxtal/boxtal-admin-controller-sync-relays';
+export type { BoxtalAdminControllerListShipments$Params as BoxtalAdminControllerListShipments$Params } from './fn/admin-boxtal/boxtal-admin-controller-list-shipments';
+export { boxtalAdminControllerListShipments as boxtalAdminControllerListShipments } from './fn/admin-boxtal/boxtal-admin-controller-list-shipments';
 export type { BoxtalAdminControllerGetConfig$Params as BoxtalAdminControllerGetConfig$Params } from './fn/admin-boxtal/boxtal-admin-controller-get-config';
 export { boxtalAdminControllerGetConfig as boxtalAdminControllerGetConfig } from './fn/admin-boxtal/boxtal-admin-controller-get-config';
 export type { AdminOrderStatusControllerTransitionStatus$Params as AdminOrderStatusControllerTransitionStatus$Params } from './fn/admin-order-status/admin-order-status-controller-transition-status';

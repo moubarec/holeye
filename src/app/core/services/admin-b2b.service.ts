@@ -9,6 +9,8 @@ import {
   B2BCompanyProfileDto,
   BoxtalConfigDto,
   BoxtalRelaySyncRequest,
+  BoxtalShipmentDto,
+  BoxtalShipmentRefreshResultDto,
   CreatePromotionRequest,
   CurrencyRateDto,
   CustomerGroupPriceDto,
@@ -117,6 +119,8 @@ import { shippingConfigControllerUpsert as upsertShippingConfig } from '../../ap
 import { boxtalAdminControllerGetConfig as getBoxtalConfig } from '../../api/fn/admin-boxtal/boxtal-admin-controller-get-config';
 import { boxtalAdminControllerTestConnection as testBoxtalConnection } from '../../api/fn/admin-boxtal/boxtal-admin-controller-test-connection';
 import { boxtalAdminControllerSyncRelays as syncBoxtalRelays } from '../../api/fn/admin-boxtal/boxtal-admin-controller-sync-relays';
+import { boxtalAdminControllerListShipments as listBoxtalShipmentsFn } from '../../api/fn/admin-boxtal/boxtal-admin-controller-list-shipments';
+import { boxtalAdminControllerRefreshShipments as refreshBoxtalShipmentsFn } from '../../api/fn/admin-boxtal/boxtal-admin-controller-refresh-shipments';
 import { shippingControllerGetRelays as listRelays } from '../../api/fn/shipping/shipping-controller-get-relays';
 import { pickupRelayAdminControllerListAll as listAdminPickupRelays } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-list-all';
 import { pickupRelayAdminControllerCreate as createPickupRelayRequest } from '../../api/fn/pickup-relays-admin/pickup-relay-admin-controller-create';
@@ -529,6 +533,14 @@ export class AdminB2bService {
   syncBoxtalRelays(body: BoxtalRelaySyncRequest): Observable<Record<string, any>> {
     this.saving.set(true);
     return this.api.invoke(syncBoxtalRelays, { body }).pipe(finalize(() => this.saving.set(false)));
+  }
+
+  listBoxtalShipments(): Observable<BoxtalShipmentDto[]> {
+    return this.api.invoke(listBoxtalShipmentsFn, {});
+  }
+
+  refreshBoxtalShipments(): Observable<BoxtalShipmentRefreshResultDto> {
+    return this.api.invoke(refreshBoxtalShipmentsFn, {});
   }
   listPickupRelays(params?: { countryCode?: string; postalCode?: string }): Observable<PickupRelayDto[]> {
     return this.api.invoke(listRelays, params ?? {});

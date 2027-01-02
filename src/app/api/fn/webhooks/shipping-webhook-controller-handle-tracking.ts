@@ -11,6 +11,7 @@ import { RequestBuilder } from '../../request-builder';
 export interface ShippingWebhookControllerHandleTracking$Params {
   'X-Webhook-Timestamp': string;
   'X-Webhook-Signature': string;
+  'X-Bxt-Signature'?: string;
   'X-Webhook-Event-Id': string;
       body: string
 }
@@ -21,6 +22,7 @@ export function shippingWebhookControllerHandleTracking(http: HttpClient, rootUr
   if (params) {
     rb.header('X-Webhook-Timestamp', params['X-Webhook-Timestamp'], {});
     rb.header('X-Webhook-Signature', params['X-Webhook-Signature'], {});
+    rb.header('X-Bxt-Signature', params['X-Bxt-Signature'], {});
     rb.header('X-Webhook-Event-Id', params['X-Webhook-Event-Id'], {});
     rb.body(params.body, 'application/json');
   }
